@@ -45,7 +45,7 @@ La clasificación completa, con el cómo y el porqué de cada punto, está en
 | 21 | Dependencias vulnerables | La web no tiene dependencias. Imágenes Docker y Dependabot, pendientes de F2. |
 | 22 | Quitar paquetes que no se usan | **Hecho**: sin Bootstrap, sin jQuery, sin CDN, sin fuentes externas. |
 | 23 | Archivos expuestos | **Revisado en F1**: el servidor local sirve solo `web/`; `legacy/`, `specs/`, `.gitignore`, etc. no son accesibles. Bloqueos de Nginx pendientes en F2. |
-| 24 | Secretos en el historial git | **Parcial**: el repositorio aún no tiene commits, así que no hay historial que filtrar; primer commit limpio y revisión antes de publicar. |
+| 24 | Secretos en el historial git | **Parcial**: el repositorio se inicializó en local (T-003) con un commit de importación sin `.env` ni secretos; falta subirlo, revisar el historial con `grep`/`git log -p` (y `gitleaks` si se instala) y comprobar el primer push. |
 | 25 | Revocar claves comprometidas | No hay claves todavía; procedimiento documentado en la spec 00. |
 | 26 | Revisión a fondo | **Parcial**: este informe. La revisión final será antes de publicar. |
 | 27 | Probar protecciones e informe | **Parcial**: pruebas de F1 hechas y documentadas aquí; faltan pruebas negativas de servidor en F2/F3. |
@@ -149,10 +149,11 @@ Firefox/Safari, que quedan pendientes.
    móvil físico y un lector de pantalla quedan pendientes. Edge headless no permite ventanas
    de menos de ~500 px, así que 390 px no se ha podido verificar de forma fiable (la captura a
    500 px se ve correcta).
-5. **Historial de git.** El repositorio aún no se ha inicializado. Antes de publicar hay que
-   hacer el primer commit sin `.env`, revisar el historial con `grep`/`git log -p` (y
-   `gitleaks` si se instala) y comprobar que no se cuela nada de `legacy/` que no se quiera
-   publicar.
+5. **Historial de git.** El repositorio se inicializó en local durante T-003 con un commit de
+   importación limpio (sin `.env` ni secretos) en `main` y la rama `dev`; el trabajo nuevo va
+   por ramas y PR. Antes de publicar falta subirlo a GitHub, revisar el historial con
+   `grep`/`git log -p` (y `gitleaks` si se instala) y comprobar que no se cuela nada de
+   `legacy/` que no se quiera publicar (es la versión antigua, sin secretos conocidos).
 6. **Contenido.** La sección "Pruebas cardiológicas" de la portada lista pruebas de imagen
    (densitometría, mamografía, rayos X, resonancia, ultrasonido), tal como estaban en el
    original. No es un problema de seguridad, pero conviene corregirlo en contenido.
