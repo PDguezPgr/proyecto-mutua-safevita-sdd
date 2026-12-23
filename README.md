@@ -2,7 +2,7 @@
 
 > Proyecto personal de aprendizaje. **Mutua SafeVita es una mutua médica ficticia**: no existe, no presta servicios reales y no debe usarse con datos personales reales.
 
-Este repositorio muestra cómo una web estática hecha años atrás (HTML + CSS + Bootstrap) se va actualizando poco a poco con desarrollo guiado por especificaciones (SDD), Docker y n8n. La idea es que el historial de commits y las specs cuenten la evolución del proceso.
+Este repositorio muestra cómo una web estática hecha años atrás (HTML + CSS + Bootstrap) se va actualizando poco a poco con desarrollo guiado por especificaciones (SDD), Docker y n8n. La idea es que las specs, el registro de tareas y el historial de commits cuenten la evolución del proceso.
 
 ## Estado
 
@@ -10,6 +10,75 @@ Este repositorio muestra cómo una web estática hecha años atrás (HTML + CSS 
 
 - Qué se ha hecho y cómo se ha probado: [`specs/01-ui-ux.md`](specs/01-ui-ux.md) y [`docs/informe-seguridad-fase-1.md`](docs/informe-seguridad-fase-1.md).
 - Seguridad (clasificación de los 27 requisitos): [`specs/00-seguridad.md`](specs/00-seguridad.md).
+- Registro de tareas realizadas: [`docs/ai-log.md`](docs/ai-log.md).
+- Cómo se trabaja (ramas, issues, PR, GitHub Projects): [`docs/flujo-de-trabajo.md`](docs/flujo-de-trabajo.md) y [`AGENTS.md`](AGENTS.md).
+
+## Esquema de carpetas
+
+```
+proyecto-mutua-safevita-sdd/
+├── .github/                          # configuración de GitHub
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── tarea.md                  # plantilla para nuevas tareas
+│   │   ├── bug.md                    # plantilla para errores
+│   │   └── config.yml                # permite crear issues en blanco
+│   └── pull_request_template.md      # checklist que se rellena en cada PR
+├── docs/                             # documentación de proceso (no se publica)
+│   ├── ai-log.md                     # registro cronológico de cada tarea realizada
+│   ├── flujo-de-trabajo.md           # ramas, issues, PR, GitHub Projects y Git Bash
+│   └── informe-seguridad-fase-1.md   # comprobaciones, fallos y pendientes de la fase 1
+├── legacy/                           # material original, sin modificar (no se publica)
+│   └── v1-bootstrap/                 # versión antigua con Bootstrap
+│       ├── indexMutuaB.html          # portada original
+│       ├── reservaOnlineB.html       # reserva original
+│       ├── solicitudTrabajoB.html    # empleo original
+│       ├── MutuaStylesB.css          # estilos originales
+│       └── README.md                 # problemas conocidos de la versión original
+├── n8n-workflows/                    # flujos de n8n exportados en JSON (fase 2-3)
+│   └── .gitkeep
+├── nginx/                            # configuración de Nginx (fase 2)
+│   └── .gitkeep
+├── specs/                            # fuente de la verdad (SDD)
+│   ├── 000-plantilla-spec.md         # plantilla para nuevas specs
+│   ├── 00-seguridad.md               # 27 requisitos clasificados y reglas permanentes
+│   ├── 01-ui-ux.md                   # spec del frontend (fase 1), implementada
+│   └── README.md                     # índice y reglas de las specs
+├── web/                              # frontend nuevo: única carpeta que se publica
+│   ├── assets/                       # 24 imágenes optimizadas (WebP/PNG, 0,55 MB)
+│   ├── css/
+│   │   └── styles.css                # CSS propio con variables
+│   ├── js/
+│   │   └── app.js                    # menú, diálogo, validación y envío
+│   ├── index.html                    # portada
+│   ├── reservaOnline.html            # formulario de reserva de cita
+│   └── solicitudTrabajo.html         # formulario de empleo con CV
+├── .gitattributes                    # finales de línea consistentes (LF)
+├── .gitignore                        # excluye .env, datos locales y entornos virtuales
+├── AGENTS.md                         # cómo trabajan los agentes de IA en este repo
+└── README.md                         # este archivo
+```
+
+| Ruta | Qué es | ¿Se publica en la web? |
+|---|---|---|
+| `web/` | Frontend nuevo (HTML, CSS, JS, imágenes) | **Sí**, es lo único que se sirve |
+| `specs/` | Especificaciones y reglas del proyecto | No |
+| `docs/` | Ai-log, guía de flujo de trabajo e informes | No |
+| `legacy/` | Versión original con Bootstrap, como referencia | No |
+| `nginx/` | Configuración de Nginx (fase 2) | No (solo se copia al contenedor) |
+| `n8n-workflows/` | Flujos de n8n exportados en JSON | No |
+| `.github/` | Plantillas de issues y PR | No |
+| `AGENTS.md`, `README.md` | Guía para agentes y presentación | No |
+
+## Cómo se trabaja (resumen)
+
+- **SDD**: primero se escribe o actualiza la spec, después el código; los criterios de aceptación solo se marcan `[x]` cuando se han probado.
+- **Ramas**: `main` solo se actualiza al cerrar el proyecto (o un hito acordado); `dev` es la rama de integración; cada tarea tiene su rama `tipo/numero-slug` creada desde `dev` y se integra con una PR hacia `dev`. La rama se borra después del merge.
+- **GitHub Projects + Issues**: el tablero sirve para decidir qué tarea se hace y en qué orden; las tareas grandes se parten en subtareas (checklist o sub-issues).
+- **Una PR por tarea**, revisada por el autor antes del *Squash and merge*.
+- **Seguimiento**: `docs/ai-log.md` registra cada tarea realizada (fecha, issue, rama, PR, qué se hizo, qué se probó y qué queda pendiente). No se usa seguimiento "Daily" por ser un proyecto personal.
+- **Agentes de IA**: deben leer [`AGENTS.md`](AGENTS.md) antes de tocar nada; ahí están el flujo interno, las reglas de seguridad y la definición de "terminado".
+
+El detalle y los comandos de Git Bash están en [`docs/flujo-de-trabajo.md`](docs/flujo-de-trabajo.md).
 
 ## De dónde partimos
 
@@ -32,33 +101,6 @@ Navegador  ──►  Nginx (web/)  ──►  /api/...  ──►  n8n  ──�
 - **n8n**: orquesta las automatizaciones (validar, generar código, enviar correos, dejar registro). Hace de "backend sin base de datos".
 - **Mailpit** (solo en local): buzón de correo falso que captura los emails enviados, para probar sin cuentas reales.
 - **Datos**: sin base de datos tradicional. Si hace falta registro, se usará una hoja de cálculo o un CSV fuera de `web/`.
-
-## Estructura
-
-```
-proyecto-mutua-safevita-sdd/
-├── specs/                       # Documentación SDD (la fuente de la verdad)
-│   ├── 00-seguridad.md          # Clasificación de los 27 requisitos y reglas
-│   ├── 01-ui-ux.md              # Spec del frontend (fase 1), implementada
-│   ├── 02-reserva-cita.md       # (fase 2, pendiente)
-│   ├── 03-solicitud-empleo.md   # (fase 3, pendiente)
-│   ├── 000-plantilla-spec.md
-│   └── README.md
-├── docs/
-│   └── informe-seguridad-fase-1.md
-├── web/                         # Web nueva (lo único que se publica)
-│   ├── index.html
-│   ├── reservaOnline.html
-│   ├── solicitudTrabajo.html
-│   ├── css/styles.css           # CSS propio con variables
-│   ├── js/app.js                # Menú, diálogo, validación y envío
-│   └── assets/                  # 24 imágenes optimizadas (0,55 MB)
-├── nginx/                       # Configuración de Nginx (fase 2)
-├── n8n-workflows/               # Flujos de n8n exportados en JSON (fase 2-3)
-├── legacy/v1-bootstrap/         # Versión original, sin modificar
-├── .gitignore
-└── README.md
-```
 
 ## Cómo ver la web ahora
 

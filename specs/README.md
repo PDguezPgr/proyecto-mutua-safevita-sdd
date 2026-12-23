@@ -25,6 +25,8 @@ Usar [`000-plantilla-spec.md`](000-plantilla-spec.md).
 | `03-solicitud-empleo.md` | Formulario de empleo con CV → webhook n8n → acuse + reenvío a RRHH + registro | Pendiente (fase 3) |
 | `04-...` | Ideas para más adelante: preparación de pruebas diagnósticas, consulta/cancelación por código, encuesta de satisfacción | Idea |
 
-## Informes
+## Informes y seguimiento
 
 - [`docs/informe-seguridad-fase-1.md`](../docs/informe-seguridad-fase-1.md): qué se comprobó en el frontend, fallos encontrados y corregidos, riesgos abiertos y compromisos de las siguientes fases.
+- [`docs/ai-log.md`](../docs/ai-log.md): registro cronológico de las tareas realizadas.
+- [`docs/flujo-de-trabajo.md`](../docs/flujo-de-trabajo.md) y [`AGENTS.md`](../AGENTS.md): ramas, issues, PR, GitHub Projects y reglas para agentes.

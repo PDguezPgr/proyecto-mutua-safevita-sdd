@@ -16,3 +16,12 @@ Desktop.ini
 
 # Logs
 *.log
+
+# Entornos virtuales de Python (solo si se usan más adelante)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Dependencias de Node (la web no las usa; se ignoran por si se añaden herramientas)
+node_modules/
