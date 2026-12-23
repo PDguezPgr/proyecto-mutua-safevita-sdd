@@ -38,6 +38,8 @@ proyecto-mutua-safevita-sdd/
 │   └── .gitkeep
 ├── nginx/                            # configuración de Nginx (fase 2)
 │   └── .gitkeep
+├── scripts/                          # utilidades de desarrollo (Python estándar)
+│   └── validar.py                    # validador automático previo a cada PR
 ├── specs/                            # fuente de la verdad (SDD)
 │   ├── 000-plantilla-spec.md         # plantilla para nuevas specs
 │   ├── 00-seguridad.md               # 27 requisitos clasificados y reglas permanentes
@@ -65,6 +67,7 @@ proyecto-mutua-safevita-sdd/
 | `docs/` | Ai-log, guía de flujo de trabajo e informes | No |
 | `legacy/` | Versión original con Bootstrap, como referencia | No |
 | `nginx/` | Configuración de Nginx (fase 2) | No (solo se copia al contenedor) |
+| `scripts/` | Utilidades de desarrollo; `validar.py` se ejecuta antes de cada PR | No |
 | `n8n-workflows/` | Flujos de n8n exportados en JSON | No |
 | `.github/` | Plantillas de issues y PR | No |
 | `AGENTS.md`, `README.md` | Guía para agentes y presentación | No |
@@ -74,7 +77,7 @@ proyecto-mutua-safevita-sdd/
 - **SDD**: primero se escribe o actualiza la spec, después el código; los criterios de aceptación solo se marcan `[x]` cuando se han probado.
 - **Ramas**: `main` solo se actualiza al cerrar el proyecto (o un hito acordado); `dev` es la rama de integración; cada tarea tiene su rama `tipo/numero-slug` creada desde `dev` y se integra con una PR hacia `dev`. La rama se borra después del merge.
 - **GitHub Projects + Issues**: el tablero sirve para decidir qué tarea se hace y en qué orden; las tareas grandes se parten en subtareas (checklist o sub-issues).
-- **Una PR por tarea**, revisada por el autor antes del *Squash and merge*.
+- **Una PR por tarea**, revisada por el autor antes del *Squash and merge*. La plantilla `.github/pull_request_template.md` pide una **Evidencia rápida** (salida de `python scripts/validar.py` y pruebas manuales) y un juego de pruebas por área; solo se marca lo que se ha probado.
 - **Seguimiento**: `docs/ai-log.md` registra cada tarea realizada (fecha, issue, rama, PR, qué se hizo, qué se probó y qué queda pendiente). No se usa seguimiento "Daily" por ser un proyecto personal.
 - **Agentes de IA**: deben leer [`AGENTS.md`](AGENTS.md) antes de tocar nada; ahí están el flujo interno, las reglas de seguridad y la definición de "terminado".
 

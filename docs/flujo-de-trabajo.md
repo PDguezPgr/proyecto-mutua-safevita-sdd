@@ -143,28 +143,39 @@ git switch -c feat/4-docker-compose
 git status
 git diff
 
-# 3) Commit(s) pequeños y claros
+# 3) Pasar el validador automatico antes de commitear
+python scripts/validar.py
+
+# 4) Commit(s) pequeños y claros
 git add archivo1 archivo2
 git commit -m "feat: añadir docker-compose base con Nginx, n8n y Mailpit (#4)"
 
-# 4) Subir la rama
+# 5) Subir la rama
 git push -u origin feat/4-docker-compose
 ```
 
 5. En GitHub, abrir la PR: base **`dev`** ← compare **`feat/4-docker-compose`**. La plantilla
-   `.github/pull_request_template.md` se rellena sola. Escribir `Closes #4` para que la issue
-   se cierre al hacer merge.
-6. **Revisar la PR** antes de mezclarla:
+   `.github/pull_request_template.md` se rellena sola. Escribir el número de la issue en
+   `Closes #N` para que se cierre al hacer merge.
+6. **Rellenar la plantilla con evidencia real**:
+   - En **Evidencia rápida**, pegar la salida de `python scripts/validar.py` (y el resumen de
+     las pruebas manuales si aplica).
+   - Marcar solo las casillas de **Juego de pruebas** que se hayan ejecutado de verdad; lo que
+     no aplique se indica como "No aplica: ..." en Notas. No se marca nada "por si acaso".
+   - El validador es automático pero limitado: no sustituye a probar en el navegador, Lighthouse
+     ni `curl`/Docker cuando la tarea toca esas áreas.
+7. **Revisar la PR** antes de mezclarla:
    - Leer "Files changed" completo, aunque el diff sea grande.
+   - Comprobar que la "Evidencia rápida" y las casillas marcadas corresponden a lo que hace la PR.
    - Comprobar la pestaña "Checks" si hay CI (más adelante).
    - Opcional: pedir a un agente una revisión centrada en la spec y en seguridad y responder a
      sus comentarios. La decisión final y el botón de merge son del autor.
    - Para un proyecto personal no se activa "required approvals" (bloquearía tus propias PR);
      la revisión es una disciplina: checklist de la PR + leer el diff.
-7. **Merge**: *Squash and merge* (un commit limpio por tarea en `dev`) y **Delete branch**.
+8. **Merge**: *Squash and merge* (un commit limpio por tarea en `dev`) y **Delete branch**.
    La issue se cierra sola si pusiste `Closes #N`; mueve la tarjeta a `Hecho` si no lo hace
    el workflow del Project.
-8. Limpiar en local:
+9. Limpiar en local:
 
 ```bash
 git switch dev
@@ -173,8 +184,8 @@ git fetch --prune
 git branch -d feat/4-docker-compose
 ```
 
-9. Al terminar el proyecto (o un hito acordado): PR desde **`dev`** hacia **`main`**, revisar
-   que el README y los informes están al día y hacer merge. Solo entonces se actualiza `main`.
+10. Al terminar el proyecto (o un hito acordado): PR desde **`dev`** hacia **`main`**, revisar
+    que el README y los informes están al día y hacer merge. Solo entonces se actualiza `main`.
 
 ## 5. Configuración del repositorio en GitHub (una vez)
 

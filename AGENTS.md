@@ -175,10 +175,19 @@ Añadir arriba del todo, después de la cabecera:
   Abrir `http://127.0.0.1:8080/`. En la fase 1 los formularios muestran la alerta de error
   porque no hay backend; es lo esperado.
 
-- **Sintaxis JS**: `node --check web/js/app.js`.
-- **Buscador de patrones prohibidos en `web/`**: `innerHTML`, `outerHTML`,
-  `insertAdjacentHTML`, `document.write`, `eval(`, `new Function`, `document.cookie`,
-  `localStorage`, scripts inline, `on*=`, `style=`.
+- **Validador automático (obligatorio antes de commitear/pedir revisión)**:
+
+  ```bash
+  python scripts/validar.py
+  ```
+
+  Comprueba: patrones prohibidos en `web/` (`innerHTML`, `outerHTML`, `insertAdjacentHTML`,
+  `document.write`, `eval(`, `new Function`, `document.cookie`, `localStorage`,
+  `sessionStorage`, scripts inline, manejadores `on*`, `style=`), recursos externos,
+  referencias locales de HTML/CSS, enlaces markdown, secretos evidentes, `.env` ignorado y
+  no versionado, `legacy/` sin cambios frente a `dev` y sintaxis de `web/js/app.js` con
+  `node --check` (si node está instalado). Su salida real se pega en "Evidencia rápida" de
+  la PR. No sustituye a las pruebas manuales.
 - **Pruebas funcionales en navegador**: probar los casos de la spec (vacío, inválido, válido,
   preselección, etc.) y anotar lo que se ve. No inventar resultados.
 - **Lighthouse** en las tres páginas cuando se toque frontend.

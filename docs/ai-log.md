@@ -46,7 +46,14 @@ normas para agentes.
   reglas de seguridad, convenciones, formato del ai-log, pruebas, qué no hacer y definición
   de "terminado").
 - `.github/ISSUE_TEMPLATE/`: plantillas `tarea.md`, `bug.md` y `config.yml`.
-- `.github/pull_request_template.md`: checklist de PR (spec, pruebas, ai-log, seguridad).
+- `.github/pull_request_template.md`: plantilla de PR mejorada a partir de la del autor:
+  "Evidencia rápida" (salida real de pruebas), cierre de issue, resumen, tipo de cambio,
+  juego de pruebas por áreas (comunes, frontend, Docker/Nginx/n8n), cómo se ha probado,
+  notas/riesgos y revisión del autor. Solo se marca lo que se prueba de verdad.
+- `scripts/validar.py`: validador automático previo a cada PR (solo Python estándar):
+  patrones prohibidos en `web/`, recursos externos, referencias locales HTML/CSS, enlaces
+  markdown, secretos evidentes, `.env` ignorado/no versionado, `legacy/` sin cambios frente
+  a `dev` y sintaxis de `web/js/app.js` con `node --check`.
 - `.gitattributes`: normalización de finales de línea (LF; scripts de Windows en CRLF).
 - `.gitignore`: añadidos `.venv/`, `venv/`, `__pycache__/`, `*.pyc` y `node_modules/`.
 - Repositorio git inicializado en local: commit inicial en `main` con el estado previo
@@ -56,7 +63,7 @@ normas para agentes.
 **Archivos**: `README.md`, `AGENTS.md`, `.gitattributes`, `.gitignore`,
 `docs/ai-log.md`, `docs/flujo-de-trabajo.md`, `docs/informe-seguridad-fase-1.md`,
 `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/{tarea.md,bug.md,config.yml}`,
-`specs/README.md`.
+`scripts/validar.py`, `specs/README.md`.
 
 **Comprobado**:
 - `git status` y `git log --oneline --decorate --all` antes y después de los commits.
@@ -65,8 +72,10 @@ normas para agentes.
   modificado en esta tarea.
 - Los ficheros `.github/` y `docs/` no se sirven desde `web/` (siguen fuera de la carpeta
   publicada).
-
-**Decisiones**:
+- `python scripts/validar.py` en el estado actual: 8 OK, 0 avisos, 0 fallos (117 referencias
+  locales, 25 enlaces markdown, 5 archivos web y 21 de texto revisados).
+- Prueba negativa del validador en una copia temporal: detecta `innerHTML`, recurso externo,
+  referencia local rota, enlace markdown roto y token falso, y devuelve código de salida 1.
 - El seguimiento de tareas se hace con **GitHub Projects** (planificación) + **PRs** +
   **`docs/ai-log.md`** (registro). No se usa seguimiento "Daily" por ser un proyecto personal.
 - Las tareas grandes se parten con listas `- [ ]` o con sub-issues (hijas) cuando el trabajo
