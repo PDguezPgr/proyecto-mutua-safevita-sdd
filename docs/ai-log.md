@@ -46,7 +46,9 @@ servidor, respuestas HTTP, correos, registro enmascarado y criterios de aceptaci
   `limit_req`/`limit_conn`, body 16 kB, `X-Api-Key` inyectada y sobrescrita desde `.env`,
   errores del proxy convertidos en 502 JSON, sin CORS, logs sin query string ni cuerpos.
 - Listas blancas extraídas del formulario real `web/reservaOnline.html`: 21 especialidades,
-  50 médicos con su especialidad y 2 franjas (`manana`, `tarde`).
+  50 médicos con su especialidad y 2 franjas (`manana`, `tarde`). En la sección 4.3 se
+  explica en lenguaje llano qué es una lista blanca y por qué hace falta (a petición del
+  autor tras la revisión de la PR).
 - Reglas de validación de servidor para cada campo (nombres, teléfono, email,
   beneficiario, especialidad/médico y sus nombres canónicos, fecha en `Europe/Madrid`,
   franjas, mensaje, privacidad y honeypot `website`).

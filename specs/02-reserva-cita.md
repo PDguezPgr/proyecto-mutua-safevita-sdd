@@ -215,6 +215,18 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
 
 ### 4.3 Listas blancas de la reserva
 
+**¿Qué es una lista blanca?** Es la lista de valores que el servidor acepta como válidos: se
+acepta solo lo que está expresamente en ella y todo lo demás se rechaza. Es lo contrario de
+una lista negra (prohibir lo que se sabe que es malo).
+
+**¿Por qué hace falta?** El formulario del navegador ofrece desplegables con estas opciones,
+pero cualquiera puede enviar a `POST /api/reserva` un JSON modificado a mano (por ejemplo, un
+médico inventado o un `<script>`). El servidor no se fía de lo recibido: compara los valores con
+estas tablas y, si no coinciden, responde 400 sin enviar correos ni guardar nada. Además exige
+coherencia entre campos: el médico tiene que pertenecer a la especialidad indicada y los
+nombres enviados tienen que coincidir exactamente con los canónicos de la tabla (así no se
+puede mandar "Cardiología" con un médico de Dermatología).
+
 Fuente de verdad actual: el `<select id="medico">` de `web/reservaOnline.html`. Si cambia el
 formulario, se actualiza esta tabla y las listas del workflow en la misma rama.
 
