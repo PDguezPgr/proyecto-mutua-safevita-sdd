@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trabaja con nosotros | Mutua SafeVita</title>
+  <meta name="description" content="Envía tu candidatura a la mutua médica ficticia Mutua SafeVita: elige los puestos que te interesan y adjunta tu currículum en PDF, DOC o DOCX.">
+  <meta name="author" content="PDguezPgr">
+  <meta name="theme-color" content="#0b4a63">
+  <link rel="icon" href="assets/logo-mutua.webp" type="image/webp">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+  <!-- ===== Cabecera ===== -->
+  <header class="site-header" id="inicio">
+    <div class="container header-bar">
+      <a class="brand" href="index.html">
+        <img src="assets/logo-mutua.webp" alt="" width="180" height="171">
+        <span>Mutua <strong>SafeVita</strong></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+        <span class="nav-toggle-text">Menú</span>
+      </button>
+
+      <nav class="site-nav" id="menu-principal" aria-label="Navegación principal">
+        <ul class="nav-list">
+          <li><a href="index.html">Inicio</a></li>
+          <li>
+            <details class="nav-group">
+              <summary>Empresa</summary>
+              <ul class="nav-submenu">
+                <li><a href="index.html#quien">Quiénes somos</a></li>
+                <li><a href="index.html#instalaciones">Instalaciones</a></li>
+                <li><a href="index.html#localizacion">Localización</a></li>
+                <li><a href="index.html#certificaciones">Certificaciones</a></li>
+              </ul>
+            </details>
+          </li>
+          <li><a href="index.html#especialidades">Especialidades</a></li>
+          <li>
+            <details class="nav-group">
+              <summary>Pruebas diagnósticas</summary>
+              <ul class="nav-submenu">
+                <li><a href="index.html#laboratorio">De laboratorio</a></li>
+                <li><a href="index.html#cardio">Cardiológicas</a></li>
+                <li><a href="index.html#ginec">Ginecológicas</a></li>
+                <li><a href="index.html#oftal">Oftalmológicas</a></li>
+                <li><a href="index.html#otorrino">Otorrinolaringológicas</a></li>
+                <li><a href="index.html#respir">Respiratorias</a></li>
+              </ul>
+            </details>
+          </li>
+          <li><a href="solicitudTrabajo.html" aria-current="page">Trabaja con nosotros</a></li>
+          <li><a class="nav-cta" href="reservaOnline.html">Reserva online</a></li>
+          <li><button class="nav-link-btn" type="button" data-open-dialog="panel-contacto">Contacto</button></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== Panel de contacto ===== -->
+  <dialog class="contact-dialog" id="panel-contacto" aria-labelledby="contacto-titulo">
+    <div class="contact-dialog-inner">
+      <div class="dialog-head">
+        <h2 id="contacto-titulo">Contacto y horarios</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Cerrar el panel de contacto">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="dialog-grid">
+        <section aria-labelledby="dialog-cita">
+          <h3 id="dialog-cita">Cita previa y consultas</h3>
+          <ul class="dialog-list">
+            <li><img src="assets/icono-telefono.png" alt="" width="20" height="20"><a href="tel:6543210987">654 321 0987</a></li>
+            <li><img src="assets/icono-whatsapp.png" alt="" width="20" height="20"><span>WhatsApp: 654 321 0987</span></li>
+            <li><img src="assets/icono-correo.png" alt="" width="20" height="20"><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></li>
+          </ul>
+        </section>
+        <section aria-labelledby="dialog-horario">
+          <h3 id="dialog-horario">Horarios</h3>
+          <p><strong>Atención médica programada</strong><br>Lunes a viernes, de 07:00 a 20:00 h</p>
+          <p><strong>Urgencias 24 h</strong><br><a href="tel:902123456789">902 123 456 789</a></p>
+        </section>
+      </div>
+      <p class="dialog-note">Mutua SafeVita es una empresa ficticia: estos datos son de ejemplo y no existe atención real.</p>
+    </div>
+  </dialog>
+
+  <main id="contenido">
+    <section class="page-hero" aria-labelledby="titulo-pagina">
+      <div class="container page-hero-grid">
+        <div>
+          <p class="eyebrow">Trabaja con nosotros</p>
+          <h1 id="titulo-pagina">Crece con SafeVita</h1>
+          <p class="lead">«La vocación en el servicio a las personas, desarrollada en el mejor lugar para crecer.»</p>
+          <p class="hero-note">Envíanos tu candidatura y te confirmaremos la recepción por correo. Somos una mutua ficticia: este proceso de selección también forma parte de la demo.</p>
+        </div>
+        <figure>
+          <img src="assets/equipo.webp" width="800" height="800" alt="Equipo sanitario de SafeVita" decoding="async">
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="pasos-titulo">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Cómo funciona</p>
+          <h2 id="pasos-titulo">Tres pasos hasta incorporarte</h2>
+        </div>
+        <div class="cards-3">
+          <article class="card step-card">
+            <img src="assets/icono-portatil.png" alt="" width="44" height="44" loading="lazy">
+            <h3>Inscríbete</h3>
+            <p>Ingresa tus datos personales y adjunta la documentación de interés para el puesto. Selecciona la oferta en la que quieres desarrollar tu talento.</p>
+          </article>
+          <article class="card step-card">
+            <img src="assets/icono-chat.png" alt="" width="44" height="44" loading="lazy">
+            <h3>Contacto</h3>
+            <p>En el momento en que se genera una vacante, tu candidatura pasa a ser valorada por nuestro equipo de RRHH y especialistas del área solicitada.</p>
+          </article>
+          <article class="card step-card">
+            <img src="assets/icono-acuerdo.png" alt="" width="44" height="44" loading="lazy">
+            <h3>Incorporación</h3>
+            <p>Una vez el proceso se cierra, si eres la persona designada formarás parte del equipo Mutua SafeVita. ¡Llega un mundo de oportunidades! <strong>¡Bienvenid@!</strong></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-surface" aria-label="Formulario de candidatura">
+      <div class="container form-layout">
+        <div class="form-card">
+          <!-- Mensajes de resultado (los rellena js/app.js) -->
+          <div class="alert alert-success" id="empleo-exito" role="status" tabindex="-1" hidden>
+            <h2>Candidatura recibida</h2>
+            <p id="empleo-exito-texto"></p>
+          </div>
+          <div class="alert alert-error" id="empleo-error" role="alert" tabindex="-1" hidden>
+            <h2>No se ha podido enviar la candidatura</h2>
+            <p id="empleo-error-texto"></p>
+          </div>
+          <p class="sr-only" role="alert" id="empleo-avisos"></p>
+
+          <form id="form-empleo" method="post" action="/api/empleo" enctype="multipart/form-data" novalidate>
+            <p class="form-note">Los campos marcados con <span class="required" aria-hidden="true">*</span> son obligatorios. Tu currículum solo se admite en PDF, DOC o DOCX y hasta 5 MB.</p>
+
+            <fieldset class="form-section">
+              <legend><span class="legend-num" aria-hidden="true">1</span> Datos personales</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="nombre">Nombre <span class="required" aria-hidden="true">*</span></label>
+                  <input id="nombre" name="nombre" type="text" autocomplete="given-name" placeholder="Ana María" required minlength="2" maxlength="60" aria-describedby="nombre-error">
+                  <p class="field-error" id="nombre-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="apellidos">Apellidos <span class="required" aria-hidden="true">*</span></label>
+                  <input id="apellidos" name="apellidos" type="text" autocomplete="family-name" placeholder="Fernández Martínez" required minlength="2" maxlength="60" aria-describedby="apellidos-error">
+                  <p class="field-error" id="apellidos-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="poblacion">Población <span class="required" aria-hidden="true">*</span></label>
+                  <input id="poblacion" name="poblacion" type="text" autocomplete="address-level2" placeholder="San Lorenzo del Pinatar" required minlength="2" maxlength="80" aria-describedby="poblacion-error">
+                  <p class="field-error" id="poblacion-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="telefono">Teléfono <span class="required" aria-hidden="true">*</span></label>
+                  <input id="telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" placeholder="654 321 098" required pattern="[0-9 +.\(\)\-]{9,20}" data-error-pattern="Escribe un teléfono válido: entre 9 y 20 cifras, sin letras." aria-describedby="telefono-error">
+                  <p class="field-error" id="telefono-error" hidden></p>
+                </div>
+                <div class="field field-full">
+                  <label for="email">Correo electrónico <span class="required" aria-hidden="true">*</span></label>
+                  <input id="email" name="email" type="email" autocomplete="email" placeholder="ana.fernandez@ejemplo.com" required maxlength="120" aria-describedby="email-error">
+                  <p class="field-error" id="email-error" hidden></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span class="legend-num" aria-hidden="true">2</span> Puesto y documentación</legend>
+
+              <fieldset class="field-group" aria-describedby="puestos-error">
+                <legend class="field-label">Puestos de interés <span class="required" aria-hidden="true">*</span> <span class="hint-inline">(puedes marcar más de uno)</span></legend>
+
+                <p class="group-title">Área sanitaria</p>
+                <div class="choices">
+                  <label class="choice"><input type="checkbox" name="puestos" value="medico-general"> Médico/a de Medicina General</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="medico-especialista"> Médico/a Especialista</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="enfermeria"> Enfermero/a</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="radiodiagnostico"> Técnico/a en Radiodiagnóstico</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="auxiliar-enfermeria"> Auxiliar de Enfermería</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="psicologia"> Psicólogo/a</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="farmacia"> Farmacéutico/a</label>
+                </div>
+
+                <p class="group-title">Área administrativa y de gestión</p>
+                <div class="choices">
+                  <label class="choice"><input type="checkbox" name="puestos" value="recepcion"> Recepcionista</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="gestor-expedientes"> Gestor/a de Expedientes Médicos</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="administrativo"> Administrativo/a</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="rrhh"> Gestor/a de Recursos Humanos</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="marketing"> Técnico/a de Comunicación y Marketing</label>
+                </div>
+
+                <p class="group-title">Área tecnológica</p>
+                <div class="choices">
+                  <label class="choice"><input type="checkbox" name="puestos" value="informatica"> Técnico/a en Informática y Sistemas</label>
+                  <label class="choice"><input type="checkbox" name="puestos" value="analista-datos"> Analista de Datos</label>
+                </div>
+
+                <p class="field-error" id="puestos-error" hidden></p>
+              </fieldset>
+
+              <div class="form-grid form-grid-spaced">
+                <div class="field field-full">
+                  <label for="curriculum">Curriculum vitae <span class="required" aria-hidden="true">*</span></label>
+                  <input id="curriculum" name="curriculum" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required aria-describedby="curriculum-ayuda curriculum-error">
+                  <p class="hint" id="curriculum-ayuda">Formatos admitidos: PDF, DOC o DOCX. Tamaño máximo: 5 MB.</p>
+                  <p class="field-error" id="curriculum-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="perfil-url">Enlace a tu perfil profesional <span class="hint-inline">(opcional)</span></label>
+                  <input id="perfil-url" name="perfil_url" type="url" inputmode="url" placeholder="https://www.linkedin.com/in/tu-perfil" maxlength="300" aria-describedby="perfil-url-error">
+                  <p class="field-error" id="perfil-url-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="hora">Hora a partir de la cual podemos contactarte <span class="hint-inline">(opcional)</span></label>
+                  <input id="hora" name="hora" type="time">
+                </div>
+                <fieldset class="field-group field-full">
+                  <legend class="field-label">Franja horaria en la que prefieres que te llamemos <span class="hint-inline">(opcional)</span></legend>
+                  <div class="choices">
+                    <label class="choice"><input type="checkbox" name="franjas" value="manana"> Mañanas</label>
+                    <label class="choice"><input type="checkbox" name="franjas" value="tarde"> Tardes</label>
+                  </div>
+                </fieldset>
+                <div class="field field-full">
+                  <label for="mensaje">Otra información relevante <span class="hint-inline">(opcional)</span></label>
+                  <textarea id="mensaje" name="mensaje" rows="4" maxlength="500" placeholder="Cuéntanos brevemente lo que quieras destacar de tu candidatura." aria-describedby="mensaje-ayuda mensaje-error"></textarea>
+                  <p class="hint" id="mensaje-ayuda">Máximo 500 caracteres.</p>
+                  <p class="field-error" id="mensaje-error" hidden></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span class="legend-num" aria-hidden="true">3</span> Privacidad y envío</legend>
+              <div class="field field-check">
+                <label class="choice choice-wide" for="privacidad">
+                  <input type="checkbox" id="privacidad" name="privacidad" value="acepto" required aria-describedby="privacidad-error">
+                  <span>He leído y acepto la política de privacidad <span class="required" aria-hidden="true">*</span></span>
+                </label>
+                <p class="field-error" id="privacidad-error" hidden></p>
+              </div>
+
+              <details class="privacy">
+                <summary>Leer la política de privacidad</summary>
+                <div class="privacy-body">
+                  <h3>Política de privacidad (versión demo)</h3>
+                  <p>Mutua SafeVita es una empresa ficticia y esta web es un proyecto de aprendizaje. Este texto explica de forma sencilla qué se hace con los datos que escribes aquí; no es un documento legal real.</p>
+                  <ul>
+                    <li><strong>Datos que se recogen:</strong> nombre, apellidos, población, teléfono, correo electrónico, puestos de interés, tu currículum, el enlace profesional opcional, tu disponibilidad horaria y el mensaje opcional.</li>
+                    <li><strong>Para qué se usan:</strong> solo para enviarte un correo de acuse y reenviar tu candidatura al equipo de RRHH de la demo, con el currículum adjunto.</li>
+                    <li><strong>Dónde van:</strong> el formulario envía los datos a una automatización de n8n a través de <code>/api/empleo</code>. En local, los correos se capturan con Mailpit y el currículum nunca se publica en la web.</li>
+                    <li><strong>Cuánto tiempo:</strong> lo necesario para la demostración. Puedes pedir que se borren escribiendo a <a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a>.</li>
+                    <li><strong>Cookies:</strong> esta web no usa cookies ni herramientas de analítica.</li>
+                  </ul>
+                  <p>No subas currículums reales ni datos personales reales: es un entorno de práctica.</p>
+                </div>
+              </details>
+
+              <!-- Campo trampa (honeypot): invisible para personas, los bots suelen rellenarlo -->
+              <div class="hp" aria-hidden="true">
+                <label for="website">No rellenes este campo</label>
+                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enviar candidatura</button>
+                <p class="hint">Recibirás un correo de acuse de recibo.</p>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+
+        <aside class="aside-card" aria-labelledby="empleo-como">
+          <h2 id="empleo-como">¿Qué pasa con tu CV?</h2>
+          <ol class="steps">
+            <li><span class="step-num" aria-hidden="true">1</span><span>Al enviarlo recibirás un correo de acuse confirmando que lo hemos recibido.</span></li>
+            <li><span class="step-num" aria-hidden="true">2</span><span>Tu CV y tus datos se reenvían por correo al equipo de RRHH, etiquetados según el área del puesto.</span></li>
+            <li><span class="step-num" aria-hidden="true">3</span><span>Si tu perfil encaja en una vacante, te contactaremos en la franja horaria que nos indiques.</span></li>
+          </ol>
+          <p class="hint">Solo se admiten archivos PDF, DOC o DOCX de hasta 5 MB. El límite se comprueba en el navegador, en Nginx y en n8n.</p>
+          <hr class="aside-sep">
+          <h2>¿Tienes dudas?</h2>
+          <p class="aside-contact"><img src="assets/icono-correo.png" alt="" width="20" height="20"><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Pie ===== -->
+  <footer class="site-footer" id="contacto">
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/logo-mutua.webp" alt="" width="180" height="171">
+          <span>Mutua SafeVita</span>
+        </div>
+        <h2>Oficinas centrales</h2>
+        <address class="footer-address">Paseo de la Salud, 15<br>01234 Santaquate (ES)</address>
+      </div>
+      <div>
+        <h2>Horarios</h2>
+        <ul class="footer-list">
+          <li><strong>Atención médica programada</strong><br>Lunes a viernes, de 07:00 a 20:00 h</li>
+          <li><a href="tel:6543210987">654 321 0987</a> · WhatsApp</li>
+          <li><strong>Urgencias 24 h</strong><br><a href="tel:902123456789">902 123 456 789</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Contacto</h2>
+        <ul class="footer-list">
+          <li><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></li>
+          <li><a href="tel:+3493123456789">+34 93 123456789</a></li>
+        </ul>
+        <h2 class="footer-social-title">Síguenos</h2>
+        <ul class="social" aria-label="Redes sociales">
+          <li><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube (se abre en una pestaña nueva)"><img src="assets/redes-youtube.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (se abre en una pestaña nueva)"><img src="assets/redes-instagram.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://twitter.com/" target="_blank" rel="noopener noreferrer" aria-label="X, antes Twitter (se abre en una pestaña nueva)"><img src="assets/redes-x.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook (se abre en una pestaña nueva)"><img src="assets/redes-facebook.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (se abre en una pestaña nueva)"><img src="assets/redes-linkedin.png" alt="" width="64" height="64" loading="lazy"></a></li>
+        </ul>
+      </div>
+      <div>
+        <details class="credits">
+          <summary>Referencias y atribuciones</summary>
+          <ul>
+            <li><a href="https://www.flaticon.com/free-icons/whatsapp" title="whatsapp icons" target="_blank" rel="noopener noreferrer">Icono de WhatsApp creado por Fathema Khanom — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/phone" title="phone icons" target="_blank" rel="noopener noreferrer">Iconos de teléfono creados por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/to" title="to icons" target="_blank" rel="noopener noreferrer">Icono de correo creado por iconsmind — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/casa" title="casa icons" target="_blank" rel="noopener noreferrer">Icono de casa creado por hqrloveq — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/youtube_1384060" target="_blank" rel="noopener noreferrer">Icono de YouTube creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/instagram_2111463" target="_blank" rel="noopener noreferrer">Icono de Instagram creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/twitter_733579" target="_blank" rel="noopener noreferrer">Icono de Twitter creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/facebook_5968764" target="_blank" rel="noopener noreferrer">Icono de Facebook creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/linkedin_174857" target="_blank" rel="noopener noreferrer">Icono de LinkedIn creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/computer" title="computer icons" target="_blank" rel="noopener noreferrer">Icono de portátil creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/conversation" title="conversation icons" target="_blank" rel="noopener noreferrer">Icono de conversación creado por Roundicons Premium — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/agreeement" title="agreeement icons" target="_blank" rel="noopener noreferrer">Icono de acuerdo creado por syafii5758 — Flaticon</a></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Mutua SafeVita · Proyecto ficticio de aprendizaje. No presta servicios sanitarios reales.</p>
+      <p>Hecho con HTML, CSS y JavaScript sin dependencias externas.</p>
+    </div>
+  </footer>
+
+  <a class="to-top" href="#inicio" aria-label="Volver arriba"><img src="assets/icono-inicio.png" alt="" width="24" height="24"></a>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reserva online | Mutua SafeVita</title>
+  <meta name="description" content="Pide tu cita en la mutua médica ficticia Mutua SafeVita: elige especialidad, médico y disponibilidad. Recibirás un correo con tu código de referencia.">
+  <meta name="author" content="PDguezPgr">
+  <meta name="theme-color" content="#0b4a63">
+  <link rel="icon" href="assets/logo-mutua.webp" type="image/webp">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+  <!-- ===== Cabecera ===== -->
+  <header class="site-header" id="inicio">
+    <div class="container header-bar">
+      <a class="brand" href="index.html">
+        <img src="assets/logo-mutua.webp" alt="" width="180" height="171">
+        <span>Mutua <strong>SafeVita</strong></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+        <span class="nav-toggle-text">Menú</span>
+      </button>
+
+      <nav class="site-nav" id="menu-principal" aria-label="Navegación principal">
+        <ul class="nav-list">
+          <li><a href="index.html">Inicio</a></li>
+          <li>
+            <details class="nav-group">
+              <summary>Empresa</summary>
+              <ul class="nav-submenu">
+                <li><a href="index.html#quien">Quiénes somos</a></li>
+                <li><a href="index.html#instalaciones">Instalaciones</a></li>
+                <li><a href="index.html#localizacion">Localización</a></li>
+                <li><a href="index.html#certificaciones">Certificaciones</a></li>
+              </ul>
+            </details>
+          </li>
+          <li><a href="index.html#especialidades">Especialidades</a></li>
+          <li>
+            <details class="nav-group">
+              <summary>Pruebas diagnósticas</summary>
+              <ul class="nav-submenu">
+                <li><a href="index.html#laboratorio">De laboratorio</a></li>
+                <li><a href="index.html#cardio">Cardiológicas</a></li>
+                <li><a href="index.html#ginec">Ginecológicas</a></li>
+                <li><a href="index.html#oftal">Oftalmológicas</a></li>
+                <li><a href="index.html#otorrino">Otorrinolaringológicas</a></li>
+                <li><a href="index.html#respir">Respiratorias</a></li>
+              </ul>
+            </details>
+          </li>
+          <li><a href="solicitudTrabajo.html">Trabaja con nosotros</a></li>
+          <li><a class="nav-cta" href="reservaOnline.html" aria-current="page">Reserva online</a></li>
+          <li><button class="nav-link-btn" type="button" data-open-dialog="panel-contacto">Contacto</button></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== Panel de contacto ===== -->
+  <dialog class="contact-dialog" id="panel-contacto" aria-labelledby="contacto-titulo">
+    <div class="contact-dialog-inner">
+      <div class="dialog-head">
+        <h2 id="contacto-titulo">Contacto y horarios</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Cerrar el panel de contacto">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="dialog-grid">
+        <section aria-labelledby="dialog-cita">
+          <h3 id="dialog-cita">Cita previa y consultas</h3>
+          <ul class="dialog-list">
+            <li><img src="assets/icono-telefono.png" alt="" width="20" height="20"><a href="tel:6543210987">654 321 0987</a></li>
+            <li><img src="assets/icono-whatsapp.png" alt="" width="20" height="20"><span>WhatsApp: 654 321 0987</span></li>
+            <li><img src="assets/icono-correo.png" alt="" width="20" height="20"><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></li>
+          </ul>
+        </section>
+        <section aria-labelledby="dialog-horario">
+          <h3 id="dialog-horario">Horarios</h3>
+          <p><strong>Atención médica programada</strong><br>Lunes a viernes, de 07:00 a 20:00 h</p>
+          <p><strong>Urgencias 24 h</strong><br><a href="tel:902123456789">902 123 456 789</a></p>
+        </section>
+      </div>
+      <p class="dialog-note">Mutua SafeVita es una empresa ficticia: estos datos son de ejemplo y no existe atención real.</p>
+    </div>
+  </dialog>
+
+  <main id="contenido">
+    <section class="page-hero" aria-labelledby="titulo-pagina">
+      <div class="container page-hero-grid">
+        <div>
+          <p class="eyebrow">Reserva online</p>
+          <h1 id="titulo-pagina">Pide tu cita en un minuto</h1>
+          <p class="lead">Cuéntanos qué necesitas y cuándo puedes acudir. Te enviaremos un correo con tu <strong>código de referencia</strong> y recepción te contactará para confirmar día y hora.</p>
+        </div>
+        <figure>
+          <img src="assets/teleoperadora.webp" width="800" height="800" alt="Teleoperadora de SafeVita atendiendo una llamada" decoding="async">
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Formulario de reserva de cita">
+      <div class="container form-layout">
+        <div class="form-card">
+          <!-- Mensajes de resultado (los rellena js/app.js) -->
+          <div class="alert alert-success" id="reserva-exito" role="status" tabindex="-1" hidden>
+            <h2>Solicitud recibida</h2>
+            <p id="reserva-exito-texto"></p>
+            <p id="reserva-exito-codigo-linea">Guarda tu código de referencia: <span class="alert-code" id="reserva-exito-codigo"></span></p>
+          </div>
+          <div class="alert alert-error" id="reserva-error" role="alert" tabindex="-1" hidden>
+            <h2>No se ha podido enviar la solicitud</h2>
+            <p id="reserva-error-texto"></p>
+          </div>
+          <p class="sr-only" role="alert" id="reserva-avisos"></p>
+
+          <form id="form-reserva" method="post" action="/api/reserva" novalidate>
+            <p class="form-note">Los campos marcados con <span class="required" aria-hidden="true">*</span> son obligatorios. No te pedimos contraseña ni datos de tarjeta.</p>
+
+            <fieldset class="form-section">
+              <legend><span class="legend-num" aria-hidden="true">1</span> Datos personales</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="nombre">Nombre <span class="required" aria-hidden="true">*</span></label>
+                  <input id="nombre" name="nombre" type="text" autocomplete="given-name" placeholder="Ana María" required minlength="2" maxlength="60" aria-describedby="nombre-error">
+                  <p class="field-error" id="nombre-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="apellidos">Apellidos <span class="required" aria-hidden="true">*</span></label>
+                  <input id="apellidos" name="apellidos" type="text" autocomplete="family-name" placeholder="Fernández Martínez" required minlength="2" maxlength="60" aria-describedby="apellidos-error">
+                  <p class="field-error" id="apellidos-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="telefono">Teléfono <span class="required" aria-hidden="true">*</span></label>
+                  <input id="telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" placeholder="654 321 098" required pattern="[0-9 +.\(\)\-]{9,20}" data-error-pattern="Escribe un teléfono válido: entre 9 y 20 cifras, sin letras." aria-describedby="telefono-error">
+                  <p class="field-error" id="telefono-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="email">Correo electrónico <span class="required" aria-hidden="true">*</span></label>
+                  <input id="email" name="email" type="email" autocomplete="email" placeholder="ana.fernandez@ejemplo.com" required maxlength="120" aria-describedby="email-error">
+                  <p class="field-error" id="email-error" hidden></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span class="legend-num" aria-hidden="true">2</span> Tu solicitud</legend>
+              <div class="form-grid">
+                <fieldset class="field-group field-full" aria-describedby="beneficiario-error">
+                  <legend class="field-label">¿Para quién es la reserva? <span class="required" aria-hidden="true">*</span></legend>
+                  <div class="choices">
+                    <label class="choice"><input type="radio" name="beneficiario" value="solicitante" required> Para mí (solicitante)</label>
+                    <label class="choice"><input type="radio" name="beneficiario" value="menor"> Para un menor a cargo</label>
+                  </div>
+                  <p class="field-error" id="beneficiario-error" hidden></p>
+                </fieldset>
+
+                <div class="field field-full">
+                  <label for="medico">Especialidad y médico <span class="required" aria-hidden="true">*</span></label>
+                  <p class="hint" id="aviso-especialidad" hidden></p>
+                  <select id="medico" name="medico" required aria-describedby="medico-error">
+                    <option value="">Selecciona una especialidad y un médico…</option>
+                    <optgroup label="Alergología" data-especialidad="alergologia">
+                      <option value="alergologia-garcia">Dr. García</option>
+                      <option value="alergologia-rodriguez">Dra. Rodríguez</option>
+                    </optgroup>
+                    <optgroup label="Cardiología" data-especialidad="cardiologia">
+                      <option value="cardiologia-fernandez">Dra. Fernández</option>
+                      <option value="cardiologia-gonzalez">Dr. González</option>
+                      <option value="cardiologia-romero">Dr. Romero</option>
+                      <option value="cardiologia-alonso">Dra. Alonso</option>
+                    </optgroup>
+                    <optgroup label="Clínica del dolor" data-especialidad="clinica-del-dolor">
+                      <option value="clinica-del-dolor-lopez">Dr. López</option>
+                      <option value="clinica-del-dolor-martinez">Dra. Martínez</option>
+                      <option value="clinica-del-dolor-falco">Dra. Falcó</option>
+                    </optgroup>
+                    <optgroup label="Cirugía" data-especialidad="cirugia">
+                      <option value="cirugia-house">Dr. House</option>
+                      <option value="cirugia-de-la-rosa">Dra. De la Rosa</option>
+                    </optgroup>
+                    <optgroup label="Vascular y Angiología" data-especialidad="vascular-y-angiologia">
+                      <option value="vascular-y-angiologia-dominguez">Dra. Domínguez</option>
+                      <option value="vascular-y-angiologia-benavides">Dr. Benavides</option>
+                    </optgroup>
+                    <optgroup label="Dermatología" data-especialidad="dermatologia">
+                      <option value="dermatologia-castro">Dr. Castro</option>
+                      <option value="dermatologia-contreras">Dra. Contreras</option>
+                      <option value="dermatologia-cervantes">Dra. Cervantes</option>
+                    </optgroup>
+                    <optgroup label="Digestivo" data-especialidad="digestivo">
+                      <option value="digestivo-jauregui">Dra. Jáuregui</option>
+                      <option value="digestivo-haro">Dra. Haro</option>
+                    </optgroup>
+                    <optgroup label="Endocrinología" data-especialidad="endocrinologia">
+                      <option value="endocrinologia-baker">Dr. Baker</option>
+                      <option value="endocrinologia-otero">Dra. Otero</option>
+                    </optgroup>
+                    <optgroup label="Ginecología" data-especialidad="ginecologia">
+                      <option value="ginecologia-martin">Dra. Martín</option>
+                      <option value="ginecologia-varela">Dr. Varela</option>
+                      <option value="ginecologia-blanco">Dra. Blanco</option>
+                    </optgroup>
+                    <optgroup label="Medicina general" data-especialidad="medicina-general">
+                      <option value="medicina-general-sevilla">Dr. Sevilla</option>
+                      <option value="medicina-general-alcantara">Dra. Alcántara</option>
+                      <option value="medicina-general-medina">Dr. Medina</option>
+                    </optgroup>
+                    <optgroup label="Medicina estética" data-especialidad="medicina-estetica">
+                      <option value="medicina-estetica-etayo">Dr. Etayo</option>
+                      <option value="medicina-estetica-herraez">Dra. Herráez</option>
+                    </optgroup>
+                    <optgroup label="Neumología" data-especialidad="neumologia">
+                      <option value="neumologia-alaue">Dr. Alaue</option>
+                      <option value="neumologia-herraez">Dra. Herráez</option>
+                    </optgroup>
+                    <optgroup label="Neurología" data-especialidad="neurologia">
+                      <option value="neurologia-perez">Dr. Pérez</option>
+                      <option value="neurologia-reverte">Dra. Reverte</option>
+                    </optgroup>
+                    <optgroup label="Oftalmología" data-especialidad="oftalmologia">
+                      <option value="oftalmologia-barraquer">Dr. Barraquer</option>
+                      <option value="oftalmologia-almeida">Dra. Almeida</option>
+                    </optgroup>
+                    <optgroup label="Otorrinolaringología" data-especialidad="otorrinolaringologia">
+                      <option value="otorrinolaringologia-pegaso">Dra. Pegaso</option>
+                      <option value="otorrinolaringologia-sanchez-sintra">Dr. Sánchez-Sintra</option>
+                    </optgroup>
+                    <optgroup label="Pediatría" data-especialidad="pediatria">
+                      <option value="pediatria-perez">Dr. Pérez</option>
+                      <option value="pediatria-iniguez">Dra. Iñíguez</option>
+                    </optgroup>
+                    <optgroup label="Podología" data-especialidad="podologia">
+                      <option value="podologia-berganza">Dra. Berganza</option>
+                      <option value="podologia-simon">Dr. Simón</option>
+                    </optgroup>
+                    <optgroup label="Psicología" data-especialidad="psicologia">
+                      <option value="psicologia-sosa">Dra. Sosa</option>
+                      <option value="psicologia-freud">Dr. Freud</option>
+                      <option value="psicologia-robledo">Dra. Robledo</option>
+                    </optgroup>
+                    <optgroup label="Reumatología" data-especialidad="reumatologia">
+                      <option value="reumatologia-haddad">Dr. Haddad</option>
+                      <option value="reumatologia-rojo">Dra. Rojo</option>
+                    </optgroup>
+                    <optgroup label="Traumatología" data-especialidad="traumatologia">
+                      <option value="traumatologia-ahued">Dra. Ahued</option>
+                      <option value="traumatologia-urrutia">Dr. Urrutia</option>
+                      <option value="traumatologia-exposito">Dr. Expósito</option>
+                    </optgroup>
+                    <optgroup label="Urología" data-especialidad="urologia">
+                      <option value="urologia-abatino">Dr. Abatino</option>
+                      <option value="urologia-escudero">Dr. Escudero</option>
+                    </optgroup>
+                  </select>
+                  <p class="field-error" id="medico-error" hidden></p>
+                </div>
+
+                <div class="field">
+                  <label for="fecha">Disponible a partir de <span class="required" aria-hidden="true">*</span></label>
+                  <input id="fecha" name="fecha" type="date" required aria-describedby="fecha-error">
+                  <p class="field-error" id="fecha-error" hidden></p>
+                </div>
+
+                <fieldset class="field-group" aria-describedby="franjas-error">
+                  <legend class="field-label">Franja horaria preferida <span class="required" aria-hidden="true">*</span></legend>
+                  <div class="choices">
+                    <label class="choice"><input type="checkbox" name="franjas" value="manana"> Mañanas</label>
+                    <label class="choice"><input type="checkbox" name="franjas" value="tarde"> Tardes</label>
+                  </div>
+                  <p class="field-error" id="franjas-error" hidden></p>
+                </fieldset>
+
+                <div class="field field-full">
+                  <label for="mensaje">Otra información relevante <span class="hint-inline">(opcional)</span></label>
+                  <textarea id="mensaje" name="mensaje" rows="4" maxlength="500" placeholder="Por ejemplo, si prefieres un día concreto o alguna indicación para recepción." aria-describedby="mensaje-ayuda mensaje-error"></textarea>
+                  <p class="hint" id="mensaje-ayuda">Máximo 500 caracteres.</p>
+                  <p class="field-error" id="mensaje-error" hidden></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span class="legend-num" aria-hidden="true">3</span> Privacidad y envío</legend>
+              <div class="field field-check">
+                <label class="choice choice-wide" for="privacidad">
+                  <input type="checkbox" id="privacidad" name="privacidad" value="acepto" required aria-describedby="privacidad-error">
+                  <span>He leído y acepto la política de privacidad <span class="required" aria-hidden="true">*</span></span>
+                </label>
+                <p class="field-error" id="privacidad-error" hidden></p>
+              </div>
+
+              <details class="privacy">
+                <summary>Leer la política de privacidad</summary>
+                <div class="privacy-body">
+                  <h3>Política de privacidad (versión demo)</h3>
+                  <p>Mutua SafeVita es una empresa ficticia y esta web es un proyecto de aprendizaje. Este texto explica de forma sencilla qué se hace con los datos que escribes aquí; no es un documento legal real.</p>
+                  <ul>
+                    <li><strong>Datos que se recogen:</strong> nombre, apellidos, teléfono, correo electrónico, para quién es la reserva, especialidad y médico, fecha a partir de la cual tienes disponibilidad, franja horaria preferida y el mensaje opcional. No se piden contraseñas, datos de tarjeta ni información de salud.</li>
+                    <li><strong>Para qué se usan:</strong> solo para enviarte un correo de acuse con tu código de referencia y avisar al equipo de recepción de la demo.</li>
+                    <li><strong>Dónde van:</strong> el formulario envía los datos a una automatización de n8n a través de <code>/api/reserva</code>, que manda el correo y guarda un registro mínimo. En local, los correos se capturan con Mailpit.</li>
+                    <li><strong>Cuánto tiempo:</strong> lo necesario para la demostración. Puedes pedir que se borren escribiendo a <a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a>.</li>
+                    <li><strong>Cookies:</strong> esta web no usa cookies ni herramientas de analítica.</li>
+                  </ul>
+                  <p>No escribas datos personales reales: es un entorno de práctica.</p>
+                </div>
+              </details>
+
+              <!-- Campo trampa (honeypot): invisible para personas, los bots suelen rellenarlo -->
+              <div class="hp" aria-hidden="true">
+                <label for="website">No rellenes este campo</label>
+                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Enviar solicitud</button>
+                <p class="hint">Recibirás un correo con tu código de referencia.</p>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+
+        <aside class="aside-card" aria-labelledby="reserva-como">
+          <h2 id="reserva-como">¿Qué pasa después?</h2>
+          <ol class="steps">
+            <li><span class="step-num" aria-hidden="true">1</span><span>Rellenas este formulario y lo envías.</span></li>
+            <li><span class="step-num" aria-hidden="true">2</span><span>Recibes un correo con tu <strong>código de referencia</strong>.</span></li>
+            <li><span class="step-num" aria-hidden="true">3</span><span>Recepción revisa tu disponibilidad y te contacta para confirmar día y hora.</span></li>
+          </ol>
+          <p class="hint">Esta reserva es una <strong>solicitud</strong>: la cita no queda confirmada hasta que recepción te contacte.</p>
+          <hr class="aside-sep">
+          <h2>¿Prefieres hablar con nosotros?</h2>
+          <p class="aside-contact"><img src="assets/icono-telefono.png" alt="" width="20" height="20"><a href="tel:6543210987">654 321 0987</a></p>
+          <p class="aside-contact"><img src="assets/icono-correo.png" alt="" width="20" height="20"><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Pie ===== -->
+  <footer class="site-footer" id="contacto">
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/logo-mutua.webp" alt="" width="180" height="171">
+          <span>Mutua SafeVita</span>
+        </div>
+        <h2>Oficinas centrales</h2>
+        <address class="footer-address">Paseo de la Salud, 15<br>01234 Santaquate (ES)</address>
+      </div>
+      <div>
+        <h2>Horarios</h2>
+        <ul class="footer-list">
+          <li><strong>Atención médica programada</strong><br>Lunes a viernes, de 07:00 a 20:00 h</li>
+          <li><a href="tel:6543210987">654 321 0987</a> · WhatsApp</li>
+          <li><strong>Urgencias 24 h</strong><br><a href="tel:902123456789">902 123 456 789</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Contacto</h2>
+        <ul class="footer-list">
+          <li><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></li>
+          <li><a href="tel:+3493123456789">+34 93 123456789</a></li>
+        </ul>
+        <h2 class="footer-social-title">Síguenos</h2>
+        <ul class="social" aria-label="Redes sociales">
+          <li><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube (se abre en una pestaña nueva)"><img src="assets/redes-youtube.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (se abre en una pestaña nueva)"><img src="assets/redes-instagram.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://twitter.com/" target="_blank" rel="noopener noreferrer" aria-label="X, antes Twitter (se abre en una pestaña nueva)"><img src="assets/redes-x.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook (se abre en una pestaña nueva)"><img src="assets/redes-facebook.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (se abre en una pestaña nueva)"><img src="assets/redes-linkedin.png" alt="" width="64" height="64" loading="lazy"></a></li>
+        </ul>
+      </div>
+      <div>
+        <details class="credits">
+          <summary>Referencias y atribuciones</summary>
+          <ul>
+            <li><a href="https://www.flaticon.com/free-icons/whatsapp" title="whatsapp icons" target="_blank" rel="noopener noreferrer">Icono de WhatsApp creado por Fathema Khanom — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/phone" title="phone icons" target="_blank" rel="noopener noreferrer">Iconos de teléfono creados por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/to" title="to icons" target="_blank" rel="noopener noreferrer">Icono de correo creado por iconsmind — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/casa" title="casa icons" target="_blank" rel="noopener noreferrer">Icono de casa creado por hqrloveq — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/youtube_1384060" target="_blank" rel="noopener noreferrer">Icono de YouTube creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/instagram_2111463" target="_blank" rel="noopener noreferrer">Icono de Instagram creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/twitter_733579" target="_blank" rel="noopener noreferrer">Icono de Twitter creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/facebook_5968764" target="_blank" rel="noopener noreferrer">Icono de Facebook creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/linkedin_174857" target="_blank" rel="noopener noreferrer">Icono de LinkedIn creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/computer" title="computer icons" target="_blank" rel="noopener noreferrer">Icono de portátil creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/conversation" title="conversation icons" target="_blank" rel="noopener noreferrer">Icono de conversación creado por Roundicons Premium — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/agreeement" title="agreeement icons" target="_blank" rel="noopener noreferrer">Icono de acuerdo creado por syafii5758 — Flaticon</a></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Mutua SafeVita · Proyecto ficticio de aprendizaje. No presta servicios sanitarios reales.</p>
+      <p>Hecho con HTML, CSS y JavaScript sin dependencias externas.</p>
+    </div>
+  </footer>
+
+  <a class="to-top" href="#inicio" aria-label="Volver arriba"><img src="assets/icono-inicio.png" alt="" width="24" height="24"></a>
+</body>
+</html>

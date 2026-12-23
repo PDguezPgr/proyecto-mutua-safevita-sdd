@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mutua SafeVita | Mutua médica ficticia y proyecto de práctica</title>
+  <meta name="description" content="Mutua SafeVita es una mutua médica ficticia creada para practicar programación. Consulta especialidades, pruebas diagnósticas, pide cita online o envía tu CV.">
+  <meta name="author" content="PDguezPgr">
+  <meta name="theme-color" content="#0b4a63">
+  <link rel="icon" href="assets/logo-mutua.webp" type="image/webp">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+  <!-- ===== Cabecera (se repite en las 3 páginas) ===== -->
+  <header class="site-header" id="inicio">
+    <div class="container header-bar">
+      <a class="brand" href="index.html">
+        <img src="assets/logo-mutua.webp" alt="" width="180" height="171">
+        <span>Mutua <strong>SafeVita</strong></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+        <span class="nav-toggle-text">Menú</span>
+      </button>
+
+      <nav class="site-nav" id="menu-principal" aria-label="Navegación principal">
+        <ul class="nav-list">
+          <li><a href="#inicio" aria-current="page">Inicio</a></li>
+          <li>
+            <details class="nav-group">
+              <summary>Empresa</summary>
+              <ul class="nav-submenu">
+                <li><a href="#quien">Quiénes somos</a></li>
+                <li><a href="#instalaciones">Instalaciones</a></li>
+                <li><a href="#localizacion">Localización</a></li>
+                <li><a href="#certificaciones">Certificaciones</a></li>
+              </ul>
+            </details>
+          </li>
+          <li><a href="#especialidades">Especialidades</a></li>
+          <li>
+            <details class="nav-group">
+              <summary>Pruebas diagnósticas</summary>
+              <ul class="nav-submenu">
+                <li><a href="#laboratorio">De laboratorio</a></li>
+                <li><a href="#cardio">Cardiológicas</a></li>
+                <li><a href="#ginec">Ginecológicas</a></li>
+                <li><a href="#oftal">Oftalmológicas</a></li>
+                <li><a href="#otorrino">Otorrinolaringológicas</a></li>
+                <li><a href="#respir">Respiratorias</a></li>
+              </ul>
+            </details>
+          </li>
+          <li><a href="solicitudTrabajo.html">Trabaja con nosotros</a></li>
+          <li><a class="nav-cta" href="reservaOnline.html">Reserva online</a></li>
+          <li><button class="nav-link-btn" type="button" data-open-dialog="panel-contacto">Contacto</button></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== Panel de contacto (se repite en las 3 páginas) ===== -->
+  <dialog class="contact-dialog" id="panel-contacto" aria-labelledby="contacto-titulo">
+    <div class="contact-dialog-inner">
+      <div class="dialog-head">
+        <h2 id="contacto-titulo">Contacto y horarios</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Cerrar el panel de contacto">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="dialog-grid">
+        <section aria-labelledby="dialog-cita">
+          <h3 id="dialog-cita">Cita previa y consultas</h3>
+          <ul class="dialog-list">
+            <li><img src="assets/icono-telefono.png" alt="" width="20" height="20"><a href="tel:6543210987">654 321 0987</a></li>
+            <li><img src="assets/icono-whatsapp.png" alt="" width="20" height="20"><span>WhatsApp: 654 321 0987</span></li>
+            <li><img src="assets/icono-correo.png" alt="" width="20" height="20"><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></li>
+          </ul>
+        </section>
+        <section aria-labelledby="dialog-horario">
+          <h3 id="dialog-horario">Horarios</h3>
+          <p><strong>Atención médica programada</strong><br>Lunes a viernes, de 07:00 a 20:00 h</p>
+          <p><strong>Urgencias 24 h</strong><br><a href="tel:902123456789">902 123 456 789</a></p>
+        </section>
+      </div>
+      <p class="dialog-note">Mutua SafeVita es una empresa ficticia: estos datos son de ejemplo y no existe atención real.</p>
+    </div>
+  </dialog>
+
+  <main id="contenido">
+    <!-- ===== Portada ===== -->
+    <section class="hero" aria-labelledby="hero-titulo">
+      <div class="container hero-grid">
+        <div>
+          <p class="hero-tag">Proyecto de práctica · Mutua ficticia</p>
+          <h1 id="hero-titulo">Tu salud, en buenas manos</h1>
+          <p class="lead">Mutua SafeVita es una mutua médica <strong>ficticia</strong> con consultas de más de veinte especialidades, pruebas diagnósticas y atención en Barcelona, Madrid y Málaga.</p>
+          <p class="hero-note">Esta web forma parte de un proyecto personal para aprender programación. No presta servicios sanitarios reales ni debe usarse con datos personales reales.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="reservaOnline.html">Pedir cita online</a>
+            <a class="btn btn-secondary" href="solicitudTrabajo.html">Trabaja con nosotros</a>
+          </div>
+        </div>
+        <figure class="hero-figure">
+          <img src="assets/centro-barcelona.webp" width="1280" height="731" alt="Fachada del centro de SafeVita en Barcelona" fetchpriority="high" decoding="async">
+          <figcaption>Centro SafeVita · Barcelona</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ===== Centros (sustituyen al antiguo carrusel) ===== -->
+    <section class="section" id="centros" aria-labelledby="centros-titulo">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Nuestros centros</p>
+          <h2 id="centros-titulo">Cerca de ti, estés donde estés</h2>
+          <p class="lead">Tres centros ficticios con consultas, pruebas diagnósticas y urgencias.</p>
+        </div>
+        <div class="cards-3">
+          <article class="centro-card">
+            <img src="assets/centro-barcelona.webp" width="1280" height="731" loading="lazy" decoding="async" alt="Edificio del centro SafeVita en Barcelona">
+            <div class="centro-card-body">
+              <h3>SafeVita Barcelona</h3>
+              <p>Sede central, consultas externas y urgencias 24 h.</p>
+            </div>
+          </article>
+          <article class="centro-card">
+            <img src="assets/centro-madrid.webp" width="800" height="800" loading="lazy" decoding="async" alt="Edificio del centro SafeVita en Madrid">
+            <div class="centro-card-body">
+              <h3>SafeVita Madrid</h3>
+              <p>Consultas especializadas y pruebas diagnósticas.</p>
+            </div>
+          </article>
+          <article class="centro-card">
+            <img src="assets/centro-malaga.webp" width="800" height="800" loading="lazy" decoding="async" alt="Edificio del centro SafeVita en Málaga">
+            <div class="centro-card-body">
+              <h3>SafeVita Málaga</h3>
+              <p>Consultas externas y unidad de rehabilitación.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Empresa ===== -->
+    <section class="section section-surface" id="empresa" aria-labelledby="empresa-titulo">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Empresa</p>
+          <h2 id="empresa-titulo">Una mutua diferente (y ficticia)</h2>
+        </div>
+
+        <div class="empresa-grid">
+          <article class="card" id="quien">
+            <h3>Quiénes somos</h3>
+            <p>SafeVita es una <strong>mutua médica ficticia</strong> fundada en 2025 con el objetivo inicial de practicar programación y afianzar conocimientos de cara al futuro. Además, aspira a revolucionar la atención sanitaria: ofrece planes de salud personalizados, combinando tecnología avanzada con un enfoque humano.</p>
+            <p>SafeVita prioriza la prevención y el bienestar, utilizando inteligencia artificial para diagnósticos tempranos y telemedicina para consultas rápidas. Su red de hospitales y clínicas garantiza atención de calidad, mientras que sus seguros flexibles se adaptan a cada necesidad. Con un compromiso con la innovación y la accesibilidad, SafeVita redefine el concepto de salud, brindando confianza y seguridad a sus afiliados en cada etapa de su vida.</p>
+          </article>
+
+          <article class="card localizacion" id="localizacion">
+            <h3>Localización</h3>
+            <img src="assets/ubicacion.webp" width="800" height="800" loading="lazy" decoding="async" alt="Mapa ilustrativo con la ubicación de Mutua SafeVita">
+            <address>
+              <strong>Mutua SafeVita</strong><br>
+              Paseo de la Salud, 15<br>
+              01234 Santaquate (ES)
+            </address>
+          </article>
+
+          <article class="card" id="instalaciones">
+            <h3>Instalaciones</h3>
+            <p>Las instalaciones <strong>imaginarias</strong> de SafeVita están diseñadas para ofrecer atención médica de vanguardia en un entorno cómodo y seguro. Cuenta con hospitales equipados con tecnología de última generación, clínicas especializadas y centros de bienestar. Sus unidades de diagnóstico incluyen laboratorios avanzados e imagenología de alta precisión. Además, dispone de áreas de rehabilitación, urgencias 24/7 y salas de telemedicina para consultas remotas. Los espacios están diseñados para garantizar privacidad y confort, con zonas de espera acogedoras. SafeVita combina innovación y accesibilidad en cada una de sus instalaciones para brindar a sus afiliados una experiencia de salud integral y eficiente. Nº1 dentro del top 10 de mutuas ficticias.</p>
+            <div class="gallery">
+              <figure>
+                <img src="assets/recepcion.webp" width="800" height="800" loading="lazy" decoding="async" alt="Recepción del centro con mostrador de madera">
+                <figcaption>Recepción</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/visita-medica.webp" width="800" height="800" loading="lazy" decoding="async" alt="Sala de visita médica con camilla y equipamiento">
+                <figcaption>Sala de visita</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/resonancia.webp" width="800" height="800" loading="lazy" decoding="async" alt="Sala de resonancia magnética">
+                <figcaption>Sala de resonancia</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/despacho.webp" width="800" height="800" loading="lazy" decoding="async" alt="Despacho médico con escritorio y ordenador">
+                <figcaption>Despacho médico</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="card certificaciones" id="certificaciones">
+            <h3>Certificaciones</h3>
+            <img src="assets/certificaciones.webp" width="800" height="800" loading="lazy" decoding="async" alt="Cuatro sellos de certificación ficticios: MEATSE, CLATICO y dos sellos médicos">
+            <p>Sellos de calidad imaginarios que decoran la web original.</p>
+            <p class="hint">Ninguna de estas certificaciones existe: forman parte de la ficción del proyecto.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Especialidades ===== -->
+    <section class="section" id="especialidades" aria-labelledby="especialidades-titulo">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Especialidades</p>
+          <h2 id="especialidades-titulo">Más de veinte especialidades médicas</h2>
+          <p class="lead">Elige una especialidad para ir directamente a la reserva online con ella preseleccionada.</p>
+        </div>
+        <ul class="chips">
+          <li><a class="chip" href="reservaOnline.html?especialidad=alergologia">Alergología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=cardiologia">Cardiología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=clinica-del-dolor">Clínica del dolor</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=cirugia">Cirugía</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=vascular-y-angiologia">Vascular y Angiología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=dermatologia">Dermatología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=digestivo">Digestivo</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=endocrinologia">Endocrinología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=ginecologia">Ginecología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=medicina-general">Medicina general</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=medicina-estetica">Medicina estética <span class="badge">Novedad</span></a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=neumologia">Neumología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=neurologia">Neurología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=oftalmologia">Oftalmología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=otorrinolaringologia">Otorrinolaringología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=pediatria">Pediatría</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=podologia">Podología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=psicologia">Psicología <span class="badge">Novedad</span></a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=reumatologia">Reumatología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=traumatologia">Traumatología</a></li>
+          <li><a class="chip" href="reservaOnline.html?especialidad=urologia">Urología</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== Pruebas diagnósticas ===== -->
+    <section class="section section-surface" id="test" aria-labelledby="pruebas-titulo">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Pruebas diagnósticas</p>
+          <h2 id="pruebas-titulo">Pruebas que encontrarás en nuestros centros</h2>
+          <p class="lead">La solicitud directa de pruebas desde la reserva online llegará en una fase posterior del proyecto. De momento puedes indicarla en el apartado «Otra información relevante».</p>
+        </div>
+        <div class="tests-grid">
+          <article class="test-card" id="laboratorio">
+            <h3>Pruebas de laboratorio</h3>
+            <ul>
+              <li>Test de la 13C-urea</li>
+              <li>Sobrecarga oral de glucosa</li>
+            </ul>
+          </article>
+          <article class="test-card" id="cardio">
+            <h3>Pruebas cardiológicas</h3>
+            <ul>
+              <li>Densitometría ósea</li>
+              <li>Mamografía</li>
+              <li>Rayos X</li>
+              <li>Resonancia magnética</li>
+              <li>Ultrasonido</li>
+            </ul>
+          </article>
+          <article class="test-card" id="ginec">
+            <h3>Pruebas ginecológicas</h3>
+            <ul>
+              <li>Amniocentesis</li>
+              <li>Citología de cérvix</li>
+              <li>Ecografía ginecológica y obstétrica</li>
+            </ul>
+          </article>
+          <article class="test-card" id="oftal">
+            <h3>Pruebas oftalmológicas</h3>
+            <ul>
+              <li>Fondo de ojo</li>
+              <li>Agudeza visual</li>
+              <li>Tonometría</li>
+              <li>Campimetría</li>
+            </ul>
+          </article>
+          <article class="test-card" id="otorrino">
+            <h3>Pruebas otorrinolaringológicas</h3>
+            <ul>
+              <li>Audiometría</li>
+              <li>Fibrorrinoscopia</li>
+              <li>Impedanciometría</li>
+              <li>Laringoscopia</li>
+            </ul>
+          </article>
+          <article class="test-card" id="respir">
+            <h3>Pruebas respiratorias</h3>
+            <ul>
+              <li>Espirometría</li>
+              <li>Tuberculina</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Llamada a la acción ===== -->
+    <section class="section" aria-labelledby="cta-titulo">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <h2 id="cta-titulo">¿Necesitas una cita?</h2>
+            <p>Pide tu reserva online y te enviaremos un correo con tu código de referencia.</p>
+          </div>
+          <a class="btn btn-light" href="reservaOnline.html">Reservar cita</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Pie (se repite en las 3 páginas) ===== -->
+  <footer class="site-footer" id="contacto">
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/logo-mutua.webp" alt="" width="180" height="171">
+          <span>Mutua SafeVita</span>
+        </div>
+        <h2>Oficinas centrales</h2>
+        <address class="footer-address">Paseo de la Salud, 15<br>01234 Santaquate (ES)</address>
+      </div>
+      <div>
+        <h2>Horarios</h2>
+        <ul class="footer-list">
+          <li><strong>Atención médica programada</strong><br>Lunes a viernes, de 07:00 a 20:00 h</li>
+          <li><a href="tel:6543210987">654 321 0987</a> · WhatsApp</li>
+          <li><strong>Urgencias 24 h</strong><br><a href="tel:902123456789">902 123 456 789</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Contacto</h2>
+        <ul class="footer-list">
+          <li><a href="mailto:Safevita.info@mutuasafevita.es">Safevita.info@mutuasafevita.es</a></li>
+          <li><a href="tel:+3493123456789">+34 93 123456789</a></li>
+        </ul>
+        <h2 class="footer-social-title">Síguenos</h2>
+        <ul class="social" aria-label="Redes sociales">
+          <li><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube (se abre en una pestaña nueva)"><img src="assets/redes-youtube.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (se abre en una pestaña nueva)"><img src="assets/redes-instagram.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://twitter.com/" target="_blank" rel="noopener noreferrer" aria-label="X, antes Twitter (se abre en una pestaña nueva)"><img src="assets/redes-x.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook (se abre en una pestaña nueva)"><img src="assets/redes-facebook.png" alt="" width="64" height="64" loading="lazy"></a></li>
+          <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (se abre en una pestaña nueva)"><img src="assets/redes-linkedin.png" alt="" width="64" height="64" loading="lazy"></a></li>
+        </ul>
+      </div>
+      <div>
+        <details class="credits">
+          <summary>Referencias y atribuciones</summary>
+          <ul>
+            <li><a href="https://www.flaticon.com/free-icons/whatsapp" title="whatsapp icons" target="_blank" rel="noopener noreferrer">Icono de WhatsApp creado por Fathema Khanom — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/phone" title="phone icons" target="_blank" rel="noopener noreferrer">Iconos de teléfono creados por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/to" title="to icons" target="_blank" rel="noopener noreferrer">Icono de correo creado por iconsmind — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/casa" title="casa icons" target="_blank" rel="noopener noreferrer">Icono de casa creado por hqrloveq — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/youtube_1384060" target="_blank" rel="noopener noreferrer">Icono de YouTube creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/instagram_2111463" target="_blank" rel="noopener noreferrer">Icono de Instagram creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/twitter_733579" target="_blank" rel="noopener noreferrer">Icono de Twitter creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/facebook_5968764" target="_blank" rel="noopener noreferrer">Icono de Facebook creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icon/linkedin_174857" target="_blank" rel="noopener noreferrer">Icono de LinkedIn creado por Pixel perfect — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/computer" title="computer icons" target="_blank" rel="noopener noreferrer">Icono de portátil creado por Freepik — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/conversation" title="conversation icons" target="_blank" rel="noopener noreferrer">Icono de conversación creado por Roundicons Premium — Flaticon</a></li>
+            <li><a href="https://www.flaticon.com/free-icons/agreeement" title="agreeement icons" target="_blank" rel="noopener noreferrer">Icono de acuerdo creado por syafii5758 — Flaticon</a></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Mutua SafeVita · Proyecto ficticio de aprendizaje. No presta servicios sanitarios reales.</p>
+      <p>Hecho con HTML, CSS y JavaScript sin dependencias externas.</p>
+    </div>
+  </footer>
+
+  <a class="to-top" href="#inicio" aria-label="Volver arriba"><img src="assets/icono-inicio.png" alt="" width="24" height="24"></a>
+</body>
+</html>

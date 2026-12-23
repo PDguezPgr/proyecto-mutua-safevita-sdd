@@ -1,0 +1,30 @@
+# Especificaciones (SDD)
+
+Aquí vive la "fuente de la verdad" del proyecto. La idea de SDD (Specification-Driven Development) es sencilla: **antes de programar, escribimos qué debe hacer la web, cómo se comunica con n8n y cómo sabremos que funciona**. Si algo no está en la spec, no se hace (o se añade primero a la spec).
+
+## Reglas
+
+1. Cada spec tiene un número y un tema: `00-seguridad.md`, `01-ui-ux.md`, `02-reserva-cita.md`, etc.
+2. Se escribe en español claro, sin dar por hecho conocimientos que todavía no tenemos.
+3. Toda spec incluye: objetivo, requisitos, contrato de datos (si hay webhook), criterios de aceptación y fuera de alcance.
+4. Los criterios de aceptación se marcan `[x]` solo cuando se han probado a mano.
+5. Si cambia una decisión, se actualiza la spec en el mismo commit que el código.
+6. La spec `00-seguridad.md` contiene reglas permanentes que afectan a todas las demás: nada de secretos en el repo, `textContent` en vez de `innerHTML`, validación en servidor y un informe de seguridad por fase.
+
+## Plantilla
+
+Usar [`000-plantilla-spec.md`](000-plantilla-spec.md).
+
+## Especificaciones
+
+| Spec | Tema | Estado |
+|---|---|---|
+| [`00-seguridad.md`](00-seguridad.md) | Clasificación de los 27 requisitos de seguridad, reglas permanentes y verificación por fases | Aprobada (transversal) |
+| [`01-ui-ux.md`](01-ui-ux.md) | Frontend nuevo: 3 páginas, CSS propio, accesibilidad, validación en JS y contrato con `/api/` | Implementada (fase 1); pendientes los criterios que dependen de F2/F3 |
+| `02-reserva-cita.md` | Docker Compose (Nginx + n8n + Mailpit) y formulario de reserva → webhook n8n → acuse + aviso interno + registro | Pendiente (fase 2) |
+| `03-solicitud-empleo.md` | Formulario de empleo con CV → webhook n8n → acuse + reenvío a RRHH + registro | Pendiente (fase 3) |
+| `04-...` | Ideas para más adelante: preparación de pruebas diagnósticas, consulta/cancelación por código, encuesta de satisfacción | Idea |
+
+## Informes
+
+- [`docs/informe-seguridad-fase-1.md`](../docs/informe-seguridad-fase-1.md): qué se comprobó en el frontend, fallos encontrados y corregidos, riesgos abiertos y compromisos de las siguientes fases.
