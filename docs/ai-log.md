@@ -25,7 +25,7 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 - **Fecha**: 2026-12-23
 - **Fase**: 0 / transversal
-- **Issue**: por crear en GitHub (se enlazará al subir la rama)
+- **Issue**: #1
 - **Rama**: `docs/flujo-trabajo-y-agentes`
 - **PR**: por abrir (base `dev`)
 - **Estado**: cambios hechos; pendiente push, PR y revisión del autor
@@ -88,9 +88,10 @@ normas para agentes.
 **Pendiente**:
 - Abrir/revisar/mergear la PR de esta tarea (`docs/flujo-trabajo-y-agentes` → `dev`); el
   remoto ya está corregido y las tres ramas subidas.
-- Crear en GitHub los hitos `Fase 2 — Reserva`, `Fase 3 — Empleo` y `Producción`, las
-  etiquetas de prioridad y, si se quiere, las reglas de rama.
-- Rellenar en esta entrada el número de issue y de PR cuando existan.
+- Hitos (`Fase 2 — Reserva`, `Fase 3 — Empleo`, `Producción`), etiquetas de prioridad e
+  issues #1–#10: creados y añadidos al Project (confirmado por el autor; falta configurar
+  las reglas de rama si se quieren).
+- Rellenar en esta entrada el número de PR cuando exista.
 
 ---
 
