@@ -21,7 +21,7 @@ Usar [`000-plantilla-spec.md`](000-plantilla-spec.md).
 |---|---|---|
 | [`00-seguridad.md`](00-seguridad.md) | Clasificación de los 27 requisitos de seguridad, reglas permanentes y verificación por fases | Aprobada (transversal) |
 | [`01-ui-ux.md`](01-ui-ux.md) | Frontend nuevo: 3 páginas, CSS propio, accesibilidad, validación en JS y contrato con `/api/` | Implementada (fase 1); pendientes los criterios que dependen de F2/F3 |
-| `02-reserva-cita.md` | Docker Compose (Nginx + n8n + Mailpit) y formulario de reserva → webhook n8n → acuse + aviso interno + registro | Pendiente (fase 2) |
+| [`02-reserva-cita.md`](02-reserva-cita.md) | Docker Compose (Nginx + n8n + Mailpit) y formulario de reserva → webhook n8n → acuse + aviso interno + registro | Propuesta para revisión; implementación pendiente (fase 2) |
 | `03-solicitud-empleo.md` | Formulario de empleo con CV → webhook n8n → acuse + reenvío a RRHH + registro | Pendiente (fase 3) |
 | `04-...` | Ideas para más adelante: preparación de pruebas diagnósticas, consulta/cancelación por código, encuesta de satisfacción | Idea |
 

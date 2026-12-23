@@ -44,6 +44,7 @@ proyecto-mutua-safevita-sdd/
 │   ├── 000-plantilla-spec.md         # plantilla para nuevas specs
 │   ├── 00-seguridad.md               # 27 requisitos clasificados y reglas permanentes
 │   ├── 01-ui-ux.md                   # spec del frontend (fase 1), implementada
+│   ├── 02-reserva-cita.md            # spec de la reserva de cita (fase 2), propuesta
 │   └── README.md                     # índice y reglas de las specs
 ├── web/                              # frontend nuevo: única carpeta que se publica
 │   ├── assets/                       # 24 imágenes optimizadas (WebP/PNG, 0,55 MB)
@@ -124,7 +125,7 @@ En esta fase los formularios **no llegan a enviarse**: al pulsar "Enviar" verás
 |---|---|---|---|
 | 0 | Estructura, README y versión original archivada | — | Hecho |
 | 1 | Frontend nuevo: 3 páginas, CSS con variables, accesibilidad y validación en JS | [`00-seguridad.md`](specs/00-seguridad.md), [`01-ui-ux.md`](specs/01-ui-ux.md) | Hecho |
-| 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | `specs/02-reserva-cita.md` | Pendiente |
+| 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | [`00-seguridad.md`](specs/00-seguridad.md), [`02-reserva-cita.md`](specs/02-reserva-cita.md) | Spec propuesta; pendiente de implementar (issues #3–#6) |
 | 3 | Automatización de recepción de CV | `specs/03-solicitud-empleo.md` | Pendiente |
 | 4 | Extras, de uno en uno: instrucciones de preparación para pruebas, consulta/cancelación por código, encuesta de satisfacción | — | Idea |
 
