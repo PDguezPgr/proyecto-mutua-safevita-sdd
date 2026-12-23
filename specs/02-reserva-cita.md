@@ -1,0 +1,509 @@
+# Spec 02 — Reserva de cita (fase 2)
+
+- **Estado**: propuesta para revisión del autor (se aprueba al mergear la PR de la issue #2);
+  implementación pendiente en la fase 2
+- **Fase**: 2
+- **Depende de**: [`00-seguridad.md`](00-seguridad.md) y [`01-ui-ux.md`](01-ui-ux.md)
+- **Issues relacionadas**: #2 (esta spec), #3 (Docker Compose), #4 (Nginx), #5 (workflow n8n),
+  #6 (pruebas de F2 e informe)
+
+## 1. Objetivo
+
+Definir, antes de escribir código, cómo funciona la **reserva de cita** de Mutua SafeVita de
+principio a fin: la infraestructura local con Docker Compose (Nginx + n8n + Mailpit), la
+configuración de Nginx como única puerta de entrada, el workflow de n8n que recibe
+`POST /api/reserva`, las validaciones en servidor, las respuestas HTTP, los correos y el
+registro sin datos personales completos.
+
+Para quién: personas que rellenan el formulario de reserva de la web ficticia y el autor, que
+quiere aprender a montar una automatización con unas mínimas garantías de seguridad y poder
+demostrar cada afirmación con una prueba.
+
+> **Nada de lo que describe esta spec está implementado todavía.** Los criterios de aceptación
+> de la sección 6 solo se marcarán `[x]` cuando se prueben de verdad en las issues #3–#6.
+
+## 2. Contexto y alcance
+
+### Incluido en la fase 2
+
+- `docker-compose.yml` con tres servicios: `nginx`, `n8n` y `mailpit`, más `.env.example`
+  documentado (el `.env` real no se versiona).
+- Configuración de Nginx en `nginx/`: sirve `web/`, aplica cabeceras de seguridad, limita
+  peticiones y hace de proxy de `POST /api/reserva` hacia n8n inyectando la cabecera secreta.
+- Workflow de n8n de la reserva, exportado sin credenciales a `n8n-workflows/reserva-cita.json`.
+- Correos locales con Mailpit: acuse al paciente y aviso interno a recepción.
+- Registro mínimo en un CSV dentro del volumen privado de n8n, con email, teléfono y mensaje
+  enmascarados (sin nombre ni apellidos).
+- Pruebas negativas y de éxito documentadas en `docs/informe-seguridad-fase-2.md`.
+
+### Fuera de alcance de la fase 2
+
+- Cambios de diseño o de comportamiento del frontend (`web/`): el contrato de la sección 5 es
+  el que ya envía `web/js/app.js`. Si aparece un bug del frontend, se abre otra issue.
+- Formulario de empleo y CV (spec 03, fase 3). El endpoint `/api/empleo` solo se nombra en
+  Nginx y en el Compose para no tener que rehacerlos, pero su lógica no se implementa aquí.
+- Confirmación real de cita, agenda, calendario, base de datos, login de usuarios, pagos,
+  consulta o cancelación por código y encuesta de satisfacción (fase 4 o ideas).
+- Envío de correo a direcciones reales: en local todo pasa por Mailpit.
+- Producción real (HTTPS, HSTS, proveedor, secretos de producción, revisión final): issue #10.
+  Lo que la spec 00 exige para producción queda como compromiso para esa fase.
+
+## 3. Requisitos
+
+### 3.1 Funcionales
+
+- **Reserva**: el frontend envía `POST /api/reserva` con el JSON de la sección 5. El sistema
+  valida en servidor, genera un código de referencia `SV-XXXXXX`, envía un acuse al correo
+  indicado, envía un aviso interno a recepción, guarda una fila enmascarada en el CSV y
+  responde con JSON de éxito.
+- **Acuse de solicitud, no cita confirmada**: el correo y el mensaje deben dejar claro que la
+  cita no queda confirmada hasta que recepción contacte. No hay agenda real.
+- **Honeypot**: si `website` llega con cualquier contenido, no se valida el resto, no se
+  envía ningún correo, no se escribe en el CSV y se responde un éxito genérico **sin código**
+  (`{ "ok": true, "mensaje": "Hemos recibido tu solicitud." }`). Se registra el intento en el
+  log de n8n a nivel `warn`, sin datos personales. El frontend oculta la línea del código
+  cuando la respuesta no trae `codigo`.
+- **Listas blancas**: especialidad, médico y franjas se validan contra las tablas de la
+  sección 4.3. Cualquier valor fuera de lista, o incoherente entre `especialidad`/`medico` y
+  sus nombres, se rechaza con 400.
+- **Fecha**: `YYYY-MM-DD` válida (no vale `2026-02-30`), no anterior a hoy en
+  `Europe/Madrid` y no posterior a un año desde hoy. La fecha de hoy sí se acepta.
+- **Privacidad**: `privacidad` debe ser exactamente el booleano `true`.
+- **Errores para la persona usuaria**: siempre JSON `{ "ok": false, "mensaje": "..." }` en
+  español, claro, sin trazas, nombres de nodos ni detalles internos. El frontend añade el
+  correo de contacto.
+- **Registro mínimo (CSV)**: una fila por solicitud válida en
+  `/home/node/.n8n/safevita/reservas.csv` (dentro del volumen `n8n_data`, fuera de `web/`).
+  Columnas: `codigo`, `recibido_en` (ISO 8601 en `Europe/Madrid`), `beneficiario`,
+  `especialidad`, `medico`, `fecha_solicitada`, `franjas`, `email_enmascarado`,
+  `telefono_enmascarado`, `mensaje_enmascarado`. El archivo nunca se sirve por Nginx ni se
+  versiona. Si no existe, se crea con cabecera.
+- **Correos**: se configuran dos correos por solicitud válida (sección 4.5). Si falla el envío
+  de los correos, se responde 502 con mensaje genérico y no se responde como éxito.
+- **Idioma**: todo el texto visible y los mensajes de error van en español.
+
+### 3.2 No funcionales y de seguridad (según la spec 00)
+
+| Requisito de `00-seguridad.md` | Cómo se cumple en la fase 2 | Dónde se prueba |
+|---|---|---|
+| #1 Autenticación del editor de n8n | Editor solo en `127.0.0.1:${N8N_ADMIN_PORT}` en local (no publicado en Nginx); cuenta propietaria con contraseña larga creada a mano; `N8N_USER_MANAGEMENT_JWT_SECRET` propio; `N8N_SECURE_COOKIE=false` en local y `true` en producción. | Revisión de Compose y `curl` a `/n8n/`, `/rest/` por Nginx → 404 |
+| #2 Claves fuera del navegador | `web/` no contiene secretos; el navegador solo llama a `/api/reserva`; los secretos viven en `.env` y en credenciales cifradas de n8n. | `scripts/validar.py`, revisión del diff, búsqueda de secretos |
+| #6 Validación en servidor | Nodo Code de n8n con todas las reglas de la sección 4.4; Nginx valida método y `Content-Type`. | Casos de la tabla de la sección 6.3 |
+| #7 XSS | CSP estricta en Nginx; emails construidos escapando HTML; el frontend ya usa `textContent`; el mensaje se guarda enmascarado/omitido en CSV y se escapa en el correo interno. | Prueba con `<script>` en `mensaje` y revisión del HTML en Mailpit |
+| #8 Logs sin datos sensibles | Formato de log de Nginx sin query string ni cuerpos; n8n a nivel `info`; el flujo no registra el cuerpo recibido; CSV enmascarado; ejecuciones de éxito no guardadas y errores con poda. | Revisión de logs, CSV y variables de ejecución |
+| #9 Rutas de administración | Nginx solo expone `web/` y `POST /api/reserva` (y la reserva de `/api/empleo`); `/webhook/`, `/rest/`, `/n8n/`, `/metrics` no se proxifican. | `curl` a rutas internas → 404/403 |
+| #11 Variables de entorno | `.env` en `.gitignore`, `.env.example` documentado; `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`, `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`, `N8N_DIAGNOSTICS_ENABLED=false`, `N8N_HIRING_BANNER_ENABLED=false`, `N8N_LOG_LEVEL=info`. | `git status`, `docker compose config`, revisión |
+| #12 Límite de peticiones | `limit_req` y `limit_conn` por IP en `/api/` con los valores de la sección 4.2; 429 + `Retry-After: 60`. | Ráfaga con `curl` → 429 |
+| #13 CORS | Ninguna cabecera `Access-Control-Allow-*`; `OPTIONS` → 405. | `curl -i -H "Origin: https://ejemplo.com"` y `OPTIONS` |
+| #14 Cabeceras de seguridad | CSP y cabeceras de la sección 4.2 en todas las respuestas (salvo HSTS, que es de producción). | `curl -I` |
+| #16 CSRF / secreto entre Nginx y n8n | El navegador no conoce `X-Api-Key`; Nginx sobrescribe esa cabecera con `API_KEY_RESERVA`; n8n exige Header Auth con el mismo valor. | `curl` directo a n8n sin cabecera → 403; enviando una falsa por Nginx no llega a n8n |
+| #20 Modo depuración | Sin `NODE_ENV=development`; errores genéricos; Mailpit solo en local; `server_tokens off`. | Revisión y respuestas de error |
+| #21 Dependencias | Imágenes Docker fijadas por versión (no `latest`); n8n Community sin nodos de terceros; dependabot/revisión de CVEs cuando exista Compose. | Revisión de `docker-compose.yml` |
+| #23 Archivos expuestos | Solo se monta `web/` en Nginx en modo lectura; `autoindex off`; bloqueo de dotfiles y `*.md`; `specs/`, `docs/`, `legacy/`, `nginx/`, `n8n-workflows/` y `.env` no están dentro del contenedor de Nginx. | `curl` a `/.env`, `/.git/config`, `/legacy/`, `/specs/`, `/docs/` |
+| #24 Secretos en git | Antes del primer commit con Docker: revisar el diff, `.gitignore` y el historial; ningún secreto en `.env.example` ni en el JSON exportado. | `grep`, `git log -p`, `scripts/validar.py` |
+| #25 Rotación de claves | Procedimiento de la spec 00, sección 6: cambiar `API_KEY_RESERVA` en `.env` y en la credencial de n8n, reiniciar Nginx y n8n, y anotar la fecha. | Prueba documentada en el informe F2 |
+| #27 Informe y pruebas | `docs/informe-seguridad-fase-2.md` con resultados reales y criterios marcados solo si se probaron. | Issue #6 |
+
+## 4. Diseño
+
+### 4.1 Arquitectura y Docker Compose
+
+```
+Navegador ──► http://127.0.0.1:8080 (solo localhost)
+                │
+                ▼
+           Nginx (puerto 80 en la red de Compose)
+           ├── /                → web/ montado en /usr/share/nginx/html:ro
+           └── POST /api/reserva → http://n8n:5678/webhook/reserva  (+ X-Api-Key)
+                                    │
+                                    ▼
+                                  n8n ──► Mailpit (mailpit:1025) → acuse + aviso interno
+                                   │
+                                   └──► CSV enmascarado en n8n_data (/home/node/.n8n/safevita/)
+```
+
+Servicios de `docker-compose.yml`:
+
+| Servicio | Imagen | Puertos publicados (solo local) | Volúmenes / montajes | Para qué |
+|---|---|---|---|---|
+| `nginx` | `nginx:<versión fija>` (p. ej. `1.27-alpine`; nunca `latest`) | `127.0.0.1:${WEB_PORT:-8080}:80` | `./web:/usr/share/nginx/html:ro` y la plantilla de configuración de `nginx/` | Única puerta de entrada |
+| `n8n` | `n8nio/n8n:<versión fija>` | `127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678` solo para el editor en local (no se publica en producción) | `n8n_data:/home/node/.n8n` | Backend de la reserva |
+| `mailpit` | `axllent/mailpit:<versión fija>` | `127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025` (UI); SMTP 1025 solo en la red interna | Opcional `mailpit_data` | Buzón falso de desarrollo |
+
+- Todos los servicios están en una red de Compose dedicada (`safevita`); nginx llega a n8n por
+  el nombre de servicio `n8n` y n8n a Mailpit por `mailpit:1025`. Los únicos puertos que se
+  publican al host están ligados a `127.0.0.1` para que no queden expuestos a la red local.
+- Healthchecks en los tres servicios (nginx: `GET /` → 200; n8n: `GET /healthz` → 200;
+  Mailpit: su endpoint de salud/UI) y `depends_on` para arrancar en orden.
+- Las versiones exactas de las imágenes se fijan en la issue #3 y se anotan en el README; una
+  actualización es una tarea aparte.
+- **No hay base de datos propia.** El registro es un CSV en el volumen de n8n. Al ser un
+  proyecto personal sin concurrencia alta, el workflow lee el CSV si existe, añade la fila y lo
+  reescribe; esta limitación (dos solicitudes simultáneas podrían pisarse) se documenta como
+  aceptada para la demo.
+
+Variables de `.env` (`.env.example` versionado con valores de ejemplo; `.env` real ignorado):
+
+| Variable | Uso | Ejemplo en `.env.example` |
+|---|---|---|
+| `WEB_PORT` | Puerto local de Nginx | `8080` |
+| `N8N_ADMIN_PORT` | Puerto local del editor de n8n (solo `127.0.0.1`) | `5678` |
+| `MAILPIT_UI_PORT` | Puerto local de la interfaz de Mailpit | `8025` |
+| `N8N_ENCRYPTION_KEY` | Clave de cifrado de credenciales de n8n (≥ 32 caracteres) | `cambia-por-una-clave-larga-aleatoria` |
+| `N8N_USER_MANAGEMENT_JWT_SECRET` | Secreto JWT de la gestión de usuarios de n8n | `cambia-por-un-secreto-largo-aleatorio` |
+| `API_KEY_RESERVA` | Valor de `X-Api-Key` que inyecta Nginx y exige n8n | `cambia-por-una-clave-aleatoria-de-32-o-mas` |
+
+Variables fijas de n8n en el Compose (no secretas): `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`,
+`N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`, `N8N_DIAGNOSTICS_ENABLED=false`,
+`N8N_HIRING_BANNER_ENABLED=false`, `N8N_LOG_LEVEL=info`, `N8N_PORT=5678`,
+`N8N_SECURE_COOKIE=false` (local; en producción `true`), `GENERIC_TIMEZONE=Europe/Madrid`,
+`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, `EXECUTIONS_DATA_PRUNE=true`,
+`EXECUTIONS_DATA_MAX_AGE=24`, `EXECUTIONS_DATA_MAX_COUNT=50`.
+
+Recomendación para generar secretos: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+La credencial SMTP de Mailpit y la de Header Auth se crean en la interfaz de n8n (sección 4.6),
+no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
+
+### 4.2 Nginx
+
+- **Estático**: `root /usr/share/nginx/html; index index.html; try_files $uri $uri/ =404;`
+  `autoindex off;`. Solo contiene `web/`. Bloqueo de dotfiles (`location ~ /\. { return 404; }`)
+  y de `*.md` (`location ~* \.md$ { return 404; }`). `server_tokens off;`.
+- **Cabeceras de seguridad** en todas las respuestas (aplicadas desde el bloque `server`):
+  - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'`
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`
+  - `Cross-Origin-Opener-Policy: same-origin`
+  - `Cross-Origin-Resource-Policy: same-origin`
+  - `server_tokens off`
+  - HSTS **no** se envía en local; en producción será `Strict-Transport-Security: max-age=31536000; includeSubDomains` (issue #10).
+- **Tipos MIME**: incluir `mime.types`; comprobar que `.webp` se sirve como `image/webp`,
+  `.css` como `text/css`, `.js` como `text/javascript` y `.html` como `text/html; charset=utf-8`.
+- **`/api/reserva`** (`location = /api/reserva`):
+  - Solo `POST`. Cualquier otro método (`GET`, `PUT`, `DELETE`, `OPTIONS`, etc.) → **405**
+    JSON `{ "ok": false, "mensaje": "Método no permitido." }` con `Allow: POST`.
+  - `Content-Type` debe empezar por `application/json` (se admite `; charset=utf-8`); si no
+    → **415** JSON `{ "ok": false, "mensaje": "El formato de la solicitud no es válido." }`.
+  - `client_max_body_size 16k;` (global del servidor: `1m`). Si se supera → **413** JSON
+    `{ "ok": false, "mensaje": "La solicitud es demasiado grande." }`.
+  - `limit_req_zone $binary_remote_addr zone=api_reserva:10m rate=5r/m;` y
+    `limit_req zone=api_reserva burst=3 nodelay;` → en una ráfaga pasan como máximo 4
+    peticiones y la siguiente recibe **429** JSON con `Retry-After: 60`.
+  - `limit_conn_zone $binary_remote_addr zone=api_conn:10m;` y `limit_conn api_conn 10;`.
+  - Cabeceras al proxy: `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` y
+    **`X-Api-Key: <API_KEY_RESERVA>`** (sobrescribe cualquier `X-Api-Key` que envíe el
+    cliente; el valor se inyecta desde la variable de entorno, nunca está en el archivo
+    versionado). No se envían cookies al proxy.
+  - `proxy_pass http://n8n:5678/webhook/reserva;` con `proxy_connect_timeout 5s;`,
+    `proxy_send_timeout 20s;`, `proxy_read_timeout 20s;`.
+  - `proxy_intercept_errors on;` sin mostrar páginas de error de n8n: los errores del proxy
+    (401, 403, 500, 502, 503, 504) se convierten en **502** JSON
+    `{ "ok": false, "mensaje": "No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde." }`.
+  - Sin ninguna cabecera `Access-Control-Allow-*`, tampoco en las respuestas de error.
+- **Resto de `/api/`**: `location ^~ /api/ { default_type application/json; return 404 '{"ok":false,"mensaje":"Recurso no encontrado."}'; }`
+  (las coincidencias exactas `= /api/reserva` y `= /api/empleo` tienen prioridad). La ruta
+  `/api/empleo` se deja preparada para la fase 3: `POST` al webhook de empleo, con su propia
+  clave y límite (se detallarán en la spec 03); hasta entonces puede devolver 404/502 sin
+  afectar a la reserva.
+- **Rutas internas**: `/webhook/`, `/rest/`, `/n8n/`, `/metrics`, `/healthz` y cualquier
+  dotfile responden 404/403 desde fuera; nunca se proxifican a n8n.
+- **Logs**: access log con formato propio sin query string ni User-Agent:
+  `'$remote_addr - [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent'`.
+  `error_log` a nivel `warn`. No se registran cuerpos de petición.
+
+### 4.3 Listas blancas de la reserva
+
+**¿Qué es una lista blanca?** Es la lista de valores que el servidor acepta como válidos: se
+acepta solo lo que está expresamente en ella y todo lo demás se rechaza. Es lo contrario de
+una lista negra (prohibir lo que se sabe que es malo).
+
+**¿Por qué hace falta?** El formulario del navegador ofrece desplegables con estas opciones,
+pero cualquiera puede enviar a `POST /api/reserva` un JSON modificado a mano (por ejemplo, un
+médico inventado o un `<script>`). El servidor no se fía de lo recibido: compara los valores con
+estas tablas y, si no coinciden, responde 400 sin enviar correos ni guardar nada. Además exige
+coherencia entre campos: el médico tiene que pertenecer a la especialidad indicada y los
+nombres enviados tienen que coincidir exactamente con los canónicos de la tabla (así no se
+puede mandar "Cardiología" con un médico de Dermatología).
+
+Fuente de verdad actual: el `<select id="medico">` de `web/reservaOnline.html`. Si cambia el
+formulario, se actualiza esta tabla y las listas del workflow en la misma rama.
+
+Especialidades (21):
+
+| `especialidad` (slug) | `especialidad_nombre` |
+|---|---|
+| `alergologia` | Alergología |
+| `cardiologia` | Cardiología |
+| `clinica-del-dolor` | Clínica del dolor |
+| `cirugia` | Cirugía |
+| `vascular-y-angiologia` | Vascular y Angiología |
+| `dermatologia` | Dermatología |
+| `digestivo` | Digestivo |
+| `endocrinologia` | Endocrinología |
+| `ginecologia` | Ginecología |
+| `medicina-general` | Medicina general |
+| `medicina-estetica` | Medicina estética |
+| `neumologia` | Neumología |
+| `neurologia` | Neurología |
+| `oftalmologia` | Oftalmología |
+| `otorrinolaringologia` | Otorrinolaringología |
+| `pediatria` | Pediatría |
+| `podologia` | Podología |
+| `psicologia` | Psicología |
+| `reumatologia` | Reumatología |
+| `traumatologia` | Traumatología |
+| `urologia` | Urología |
+
+Médicos (50) y especialidad a la que pertenecen:
+
+| Especialidad | `medico` → `medico_nombre` |
+|---|---|
+| `alergologia` | `alergologia-garcia` → Dr. García; `alergologia-rodriguez` → Dra. Rodríguez |
+| `cardiologia` | `cardiologia-fernandez` → Dra. Fernández; `cardiologia-gonzalez` → Dr. González; `cardiologia-romero` → Dr. Romero; `cardiologia-alonso` → Dra. Alonso |
+| `clinica-del-dolor` | `clinica-del-dolor-lopez` → Dr. López; `clinica-del-dolor-martinez` → Dra. Martínez; `clinica-del-dolor-falco` → Dra. Falcó |
+| `cirugia` | `cirugia-house` → Dr. House; `cirugia-de-la-rosa` → Dra. De la Rosa |
+| `vascular-y-angiologia` | `vascular-y-angiologia-dominguez` → Dra. Domínguez; `vascular-y-angiologia-benavides` → Dr. Benavides |
+| `dermatologia` | `dermatologia-castro` → Dr. Castro; `dermatologia-contreras` → Dra. Contreras; `dermatologia-cervantes` → Dra. Cervantes |
+| `digestivo` | `digestivo-jauregui` → Dra. Jáuregui; `digestivo-haro` → Dra. Haro |
+| `endocrinologia` | `endocrinologia-baker` → Dr. Baker; `endocrinologia-otero` → Dra. Otero |
+| `ginecologia` | `ginecologia-martin` → Dra. Martín; `ginecologia-varela` → Dr. Varela; `ginecologia-blanco` → Dra. Blanco |
+| `medicina-general` | `medicina-general-sevilla` → Dr. Sevilla; `medicina-general-alcantara` → Dra. Alcántara; `medicina-general-medina` → Dr. Medina |
+| `medicina-estetica` | `medicina-estetica-etayo` → Dr. Etayo; `medicina-estetica-herraez` → Dra. Herráez |
+| `neumologia` | `neumologia-alaue` → Dr. Alaue; `neumologia-herraez` → Dra. Herráez |
+| `neurologia` | `neurologia-perez` → Dr. Pérez; `neurologia-reverte` → Dra. Reverte |
+| `oftalmologia` | `oftalmologia-barraquer` → Dr. Barraquer; `oftalmologia-almeida` → Dra. Almeida |
+| `otorrinolaringologia` | `otorrinolaringologia-pegaso` → Dra. Pegaso; `otorrinolaringologia-sanchez-sintra` → Dr. Sánchez-Sintra |
+| `pediatria` | `pediatria-perez` → Dr. Pérez; `pediatria-iniguez` → Dra. Iñíguez |
+| `podologia` | `podologia-berganza` → Dra. Berganza; `podologia-simon` → Dr. Simón |
+| `psicologia` | `psicologia-sosa` → Dra. Sosa; `psicologia-freud` → Dr. Freud; `psicologia-robledo` → Dra. Robledo |
+| `reumatologia` | `reumatologia-haddad` → Dr. Haddad; `reumatologia-rojo` → Dra. Rojo |
+| `traumatologia` | `traumatologia-ahued` → Dra. Ahued; `traumatologia-urrutia` → Dr. Urrutia; `traumatologia-exposito` → Dr. Expósito |
+| `urologia` | `urologia-abatino` → Dr. Abatino; `urologia-escudero` → Dr. Escudero |
+
+Valores cerrados:
+
+- `beneficiario`: `solicitante` | `menor`.
+- `franjas`: subconjunto no vacío y sin repetidos de `manana` | `tarde`.
+
+### 4.4 Validación en servidor (nodo(s) Code de n8n)
+
+Todas las reglas se aplican en n8n; la validación del navegador es solo comodidad.
+
+| Campo | Regla en servidor |
+|---|---|
+| Cuerpo | Debe ser un objeto JSON (no array, no `null`). Si no se puede interpretar → 400. Los campos desconocidos se ignoran (no se usan). |
+| `website` | Si es una cadena no vacía tras `trim` → flujo honeypot (sección 3.1). Si no es cadena, se trata como error de validación. |
+| `nombre`, `apellidos` | Cadena obligatoria; `trim`; longitud 2–60; solo letras Unicode (con tildes y `ñ`), espacios, apóstrofo, guion y punto; debe empezar por letra. Rechaza dígitos, `<`, `>`, `&`, etc. |
+| `telefono` | Cadena obligatoria; `trim`; longitud 9–20; solo `[0-9 +.()\-]`; contando solo dígitos debe tener entre 9 y 15. |
+| `email` | Cadena obligatoria; `trim`; máximo 120; formato `usuario@dominio.ext` sin espacios ni caracteres de control; una sola `@`. |
+| `beneficiario` | Exactamente `solicitante` o `menor`. |
+| `especialidad` + `especialidad_nombre` | Ambos obligatorios; `especialidad` debe existir en la tabla 4.3 y `especialidad_nombre` debe coincidir exactamente con su nombre canónico. |
+| `medico` + `medico_nombre` | Ambos obligatorios; `medico` debe existir en la tabla 4.3, pertenecer a la `especialidad` recibida y `medico_nombre` debe coincidir exactamente con el nombre canónico. |
+| `fecha` | Cadena `YYYY-MM-DD` que exista en el calendario; hoy o posterior y como máximo un año desde hoy (zona `Europe/Madrid`). |
+| `franjas` | Array no vacío, sin repetidos, con elementos de `{manana, tarde}`. |
+| `mensaje` | Opcional; si falta o es `null` → `""`; si no es cadena → 400; `trim`; máximo 500 caracteres; se permiten saltos de línea y tabuladores, no otros caracteres de control. |
+| `privacidad` | Booleano `true` exacto. |
+
+- Si falla cualquier regla (excepto el honeypot) → **400** `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`.
+- Los rechazos se registran en el log de n8n sin valores: solo nombres de los campos que
+  fallaron y un identificador corto de petición, nunca el contenido.
+- **Código de referencia**: `SV-` + 6 caracteres aleatorios de un alfabeto sin ambigüedad
+  (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`). Antes de guardarlo se comprueba que no exista ya en
+  el CSV; si existe, se genera otro.
+
+### 4.5 Correos (SMTP de Mailpit)
+
+| Correo | Para | Asunto | Contenido |
+|---|---|---|---|
+| Acuse | `email` del formulario | `Hemos recibido tu solicitud de cita — SV-XXXXXX` | Saludo con el nombre, resumen de la solicitud (especialidad, médico, fecha a partir de la cual, franjas), código de referencia y aviso claro: **es un acuse de solicitud, no una cita confirmada**; recepción contactará para confirmar. Recordatorio de que Mutua SafeVita es ficticia y el correo es de una demo. |
+| Aviso interno | `recepcion@mutuasafevita.es` | `Nueva solicitud de cita — SV-XXXXXX` | Datos completos necesarios para contactar: nombre y apellidos, teléfono, email, beneficiario, especialidad, médico, fecha, franjas y mensaje, más el código. |
+
+- Remitente: `Mutua SafeVita <citas@mutuasafevita.es>`; `Reply-To: Safevita.info@mutuasafevita.es`.
+- Se envían versión de texto plano y HTML. En HTML, **todos** los valores que provienen del
+  formulario se escapan (`&`, `<`, `>`, `"`, `'`); no se inserta HTML sin escapar en ningún
+  caso.
+- Transporte local: Mailpit (`mailpit:1025`, sin autenticación ni TLS). En producción se
+  usará un SMTP real con credenciales guardadas en n8n (no en el repo).
+- Si falla cualquiera de los dos envíos → **502** con el mensaje genérico de error; no se
+  responde éxito. En el informe F2 se documenta esta limitación (no hay transacción con el CSV).
+
+### 4.6 Workflow de n8n y credenciales
+
+- Nodos previstos: **Webhook** (`POST /webhook/reserva`, autenticación *Header Auth*),
+  **Code** de validación y normalización, generación de código, lectura/escritura del CSV,
+  dos nodos **Send Email**, y **Respond to Webhook** (éxito 200, error de validación 400,
+  honeypot 200 genérico y error interno 502).
+- El webhook de producción (`/webhook/reserva`) es el único que se usa a través de Nginx; los
+  webhooks de prueba (`/webhook-test/...`) no se exponen.
+- Credenciales creadas a mano en la interfaz de n8n y guardadas cifradas en `n8n_data`:
+  - *Header Auth*: nombre `X-Api-Key`, valor igual a `API_KEY_RESERVA`.
+  - *SMTP*: host `mailpit`, puerto `1025`, sin usuario ni contraseña (solo local).
+- El JSON exportado `n8n-workflows/reserva-cita.json` **no incluye** valores de credenciales,
+  claves, tokens ni contraseñas; si la exportación incluye referencias a credenciales, se
+  sustituyen por marcadores o se eliminan y se documenta en el README cómo reasignarlas.
+- Los datos de ejecución no se guardan en éxito (`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`) para
+  reducir la exposición de datos personales en la base interna de n8n; los errores se podan a
+  las 24 h o 50 ejecuciones.
+- Enmascarado (para CSV y logs):
+  - Email: primera letra del usuario + `***@` + dominio (ej.: `a***@ejemplo.com`).
+  - Teléfono: últimos 3 dígitos, el resto como `*` (ej.: `*******098`).
+  - Mensaje: `[omitido: N caracteres]` (no se guarda el texto; si está vacío, celda vacía).
+  - Nombre y apellidos: no se guardan ni se registran en CSV/logs.
+
+### 4.7 Comportamiento del frontend con estas respuestas
+
+No requiere cambios en `web/js/app.js` (spec 01):
+
+- Éxito con `ok: true`: muestra `mensaje`, enseña `codigo` si viene, limpia el formulario y
+  restaura la fecha mínima. Con el honeypot, al no venir `codigo`, oculta la línea del código.
+- Error HTTP (400, 413, 415, 429, 502…) o `ok !== true`: muestra `mensaje` (o uno genérico si
+  no hay JSON) y añade el correo de contacto. Por eso los mensajes del servidor no deben
+  incluir ya el correo de contacto.
+
+## 5. Contrato de datos
+
+### 5.1 `POST /api/reserva` — petición
+
+Cabeceras del navegador: `Content-Type: application/json`, `Accept: application/json`. Sin
+cookies.
+
+```json
+{
+  "nombre": "Ana María",
+  "apellidos": "Fernández Martínez",
+  "telefono": "654 321 098",
+  "email": "ana.fernandez@ejemplo.com",
+  "beneficiario": "solicitante",
+  "especialidad": "cardiologia",
+  "especialidad_nombre": "Cardiología",
+  "medico": "cardiologia-fernandez",
+  "medico_nombre": "Dra. Fernández",
+  "fecha": "2026-12-23",
+  "franjas": ["manana"],
+  "mensaje": "",
+  "privacidad": true,
+  "website": ""
+}
+```
+
+Los nombres y valores son exactamente los que construye `datosReserva()` en `web/js/app.js`.
+Los datos del ejemplo son ficticios.
+
+### 5.2 Respuestas
+
+Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset=utf-8`.
+
+| Caso | HTTP | Cuerpo | Cabeceras extra |
+|---|---|---|---|
+| Reserva válida | 200 | `{ "ok": true, "codigo": "SV-7K2M9Q", "mensaje": "Hemos recibido tu solicitud. Recepción te contactará para confirmar día y hora." }` | — |
+| Honeypot relleno | 200 | `{ "ok": true, "mensaje": "Hemos recibido tu solicitud." }` (sin `codigo`) | — |
+| Validación fallida | 400 | `{ "ok": false, "mensaje": "Revisa los datos del formulario." }` | — |
+| Ruta `/api/...` desconocida | 404 | `{ "ok": false, "mensaje": "Recurso no encontrado." }` | — |
+| Método distinto de POST | 405 | `{ "ok": false, "mensaje": "Método no permitido." }` | `Allow: POST` |
+| Cuerpo demasiado grande (> 16 kB) | 413 | `{ "ok": false, "mensaje": "La solicitud es demasiado grande." }` | — |
+| `Content-Type` no JSON | 415 | `{ "ok": false, "mensaje": "El formato de la solicitud no es válido." }` | — |
+| Límite de peticiones superado | 429 | `{ "ok": false, "mensaje": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo." }` | `Retry-After: 60` |
+| Fallo de n8n, SMTP o timeout | 502 | `{ "ok": false, "mensaje": "No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde." }` | — |
+
+- Ninguna respuesta incluye trazas, nombres de nodos, valores de `.env` ni detalles de n8n.
+- Nunca se emite `Access-Control-Allow-*`.
+- Códigos 404, 405, 413, 415, 429 y 502 los genera Nginx; 200, 400 y 502 de error interno de
+  n8n los genera el workflow (Nginx convierte errores del proxy en su 502 genérico).
+
+## 6. Criterios de aceptación
+
+> Todos quedan **pendientes** (`[ ]`) hasta que se implementen y se prueben en las issues #3–#6.
+> En cada PR solo se marcará lo ejecutado y anotado; lo que no se pruebe se deja pendiente.
+
+### 6.1 Docker Compose y configuración (issue #3)
+
+- [ ] `docker compose config` es válido y no hay variables sin definir.
+- [ ] `docker compose up -d` levanta `nginx`, `n8n` y `mailpit`, y los tres quedan saludables.
+- [ ] Las imágenes están fijadas por versión (no `latest`).
+- [ ] `http://127.0.0.1:8080/` sirve `web/index.html` y los puertos de n8n y Mailpit solo
+  escuchan en `127.0.0.1`.
+- [ ] Mailpit captura un correo de prueba enviado desde n8n.
+- [ ] `.env` existe en local, está ignorado por git y no aparece en `git status`; solo se
+  versiona `.env.example` con marcadores.
+- [ ] `n8n_data` persiste entre reinicios y el CSV de prueba se crea en
+  `/home/node/.n8n/safevita/reservas.csv` (nunca dentro de `web/`).
+
+### 6.2 Nginx (issue #4)
+
+- [ ] La web carga con la CSP activa sin errores en consola (incluido el diálogo y los dos
+  formularios) y `.webp` se sirve como `image/webp`.
+- [ ] `curl -I http://127.0.0.1:8080/` muestra CSP, `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP y CORP, sin `Server` con
+  versión.
+- [ ] `/.env`, `/.git/config`, `/legacy/indexMutuaB.html`, `/specs/00-seguridad.md`,
+  `/docs/ai-log.md`, `/webhook/reserva`, `/rest/`, `/n8n/`, `/metrics` → 404/403.
+- [ ] Con `Origin: https://ejemplo.com` no aparece ninguna cabecera `Access-Control-Allow-*`.
+- [ ] `OPTIONS`, `GET`, `PUT` y `DELETE` a `/api/reserva` → 405 JSON con `Allow: POST`.
+- [ ] `POST` con `Content-Type: text/plain` → 415 JSON.
+- [ ] `POST` a `/api/reserva` de más de 16 kB → 413 JSON.
+- [ ] Una ráfaga de peticiones a `/api/reserva` recibe 429 con `Retry-After: 60` tras pasar
+  como máximo 4; el resto de la web sigue respondiendo.
+- [ ] Una cabecera `X-Api-Key: falsa` enviada por el cliente se sobrescribe: n8n ve la clave
+  correcta y responde según el cuerpo (400 si es inválido), no 403.
+- [ ] `/api/otra` y `/api/reserva/` → 404 JSON.
+- [ ] Logs de Nginx sin query string, sin cuerpos y sin datos personales.
+
+### 6.3 Workflow n8n y correos (issue #5)
+
+- [ ] Petición válida directa al webhook (con `X-Api-Key` correcta) → 200
+  `{ "ok": true, "codigo": "SV-...", "mensaje": "..." }` y código con el formato acordado.
+- [ ] Petición válida a través de Nginx → igual, y Mailpit muestra el acuse al paciente y el
+  aviso interno, con los datos correctos y el aviso de que no es cita confirmada.
+- [ ] El CSV tiene una fila nueva con las columnas acordadas, sin nombre ni apellidos, y con
+  email, teléfono y mensaje enmascarados.
+- [ ] Webhook directo sin `X-Api-Key` o con una incorrecta → 403 (n8n rechaza la credencial).
+- [ ] Cuerpo no JSON, `null`, array o vacío → 400 `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`.
+- [ ] `nombre` o `apellidos` vacíos, de 1 carácter, con dígitos o con `<script>` → 400.
+- [ ] `telefono` con letras, menos de 9 dígitos o más de 15 dígitos → 400.
+- [ ] `email` sin `@`, con espacios o de más de 120 caracteres → 400.
+- [ ] `beneficiario` distinto de `solicitante`/`menor` → 400.
+- [ ] `especialidad` o `medico` fuera de la tabla 4.3, o `medico` de otra especialidad, o
+  nombres que no coinciden con el canónico → 400.
+- [ ] `fecha` de ayer, `2026-02-30` o dentro de más de un año → 400; la fecha de hoy → 200.
+- [ ] `franjas` vacío, con repetidos o con un valor desconocido → 400.
+- [ ] `mensaje` de más de 500 caracteres o con tipo incorrecto → 400; `mensaje` vacío u
+  omitido → 200.
+- [ ] `privacidad` `false`, `"true"` o ausente → 400.
+- [ ] `website` relleno → 200 genérico sin `codigo`, sin correos en Mailpit, sin fila nueva en
+  el CSV y con un registro `warn` en el log de n8n sin datos personales.
+- [ ] `mensaje` con `<script>alert(1)</script>` → 200; en el HTML del aviso interno aparece
+  escapado y no se ejecuta; en el CSV solo figura `[omitido: N caracteres]`.
+- [ ] Los correos de una solicitud válida no contienen HTML sin escapar de los campos del
+  formulario.
+- [ ] El log de n8n de una solicitud válida no contiene email, teléfono ni mensaje completos.
+- [ ] `n8n-workflows/reserva-cita.json` no contiene secretos ni valores de credenciales y el
+  workflow se puede importar en otra instalación siguiendo el README.
+
+### 6.4 Pruebas globales e informe (issue #6)
+
+- [ ] Se ejecutan y anotan todas las pruebas anteriores y las de la tabla de
+  `specs/00-seguridad.md` aplicables a la fase 2.
+- [ ] Prueba de extremo a extremo en navegador: rellenar la reserva en `web/reservaOnline.html`
+  a través de Nginx → alerta de éxito accesible con el código visible, formulario limpio, dos
+  correos en Mailpit y fila enmascarada en el CSV.
+- [ ] Un error del servidor (por ejemplo 400 forzado con `curl` o enviando un valor fuera de
+  lista) se muestra en la alerta de error de la web sin detalles internos.
+- [ ] `docs/informe-seguridad-fase-2.md` creado con resultados reales, fallos encontrados y
+  corregidos, riesgos abiertos y pendientes.
+- [ ] La tabla de los 27 requisitos de `specs/00-seguridad.md` actualizada solo con lo probado.
+- [ ] Procedimiento de rotación de `API_KEY_RESERVA` probado y anotado (cambiar en `.env` y
+  en n8n, reiniciar, comprobar que la clave antigua deja de servir).
+- [ ] Sin secretos ni datos personales reales en capturas, informes, commits o JSON exportados.
+
+## 7. Fuera de alcance
+
+- Cambios de frontend, de la spec 01 o de `legacy/`.
+- Automatización de empleo y CV (spec 03) y su clave `X-Api-Key`, que se concretará allí.
+- Producción real: HTTPS, redirección 301, HSTS, proveedor, correo real, secretos de
+  producción y acceso restringido al editor de n8n fuera de localhost (issue #10).
+- Base de datos, colas, transacciones, antivirus de correo, autenticación de pacientes,
+  confirmación automática de citas, consulta o cancelación por código y encuesta.
+- Garantizar simultaneidad en la escritura del CSV (limitación aceptada y documentada).
+- Cumplimiento legal real (RGPD, ENS, ISO 27001): la política de privacidad es una demo.

@@ -21,14 +21,83 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-004 · Spec 02 — reserva de cita
+
+- **Fecha**: 2026-12-23
+- **Fase**: 2
+- **Issue**: #2
+- **Rama**: `docs/2-spec-reserva-cita`
+- **PR**: #12 (base `dev`)
+- **Estado**: PR abierta; pendiente revisión y merge del autor; implementación pendiente (issues #3–#6)
+
+**Objetivo**: escribir antes de programar la spec de la fase 2 (reserva de cita): Docker
+Compose con Nginx + n8n + Mailpit, contrato real de `POST /api/reserva`, validaciones en
+servidor, respuestas HTTP, correos, registro enmascarado y criterios de aceptación.
+
+**Hecho**:
+- `specs/02-reserva-cita.md`: spec completa con objetivo, alcance (incluido y fuera de
+  alcance), requisitos funcionales y tabla de cumplimiento de los requisitos de
+  `00-seguridad.md` aplicables a la fase 2.
+- Diseño de la infraestructura: servicios `nginx`, `n8n` y `mailpit` con imágenes fijadas por
+  versión, puertos publicados solo en `127.0.0.1`, red interna de Compose, healthchecks,
+  variables de `.env` (`.env.example` versionado) y variables fijas de n8n.
+- Diseño de Nginx: solo `web/` montado en lectura, CSP y cabeceras de seguridad, bloqueo de
+  dotfiles y `*.md`, `/api/reserva` solo `POST` con `Content-Type` JSON, límites
+  `limit_req`/`limit_conn`, body 16 kB, `X-Api-Key` inyectada y sobrescrita desde `.env`,
+  errores del proxy convertidos en 502 JSON, sin CORS, logs sin query string ni cuerpos.
+- Listas blancas extraídas del formulario real `web/reservaOnline.html`: 21 especialidades,
+  50 médicos con su especialidad y 2 franjas (`manana`, `tarde`). En la sección 4.3 se
+  explica en lenguaje llano qué es una lista blanca y por qué hace falta (a petición del
+  autor tras la revisión de la PR).
+- Reglas de validación de servidor para cada campo (nombres, teléfono, email,
+  beneficiario, especialidad/médico y sus nombres canónicos, fecha en `Europe/Madrid`,
+  franjas, mensaje, privacidad y honeypot `website`).
+- Contrato de datos revisado contra `datosReserva()` de `web/js/app.js` (JSON, sin cookies,
+  mismos nombres de campo y comportamiento esperado de `app.js` con las respuestas, incluido
+  el honeypot sin código).
+- Tabla de respuestas HTTP (200 éxito y honeypot, 400, 404, 405, 413, 415, 429, 502) con
+  mensajes en español sin detalles internos.
+- Correos (acuse al paciente y aviso interno a recepción) con Mailpit en local, aviso de que
+  es un acuse y no una cita confirmada, y escapado de HTML.
+- Workflow de n8n previsto (Webhook con Header Auth, Code de validación, CSV, dos correos,
+  Respond to Webhook), credenciales cifradas fuera del repo y enmascarado de datos para el
+  CSV (`/home/node/.n8n/safevita/reservas.csv`) y logs.
+- Criterios de aceptación separados por issue (#3 Compose, #4 Nginx, #5 n8n y correos,
+  #6 pruebas globales e informe), todos sin marcar (`[ ]`) a la espera de implementar.
+- `specs/README.md` y `README.md` actualizados: enlace a la spec 02 y estado "propuesta".
+
+**Archivos**: `specs/02-reserva-cita.md`, `specs/README.md`, `README.md`,
+`docs/ai-log.md`.
+
+**Comprobado**:
+- Contraste del contrato de la sección 5 y de las listas blancas de la sección 4.3 con
+  `web/js/app.js` y `web/reservaOnline.html` (lectura directa, sin modificar `web/`).
+- `python scripts/validar.py` en el estado de la rama: sin fallos ni avisos (salida pegada en
+  la Evidencia rápida de la PR).
+- `git status` y `git diff --stat`: solo cambian ficheros de `specs/`, `README.md` y
+  `docs/ai-log.md`; `web/` y `legacy/` sin cambios.
+
+**Pendiente**:
+- Revisión y aprobación de la spec por el autor (se aprueba al mergear la PR).
+- Implementar las issues #3 (Docker Compose), #4 (Nginx), #5 (workflow y correos) y #6
+  (pruebas globales e informe de seguridad de la fase 2). Los criterios de aceptación solo
+  se marcarán cuando se prueben de verdad.
+- Corregir en `docs/flujo-de-trabajo.md` (en otra tarea, para no mezclar cambios) la
+  afirmación de que una PR a `dev` cierra la issue automáticamente: al no ser `dev` la rama
+  por defecto, hay que cerrarla a mano.
+- Si al implementar n8n aparece una limitación de la versión fijada (por ejemplo, nodos o
+  variables con otro nombre), se anotará en la spec y en el informe F2 en la misma rama.
+
+---
+
 ## T-003 · Flujo de trabajo, ai-log y guía para agentes
 
 - **Fecha**: 2026-12-23
 - **Fase**: 0 / transversal
 - **Issue**: #1
 - **Rama**: `docs/flujo-trabajo-y-agentes`
-- **PR**: #11 (base `dev`)
-- **Estado**: PR abierta; pendiente revisión y merge del autor
+- **PR**: #11 (base `dev`) — mergeada por el autor (`eb7955d`); rama borrada e issue #1 cerrada
+- **Estado**: completada
 
 **Objetivo**: dejar preparado el modo de trabajo del repositorio en GitHub para un proyecto
 personal con un solo autor y agentes de IA: esquema de carpetas documentado, registro de
@@ -95,8 +164,6 @@ normas para agentes.
   ni sesión de GitHub en esta máquina).
 
 **Pendiente**:
-- Revisar y mergear la PR #11 (`docs/flujo-trabajo-y-agentes` → `dev`); después borrar la
-  rama y mover la issue #1 a `Hecho`.
 - Hitos (`Fase 2 — Reserva`, `Fase 3 — Empleo`, `Producción`), etiquetas de prioridad e
   issues #1–#10: creados y añadidos al Project (confirmado por el autor; falta configurar
   las reglas de rama si se quieren). Auto-add to project configurado por el autor.
