@@ -61,16 +61,33 @@ o el proyecto crece, se puede reconsiderar.
 - Plantillas disponibles en `.github/ISSUE_TEMPLATE/`: **Tarea** y **Error**. Se eligen al
   pulsar "New issue" en GitHub.
 
-### Etiquetas recomendadas (se crean una vez en Settings → Labels)
+### Fase, prioridad y tipo: piezas nativas de GitHub (decisión del proyecto)
 
-| Grupo | Etiquetas |
-|---|---|
-| Tipo | `feat`, `fix`, `docs`, `chore`, `test`, `seguridad` |
-| Fase | `fase-1`, `fase-2`, `fase-3`, `produccion` |
-| Prioridad | `prioridad-alta`, `prioridad-media`, `prioridad-baja` |
+Para no crear campos personalizados en el Project se usan las piezas que GitHub ya trae:
 
-Los hitos (*Milestones*, en la pestaña Issues) pueden usarse por fase: `Fase 2 — Reserva`,
-`Fase 3 — Empleo`, etc.
+| Concepto | Pieza | Valores | Cómo se aplica |
+|---|---|---|---|
+| **Fase** | *Milestone* (hito) del repositorio | `Fase 2 — Reserva`, `Fase 3 — Empleo`, `Producción` | En la issue: barra lateral → **Milestone** |
+| **Prioridad** | *Label* (etiqueta) con color | `prioridad-alta` (rojo), `prioridad-media` (naranja), `prioridad-baja` (azul) | En la issue: barra lateral → **Labels** |
+| **Tipo** | *Label* opcional | `feat`, `fix`, `docs`, `chore`, `test`, `seguridad` | En la issue o PR |
+
+- Los **hitos** se crean una vez en *Issues → Milestones → New milestone* (nombre y descripción;
+  la fecha límite es opcional). Muestran progreso (issues cerradas / total) y agrupan las
+  tareas de una fase. En el Project se muestran marcando la columna `Milestone` en el menú de
+  columnas, y se filtran con `milestone:"Fase 2 — Reserva"`.
+- Las **etiquetas** de prioridad se crean en *Settings → Labels → New label*. Colores
+  sugeridos (código hexadecimal):
+  - `prioridad-alta`: `#B60205` (rojo)
+  - `prioridad-media`: `#D97706` (naranja)
+  - `prioridad-baja`: `#1D76DB` (azul)
+  Se aplica **una sola** etiqueta de prioridad por issue. En el Project se muestran marcando
+  la columna `Labels` y se filtran con `label:prioridad-alta`.
+- Ventajas: menos configuración, colores visibles en issues y Project, y los hitos dan una
+  barra de progreso natural por fase.
+- Límites a tener en cuenta: las etiquetas no se pueden usar para agrupar u ordenar la tabla
+  como un campo de selección única (se usa el filtro); los hitos son del repositorio (no
+  sirven para notas sueltas del Project ni para items de otro repositorio). Si más adelante
+  hace falta ordenar por prioridad, se puede añadir entonces un campo `Prioridad`.
 
 ### Configurar GitHub Projects (una vez)
 
@@ -78,20 +95,22 @@ Los hitos (*Milestones*, en la pestaña Issues) pueden usarse por fase: `Fase 2 
    **Board** → nombre, por ejemplo `Mutua SafeVita SDD`.
 2. En el proyecto, **Settings → Linked repositories** (o el botón `+` de la vista): vincula el
    repositorio `proyecto-mutua-safevita-sdd`.
-3. Crea los campos personalizados (en la vista, botón `+` → *New field*):
-   - `Status` (ya existe en la plantilla Board): `Backlog`, `Listo`, `En curso`, `En revisión`,
-     `Hecho`. Puedes dejar los nombres por defecto (`Todo`, `In Progress`, `Done`) o cambiarlos.
-   - `Fase`: selección única (`Fase 1`, `Fase 2`, `Fase 3`, `Producción`).
-   - `Prioridad`: selección única (`Alta`, `Media`, `Baja`).
-   - `Tamaño`: selección única (`S`, `M`, `L`).
-4. Crea vistas (botón `+` en las pestañas):
+3. El campo `Status` ya existe en la plantilla Board. Se pueden dejar los nombres por defecto
+   (`Todo`, `In Progress`, `Done`) o cambiarlos a `Backlog`, `Listo`, `En curso`, `En revisión`,
+   `Hecho`. No hacen falta campos personalizados de Fase ni Prioridad: se usan el hito y las
+   etiquetas de la tabla anterior.
+4. En cada vista, el menú de columnas (botón `+` a la derecha de las cabeceras en la vista de
+   tabla) permite marcar qué columnas se ven. Marca `Labels` y `Milestone`; desmarca lo que no
+   uses (por ejemplo `Linked pull requests`) para que quepa todo.
+5. Crea vistas (botón `+` en las pestañas):
    - **Board**: agrupada por `Status`. Es el tablero para arrastrar tareas.
-   - **Tabla**: listado con columnas para ordenar por `Fase`, `Prioridad` o `Tamaño`.
-   - *(Opcional)* **Roadmap** por fases si le pones fechas objetivo a las issues.
-5. Añade las tareas: `+` → *Create new issue* (se abre la plantilla del repo) o *Add item*
+   - **Tabla**: listado con columnas visibles de etiquetas e hito, y filtros guardados si
+     quieres (por ejemplo `label:prioridad-alta` o `milestone:"Fase 2 — Reserva"`).
+   - *(Opcional)* **Roadmap** si le pones fechas objetivo a las issues.
+6. Añade las tareas: `+` → *Create new issue* (se abre la plantilla del repo) o *Add item*
    para pegar una issue existente. Ordena el `Backlog` arrastrando; cuando decidas empezar una,
    muévela a `Listo`/`En curso`.
-6. *(Opcional)* En **Workflows** activa reglas integradas como "cuando la issue se cierre,
+7. *(Opcional)* En **Workflows** activa reglas integradas como "cuando la issue se cierre,
    pasar a `Hecho`" o "cuando se añada una issue al proyecto, ponerla en `Backlog`".
 
 Con eso tienes una pestaña de proyecto donde se ve el conjunto, no hace falta repetir el

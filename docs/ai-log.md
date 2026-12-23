@@ -77,11 +77,19 @@ normas para agentes.
 - No hace falta `.env` ni entorno virtual todavía: el `.env` (secretos, solo para Docker
   Compose) llegará en la fase 2 y el `venv` solo si se instalan paquetes de Python.
 - En la unidad `F:` git exige `safe.directory` (ya añadido en esta máquina).
+- Configuración de GitHub decidida con el autor: **Fase = Milestone** del repositorio y
+  **Prioridad = etiquetas con color** (`prioridad-alta` rojo `#B60205`, `prioridad-media`
+  naranja `#D97706`, `prioridad-baja` azul `#1D76DB`), sin campos personalizados en el
+  Project. El tipo de tarea puede ir en etiquetas o en el prefijo del título.
+- El Project `Mutua SafeVita SDD` ya existe en GitHub (lo creó el autor); las etiquetas de
+  prioridad y los hitos están pendientes de crear desde la web (el asistente no tiene `gh`
+  ni sesión de GitHub en esta máquina).
 
 **Pendiente**:
-- Crear el repositorio vacío en GitHub, añadir el remoto, subir `main`, `dev` y la rama, y
-  abrir/revisar/mergear la PR de esta tarea.
-- Crear en GitHub las etiquetas, el tablero de Projects y, si se quiere, las reglas de rama.
+- Abrir/revisar/mergear la PR de esta tarea (`docs/flujo-trabajo-y-agentes` → `dev`); el
+  remoto ya está corregido y las tres ramas subidas.
+- Crear en GitHub los hitos `Fase 2 — Reserva`, `Fase 3 — Empleo` y `Producción`, las
+  etiquetas de prioridad y, si se quiere, las reglas de rama.
 - Rellenar en esta entrada el número de issue y de PR cuando existan.
 
 ---
