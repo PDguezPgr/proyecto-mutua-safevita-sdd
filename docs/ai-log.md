@@ -27,8 +27,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 0 / transversal
 - **Issue**: #1
 - **Rama**: `docs/flujo-trabajo-y-agentes`
-- **PR**: por abrir (base `dev`)
-- **Estado**: cambios hechos; pendiente push, PR y revisión del autor
+- **PR**: #11 (base `dev`)
+- **Estado**: PR abierta; pendiente revisión y merge del autor
 
 **Objetivo**: dejar preparado el modo de trabajo del repositorio en GitHub para un proyecto
 personal con un solo autor y agentes de IA: esquema de carpetas documentado, registro de
@@ -95,12 +95,13 @@ normas para agentes.
   ni sesión de GitHub en esta máquina).
 
 **Pendiente**:
-- Abrir/revisar/mergear la PR de esta tarea (`docs/flujo-trabajo-y-agentes` → `dev`); el
-  remoto ya está corregido y las tres ramas subidas.
+- Revisar y mergear la PR #11 (`docs/flujo-trabajo-y-agentes` → `dev`); después borrar la
+  rama y mover la issue #1 a `Hecho`.
 - Hitos (`Fase 2 — Reserva`, `Fase 3 — Empleo`, `Producción`), etiquetas de prioridad e
   issues #1–#10: creados y añadidos al Project (confirmado por el autor; falta configurar
-  las reglas de rama si se quieren).
-- Rellenar en esta entrada el número de PR cuando exista.
+  las reglas de rama si se quieren). Auto-add to project configurado por el autor.
+- Valorar más adelante un workflow de GitHub Actions que ejecute `scripts/validar.py` en
+  cada PR.
 
 ---
 
