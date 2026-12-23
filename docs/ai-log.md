@@ -27,8 +27,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #2
 - **Rama**: `docs/2-spec-reserva-cita`
-- **PR**: por abrir (base `dev`)
-- **Estado**: propuesta para revisión del autor; implementación pendiente (issues #3–#6)
+- **PR**: #12 (base `dev`)
+- **Estado**: PR abierta; pendiente revisión y merge del autor; implementación pendiente (issues #3–#6)
 
 **Objetivo**: escribir antes de programar la spec de la fase 2 (reserva de cita): Docker
 Compose con Nginx + n8n + Mailpit, contrato real de `POST /api/reserva`, validaciones en
@@ -94,8 +94,8 @@ servidor, respuestas HTTP, correos, registro enmascarado y criterios de aceptaci
 - **Fase**: 0 / transversal
 - **Issue**: #1
 - **Rama**: `docs/flujo-trabajo-y-agentes`
-- **PR**: #11 (base `dev`)
-- **Estado**: PR abierta; pendiente revisión y merge del autor
+- **PR**: #11 (base `dev`) — mergeada por el autor (`eb7955d`); rama borrada e issue #1 cerrada
+- **Estado**: completada
 
 **Objetivo**: dejar preparado el modo de trabajo del repositorio en GitHub para un proyecto
 personal con un solo autor y agentes de IA: esquema de carpetas documentado, registro de
@@ -162,8 +162,6 @@ normas para agentes.
   ni sesión de GitHub en esta máquina).
 
 **Pendiente**:
-- Revisar y mergear la PR #11 (`docs/flujo-trabajo-y-agentes` → `dev`); después borrar la
-  rama y mover la issue #1 a `Hecho`.
 - Hitos (`Fase 2 — Reserva`, `Fase 3 — Empleo`, `Producción`), etiquetas de prioridad e
   issues #1–#10: creados y añadidos al Project (confirmado por el autor; falta configurar
   las reglas de rama si se quieren). Auto-add to project configurado por el autor.
