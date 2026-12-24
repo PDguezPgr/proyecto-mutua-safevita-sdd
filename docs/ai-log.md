@@ -27,8 +27,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #3
 - **Rama**: `chore/3-docker-compose-base`
-- **PR**: por abrir (base `dev`)
-- **Estado**: completada; pendiente de revisión y merge del autor
+- **PR**: #13 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: levantar en local la infraestructura de la fase 2 con Docker Compose
 (`nginx`, `n8n` y `mailpit`), con versiones fijadas, puertos solo en `127.0.0.1`, secretos
@@ -111,7 +111,7 @@ sirva `web/`.
 - No se cambia `web/` en esta tarea; el frontend se sirve tal cual.
 
 **Pendiente**:
-- Revisar y mergear la PR (`chore/3-docker-compose-base` → `dev`); después borrar la rama,
+- Revisar y mergear la PR #13 (`chore/3-docker-compose-base` → `dev`); después borrar la rama,
   cerrar la issue #3 y mover la tarjeta a `Hecho` en el Project.
 - Issue #4: reglas completas de Nginx (CSP y cabeceras, `charset utf-8`, `text/javascript`,
   proxy de `/api/reserva`, `X-Api-Key`, `limit_req`/`limit_conn`, errores JSON, log sin query
