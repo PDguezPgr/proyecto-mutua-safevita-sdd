@@ -1,0 +1,103 @@
+# Mutua SafeVita — infraestructura local de la fase 2 (issue #3).
+#
+# Solo para desarrollo en local: no usar tal cual en producción.
+# Los secretos se leen de .env (ignorado por git); ver .env.example.
+# Las reglas completas de Nginx y el workflow de reserva llegan en las issues #4 y #5.
+
+name: safevita
+
+services:
+  nginx:
+    # Imagen local construida con nginx/Dockerfile sobre nginx:1.30.9-alpine (versión fija).
+    # Se usa build + COPY en vez de bind mounts porque el proyecto está en la unidad
+    # extraíble F: y Docker Desktop en Windows no comparte unidades extraíbles.
+    # Tras cambiar web/ o nginx/: docker compose up -d --build nginx
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    image: safevita-nginx:local
+    restart: unless-stopped
+    ports:
+      # Solo accesible desde este equipo (127.0.0.1), nunca desde la red local.
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    networks:
+      - safevita
+    depends_on:
+      n8n:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  n8n:
+    image: n8nio/n8n:3.7.6
+    restart: unless-stopped
+    environment:
+      # Configuración de n8n acorde a specs/00-seguridad.md y specs/02-reserva-cita.md.
+      N8N_PORT: "5678"
+      N8N_SECURE_COOKIE: "false" # en local se usa http://127.0.0.1; en producción será true
+      GENERIC_TIMEZONE: Europe/Madrid
+      TZ: Europe/Madrid
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Falta N8N_ENCRYPTION_KEY en .env}
+      N8N_USER_MANAGEMENT_JWT_SECRET: ${N8N_USER_MANAGEMENT_JWT_SECRET:?Falta N8N_USER_MANAGEMENT_JWT_SECRET en .env}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_HIRING_BANNER_ENABLED: "false"
+      N8N_LOG_LEVEL: info
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "24"
+      EXECUTIONS_DATA_MAX_COUNT: "50"
+    ports:
+      # Editor de n8n solo en localhost; Nginx no lo publica y no se expone a la red local.
+      - "127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - safevita
+    depends_on:
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - "CMD"
+        - "node"
+        - "-e"
+        - "fetch('http://127.0.0.1:5678/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      # Buzón falso de desarrollo: guarda los correos en el volumen mailpit_data.
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "500"
+    ports:
+      # Solo la interfaz web en localhost; el SMTP (1025) queda dentro de la red interna.
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    volumes:
+      - mailpit_data:/data
+    networks:
+      - safevita
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8025/livez || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  n8n_data:
+  mailpit_data:
+
+networks:
+  safevita:
+    driver: bridge

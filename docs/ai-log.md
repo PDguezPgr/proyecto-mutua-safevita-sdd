@@ -21,6 +21,109 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-005 · Docker Compose base (Nginx + n8n + Mailpit)
+
+- **Fecha**: 2026-12-24
+- **Fase**: 2
+- **Issue**: #3
+- **Rama**: `chore/3-docker-compose-base`
+- **PR**: por abrir (base `dev`)
+- **Estado**: completada; pendiente de revisión y merge del autor
+
+**Objetivo**: levantar en local la infraestructura de la fase 2 con Docker Compose
+(`nginx`, `n8n` y `mailpit`), con versiones fijadas, puertos solo en `127.0.0.1`, secretos
+fuera de git, volúmenes persistentes y healthchecks, más una configuración mínima de Nginx que
+sirva `web/`.
+
+**Hecho**:
+- `docker-compose.yml`: servicios `nginx`, `n8n` y `mailpit`; red dedicada `safevita`; volúmenes
+  `n8n_data` (`/home/node/.n8n`) y `mailpit_data` (`/data`, `MP_DATABASE=/data/mailpit.db`);
+  healthchecks (nginx `GET /` y mailpit `GET /livez` con el `wget` de la imagen; n8n
+  `GET /healthz` con `node` y `fetch`) y `depends_on` sano: Mailpit → n8n → nginx.
+- Puertos publicados solo en `127.0.0.1`: web `${WEB_PORT:-8080}`, editor de n8n
+  `${N8N_ADMIN_PORT:-5678}` y UI de Mailpit `${MAILPIT_UI_PORT:-8025}`; el SMTP (1025) no se
+  publica y queda dentro de la red interna.
+- Versiones fijadas (sin `latest`): `nginx:1.30.9-alpine` como base de `nginx/Dockerfile`,
+  `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`.
+- Variables de n8n acordes a la spec 00/02: `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`,
+  `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`, `N8N_DIAGNOSTICS_ENABLED=false`,
+  `N8N_HIRING_BANNER_ENABLED=false`, `N8N_LOG_LEVEL=info`, `N8N_SECURE_COOKIE=false` (local),
+  `GENERIC_TIMEZONE`/`TZ=Europe/Madrid`, `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`,
+  `EXECUTIONS_DATA_PRUNE=true`, `EXECUTIONS_DATA_MAX_AGE=24`, `EXECUTIONS_DATA_MAX_COUNT=50`,
+  y los secretos `N8N_ENCRYPTION_KEY` y `N8N_USER_MANAGEMENT_JWT_SECRET` desde `.env`.
+- `.env.example` versionado con las 6 variables documentadas (`WEB_PORT`, `N8N_ADMIN_PORT`,
+  `MAILPIT_UI_PORT`, `N8N_ENCRYPTION_KEY`, `N8N_USER_MANAGEMENT_JWT_SECRET`,
+  `API_KEY_RESERVA`); `.env` local creado a partir de él con tres secretos aleatorios
+  (`secrets.token_urlsafe(36)`), ignorado por git y nunca impreso ni commiteado.
+- `nginx/default.conf`: configuración mínima que sirve `web/`, `server_tokens off`,
+  `autoindex off`, bloqueo de dotfiles y `*.md`, y `try_files`. Las cabeceras/CSP, límites,
+  proxy de `/api/reserva` con `X-Api-Key` y bloqueos completos son de la issue #4.
+- `nginx/Dockerfile`, `nginx/.gitkeep` eliminado y `.dockerignore`: imagen local
+  `safevita-nginx:local` con `COPY web/` y `COPY nginx/default.conf` (ver Decisiones).
+- `README.md`: estado de la fase 2, árbol de carpetas actualizado, sección "Cómo levantar el
+  entorno con Docker" (arranque, URLs, parada, logs, reconstrucción) y hoja de ruta.
+- `specs/02-reserva-cita.md`: estado de la spec, alcance y sección 4.1/4.2 adaptados a la
+  imagen construida con `Dockerfile`; criterios de la sección 6.1 marcados solo los probados.
+
+**Archivos**: `docker-compose.yml`, `.env.example`, `.dockerignore`, `nginx/Dockerfile`,
+`nginx/default.conf`, `specs/02-reserva-cita.md`, `README.md`, `docs/ai-log.md`.
+
+**Comprobado** (Docker Desktop 29.8.2, Docker Compose v5.5.1, `web/` sin modificar):
+- `docker compose config --quiet` → código 0, sin variables sin definir; servicios `mailpit`,
+  `n8n`, `nginx`.
+- `docker compose up -d --build` → los tres servicios `running` y `healthy`.
+- Puertos en escucha: 8080, 5678 y 8025 solo en `127.0.0.1`; 1025 sin publicar. Prueba desde
+  la IP de la red local (`http://172.31.96.1:8080/`): conexión rechazada.
+- `curl -I http://127.0.0.1:8080/` → `200 OK`, `Server: nginx` sin versión; título de
+  `web/index.html`; `reservaOnline.html` y `solicitudTrabajo.html` → 200.
+- Tipos MIME: `.css` → `text/css`, `.js` → `application/javascript`, `.webp` → `image/webp`,
+  `.png` → `image/png` (el `charset=utf-8` en HTML/JS y `text/javascript` se ajustan en la #4).
+- Rutas privadas → 404: `/.env`, `/.git/config`, `/legacy/indexMutuaB.html`,
+  `/specs/00-seguridad.md`, `/README.md`, `/nginx/default.conf`, `/docker-compose.yml`.
+- Correo de prueba enviado por SMTP desde el contenedor de n8n a `mailpit:1025` (script Node
+  puntual sin datos reales) y capturado en Mailpit: API `/api/v1/messages` → `total=1`,
+  asunto "Prueba de Mailpit (issue #3)", de `citas@mutuasafevita.es` a
+  `recepcion@mutuasafevita.es`. Mensaje borrado después por la API (`total=0`).
+- Persistencia: archivo de prueba en `/home/node/.n8n/safevita/prueba-persistencia.txt`;
+  `docker compose down` + `docker compose up -d` (sin `-v`); los tres vuelven a `healthy`, el
+  archivo sigue con su contenido y Mailpit conserva el correo (`total=1`). Artefactos de
+  prueba borrados después.
+- Endpoints: nginx `/` → 200, n8n `/healthz` → 200, Mailpit `/` → 200.
+- Logs: n8n 3.7.6 arranca, aplica migraciones y muestra el editor en `http://localhost:5678`;
+  único aviso relevante: el task runner interno de Python no arranca porque la imagen no trae
+  Python (no se usa en este proyecto). Sin datos personales en los logs revisados.
+- `git check-ignore -v .env` → `.gitignore:2`; `git status` no muestra `.env`; solo aparece
+  `.env.example`. `python scripts/validar.py` → 8 OK, 0 avisos, 0 fallos.
+
+**Decisiones**:
+- **Imagen local de Nginx con `Dockerfile` en vez de *bind mounts***. El proyecto está en `F:`,
+  una unidad extraíble FAT32; Docker Desktop en Windows no la comparte y los montajes desde
+  `F:` llegan vacíos al contenedor (comprobado con `ls` dentro del contenedor y comparando con
+  un montaje desde `C:`). Se construye `safevita-nginx:local` con `COPY` de `web/` y de
+  `nginx/default.conf`; `.dockerignore` limita el contexto a `web/` y `nginx/`. Tras cambiar
+  `web/` o `nginx/` hay que reconstruir (`docker compose up -d --build nginx`). La spec 02 se
+  actualiza en esta misma rama. El *bind mount* de archivo suelto falló primero; el de carpeta
+  también, por la misma causa de la unidad `F:`.
+- En la #4 la `X-Api-Key` se inyectará al arrancar Nginx con plantilla + `envsubst` desde una
+  variable de entorno del contenedor, nunca copiada en la imagen.
+- `safevita-nginx:local` es un nombre local (sin versión): la versión fijada es la imagen base
+  `nginx:1.30.9-alpine` del `Dockerfile`.
+- No se cambia `web/` en esta tarea; el frontend se sirve tal cual.
+
+**Pendiente**:
+- Revisar y mergear la PR (`chore/3-docker-compose-base` → `dev`); después borrar la rama,
+  cerrar la issue #3 y mover la tarjeta a `Hecho` en el Project.
+- Issue #4: reglas completas de Nginx (CSP y cabeceras, `charset utf-8`, `text/javascript`,
+  proxy de `/api/reserva`, `X-Api-Key`, `limit_req`/`limit_conn`, errores JSON, log sin query
+  string ni User-Agent).
+- Issue #5: workflow de n8n, credenciales, CSV en `n8n_data` y correos; allí se marcará el
+  criterio pendiente de 6.1 sobre `reservas.csv`.
+- Issue #6: pruebas globales e informe de seguridad de la fase 2.
+- En n8n 3.7.6 aparece un aviso de deprecación del modo interno de task runners; no afecta a
+  este proyecto (no se usan nodos Python). Se revisará si una versión futura lo exige.
+
+---
+
 ## T-004 · Spec 02 — reserva de cita
 
 - **Fecha**: 2026-12-23

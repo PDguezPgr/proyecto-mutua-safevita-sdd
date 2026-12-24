@@ -1,7 +1,7 @@
 # Spec 02 — Reserva de cita (fase 2)
 
-- **Estado**: propuesta para revisión del autor (se aprueba al mergear la PR de la issue #2);
-  implementación pendiente en la fase 2
+- **Estado**: aprobada (PR #12 mergeada); implementación en curso (fase 2: issue #3 hecha,
+  pendientes #4–#6)
 - **Fase**: 2
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md) y [`01-ui-ux.md`](01-ui-ux.md)
 - **Issues relacionadas**: #2 (esta spec), #3 (Docker Compose), #4 (Nginx), #5 (workflow n8n),
@@ -19,8 +19,8 @@ Para quién: personas que rellenan el formulario de reserva de la web ficticia y
 quiere aprender a montar una automatización con unas mínimas garantías de seguridad y poder
 demostrar cada afirmación con una prueba.
 
-> **Nada de lo que describe esta spec está implementado todavía.** Los criterios de aceptación
-> de la sección 6 solo se marcarán `[x]` cuando se prueben de verdad en las issues #3–#6.
+> La implementación avanza por issues (#3–#6). Los criterios de aceptación de la sección 6
+> solo se marcan `[x]` cuando se han probado de verdad; lo que no está probado sigue `[ ]`.
 
 ## 2. Contexto y alcance
 
@@ -28,8 +28,12 @@ demostrar cada afirmación con una prueba.
 
 - `docker-compose.yml` con tres servicios: `nginx`, `n8n` y `mailpit`, más `.env.example`
   documentado (el `.env` real no se versiona).
+- `nginx/Dockerfile` y `.dockerignore`: imagen local de Nginx con `web/` y la configuración
+  dentro (ver sección 4.1).
 - Configuración de Nginx en `nginx/`: sirve `web/`, aplica cabeceras de seguridad, limita
   peticiones y hace de proxy de `POST /api/reserva` hacia n8n inyectando la cabecera secreta.
+  En la issue #3 solo está la configuración mínima que sirve `web/`; las reglas completas
+  son de la issue #4.
 - Workflow de n8n de la reserva, exportado sin credenciales a `n8n-workflows/reserva-cita.json`.
 - Correos locales con Mailpit: acuse al paciente y aviso interno a recepción.
 - Registro mínimo en un CSV dentro del volumen privado de n8n, con email, teléfono y mensaje
@@ -113,7 +117,7 @@ Navegador ──► http://127.0.0.1:8080 (solo localhost)
                 │
                 ▼
            Nginx (puerto 80 en la red de Compose)
-           ├── /                → web/ montado en /usr/share/nginx/html:ro
+           ├── /                → web/ copiado en la imagen (/usr/share/nginx/html)
            └── POST /api/reserva → http://n8n:5678/webhook/reserva  (+ X-Api-Key)
                                     │
                                     ▼
@@ -126,17 +130,25 @@ Servicios de `docker-compose.yml`:
 
 | Servicio | Imagen | Puertos publicados (solo local) | Volúmenes / montajes | Para qué |
 |---|---|---|---|---|
-| `nginx` | `nginx:<versión fija>` (p. ej. `1.27-alpine`; nunca `latest`) | `127.0.0.1:${WEB_PORT:-8080}:80` | `./web:/usr/share/nginx/html:ro` y la plantilla de configuración de `nginx/` | Única puerta de entrada |
-| `n8n` | `n8nio/n8n:<versión fija>` | `127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678` solo para el editor en local (no se publica en producción) | `n8n_data:/home/node/.n8n` | Backend de la reserva |
-| `mailpit` | `axllent/mailpit:<versión fija>` | `127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025` (UI); SMTP 1025 solo en la red interna | Opcional `mailpit_data` | Buzón falso de desarrollo |
+| `nginx` | `safevita-nginx:local`, construida con `nginx/Dockerfile` sobre `nginx:1.30.9-alpine` (versión fija; nunca `latest`) | `127.0.0.1:${WEB_PORT:-8080}:80` | Sin volúmenes: `web/` y `nginx/default.conf` se copian en la imagen con `COPY` | Única puerta de entrada |
+| `n8n` | `n8nio/n8n:3.7.6` | `127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678` solo para el editor en local (no se publica en producción) | `n8n_data:/home/node/.n8n` | Backend de la reserva |
+| `mailpit` | `axllent/mailpit:v1.35.1` | `127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025` (UI); SMTP 1025 solo en la red interna | `mailpit_data:/data` (`MP_DATABASE=/data/mailpit.db`) | Buzón falso de desarrollo |
 
 - Todos los servicios están en una red de Compose dedicada (`safevita`); nginx llega a n8n por
   el nombre de servicio `n8n` y n8n a Mailpit por `mailpit:1025`. Los únicos puertos que se
   publican al host están ligados a `127.0.0.1` para que no queden expuestos a la red local.
+- **Nginx se construye con `nginx/Dockerfile` en vez de usar *bind mounts*.** El proyecto vive
+  en la unidad extraíble `F:` (USB, FAT32) y Docker Desktop en Windows no comparte unidades
+  extraíbles: los montajes desde `F:` llegan vacíos al contenedor (comprobado en la issue #3).
+  Por eso `.dockerignore` deja en el contexto de construcción solo `web/` y `nginx/`, y el
+  `Dockerfile` hace `COPY` de ambas dentro de la imagen. Consecuencia práctica: tras cambiar
+  `web/` o `nginx/` hay que reconstruir con `docker compose up -d --build nginx`. La clave
+  `API_KEY_RESERVA` no se copia en la imagen: en la #4 se inyectará al arrancar con una
+  plantilla de Nginx (`envsubst`) a partir de una variable de entorno del contenedor.
 - Healthchecks en los tres servicios (nginx: `GET /` → 200; n8n: `GET /healthz` → 200;
-  Mailpit: su endpoint de salud/UI) y `depends_on` para arrancar en orden.
-- Las versiones exactas de las imágenes se fijan en la issue #3 y se anotan en el README; una
-  actualización es una tarea aparte.
+  Mailpit: `GET /livez` → 200) y `depends_on` para arrancar en orden: Mailpit → n8n → nginx.
+- Versiones fijadas en la issue #3: `nginx:1.30.9-alpine` (base del Dockerfile),
+  `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`; una actualización es una tarea aparte.
 - **No hay base de datos propia.** El registro es un CSV en el volumen de n8n. Al ser un
   proyecto personal sin concurrencia alta, el workflow lee el CSV si existe, añade la fila y lo
   reescribe; esta limitación (dos solicitudes simultáneas podrían pisarse) se documenta como
@@ -167,8 +179,10 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
 ### 4.2 Nginx
 
 - **Estático**: `root /usr/share/nginx/html; index index.html; try_files $uri $uri/ =404;`
-  `autoindex off;`. Solo contiene `web/`. Bloqueo de dotfiles (`location ~ /\. { return 404; }`)
-  y de `*.md` (`location ~* \.md$ { return 404; }`). `server_tokens off;`.
+  `autoindex off;`. Solo contiene `web/` (copiado en la imagen). Bloqueo de dotfiles
+  (`location ~ /\. { return 404; }`) y de `*.md` (`location ~* \.md$ { return 404; }`).
+  `server_tokens off;`. En la #3 ya están los bloqueos de dotfiles y `*.md`; el resto de
+  reglas de esta sección se añaden en la #4.
 - **Cabeceras de seguridad** en todas las respuestas (aplicadas desde el bloque `server`):
   - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'`
   - `X-Content-Type-Options: nosniff`
@@ -419,16 +433,20 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 
 ### 6.1 Docker Compose y configuración (issue #3)
 
-- [ ] `docker compose config` es válido y no hay variables sin definir.
-- [ ] `docker compose up -d` levanta `nginx`, `n8n` y `mailpit`, y los tres quedan saludables.
-- [ ] Las imágenes están fijadas por versión (no `latest`).
-- [ ] `http://127.0.0.1:8080/` sirve `web/index.html` y los puertos de n8n y Mailpit solo
+- [x] `docker compose config` es válido y no hay variables sin definir.
+- [x] `docker compose up -d` levanta `nginx`, `n8n` y `mailpit`, y los tres quedan saludables.
+- [x] Las imágenes están fijadas por versión (no `latest`): `nginx:1.30.9-alpine` como base de
+  `nginx/Dockerfile`, `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`.
+- [x] `http://127.0.0.1:8080/` sirve `web/index.html` y los puertos de n8n y Mailpit solo
   escuchan en `127.0.0.1`.
-- [ ] Mailpit captura un correo de prueba enviado desde n8n.
-- [ ] `.env` existe en local, está ignorado por git y no aparece en `git status`; solo se
+- [x] Mailpit captura un correo de prueba enviado desde el contenedor de n8n (SMTP a
+  `mailpit:1025` por la red interna; el flujo de n8n con nodos Send Email llega en la #5).
+- [x] `.env` existe en local, está ignorado por git y no aparece en `git status`; solo se
   versiona `.env.example` con marcadores.
 - [ ] `n8n_data` persiste entre reinicios y el CSV de prueba se crea en
   `/home/node/.n8n/safevita/reservas.csv` (nunca dentro de `web/`).
+  *Nota: en la #3 se comprobó que `n8n_data` y `mailpit_data` persisten tras `docker compose
+  down` + `up -d` con archivos de prueba; la creación del CSV se probará en la #5.*
 
 ### 6.2 Nginx (issue #4)
 
