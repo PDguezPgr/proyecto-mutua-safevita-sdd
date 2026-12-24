@@ -6,9 +6,11 @@ Este repositorio muestra cómo una web estática hecha años atrás (HTML + CSS 
 
 ## Estado
 
-**Fase 1 completada (frontend).** La web nueva está en `web/`: tres páginas con HTML semántico, CSS propio sin Bootstrap, JavaScript propio sin librerías, imágenes optimizadas y formularios validados en el navegador. Todavía **no hay backend**: los formularios llaman a `POST /api/reserva` y `POST /api/empleo`, que responderán cuando se monte Docker Compose + Nginx + n8n en la fase 2. Hasta entonces, al enviar se muestra una alerta de error accesible.
+**Fase 1 completada (frontend) y fase 2 en curso (Docker Compose + reserva de cita).** La web nueva está en `web/`: tres páginas con HTML semántico, CSS propio sin Bootstrap, JavaScript propio sin librerías, imágenes optimizadas y formularios validados en el navegador.
 
-- Qué se ha hecho y cómo se ha probado: [`specs/01-ui-ux.md`](specs/01-ui-ux.md) y [`docs/informe-seguridad-fase-1.md`](docs/informe-seguridad-fase-1.md).
+La base de la fase 2 ya funciona en local con Docker Compose (`docker-compose.yml`): Nginx sirve `web/` en `http://127.0.0.1:8080/`, n8n está en `127.0.0.1:5678` y Mailpit en `127.0.0.1:8025`, con versiones fijadas y healthchecks (issue #3). Todavía **no hay backend de formularios**: Nginx aún no hace de proxy de `/api/reserva` ni existe el workflow de n8n (issues #4 y #5), así que al enviar se sigue mostrando la alerta de error accesible.
+
+- Qué se ha hecho y cómo se ha probado: [`specs/01-ui-ux.md`](specs/01-ui-ux.md), [`specs/02-reserva-cita.md`](specs/02-reserva-cita.md) y [`docs/informe-seguridad-fase-1.md`](docs/informe-seguridad-fase-1.md).
 - Seguridad (clasificación de los 27 requisitos): [`specs/00-seguridad.md`](specs/00-seguridad.md).
 - Registro de tareas realizadas: [`docs/ai-log.md`](docs/ai-log.md).
 - Cómo se trabaja (ramas, issues, PR, GitHub Projects): [`docs/flujo-de-trabajo.md`](docs/flujo-de-trabajo.md) y [`AGENTS.md`](AGENTS.md).
@@ -36,15 +38,16 @@ proyecto-mutua-safevita-sdd/
 │       └── README.md                 # problemas conocidos de la versión original
 ├── n8n-workflows/                    # flujos de n8n exportados en JSON (fase 2-3)
 │   └── .gitkeep
-├── nginx/                            # configuración de Nginx (fase 2)
-│   └── .gitkeep
+├── nginx/                            # configuración e imagen local de Nginx (fase 2)
+│   ├── default.conf                  # configuración mínima actual (reglas completas en #4)
+│   └── Dockerfile                    # imagen local: nginx:1.30.9-alpine + web/ + default.conf
 ├── scripts/                          # utilidades de desarrollo (Python estándar)
 │   └── validar.py                    # validador automático previo a cada PR
 ├── specs/                            # fuente de la verdad (SDD)
 │   ├── 000-plantilla-spec.md         # plantilla para nuevas specs
 │   ├── 00-seguridad.md               # 27 requisitos clasificados y reglas permanentes
 │   ├── 01-ui-ux.md                   # spec del frontend (fase 1), implementada
-│   ├── 02-reserva-cita.md            # spec de la reserva de cita (fase 2), propuesta
+│   ├── 02-reserva-cita.md            # spec de la reserva de cita (fase 2), aprobada
 │   └── README.md                     # índice y reglas de las specs
 ├── web/                              # frontend nuevo: única carpeta que se publica
 │   ├── assets/                       # 24 imágenes optimizadas (WebP/PNG, 0,55 MB)
@@ -55,9 +58,12 @@ proyecto-mutua-safevita-sdd/
 │   ├── index.html                    # portada
 │   ├── reservaOnline.html            # formulario de reserva de cita
 │   └── solicitudTrabajo.html         # formulario de empleo con CV
+├── .dockerignore                     # solo web/ y nginx/ entran en la imagen de Nginx
+├── .env.example                      # variables de Compose documentadas (sin secretos)
 ├── .gitattributes                    # finales de línea consistentes (LF)
 ├── .gitignore                        # excluye .env, datos locales y entornos virtuales
 ├── AGENTS.md                         # cómo trabajan los agentes de IA en este repo
+├── docker-compose.yml                # Nginx + n8n + Mailpit (fase 2)
 └── README.md                         # este archivo
 ```
 
@@ -67,9 +73,10 @@ proyecto-mutua-safevita-sdd/
 | `specs/` | Especificaciones y reglas del proyecto | No |
 | `docs/` | Ai-log, guía de flujo de trabajo e informes | No |
 | `legacy/` | Versión original con Bootstrap, como referencia | No |
-| `nginx/` | Configuración de Nginx (fase 2) | No (solo se copia al contenedor) |
+| `nginx/`, `.dockerignore` | Configuración de Nginx e imagen local construida con `Dockerfile` | No (se copia a la imagen) |
 | `scripts/` | Utilidades de desarrollo; `validar.py` se ejecuta antes de cada PR | No |
 | `n8n-workflows/` | Flujos de n8n exportados en JSON | No |
+| `docker-compose.yml`, `.env.example` | Infraestructura local (Nginx + n8n + Mailpit); el `.env` real no se versiona | No |
 | `.github/` | Plantillas de issues y PR | No |
 | `AGENTS.md`, `README.md` | Guía para agentes y presentación | No |
 
@@ -117,7 +124,44 @@ python -m http.server 8080 --bind 127.0.0.1
 
 Abre `http://127.0.0.1:8080/`. No sirvas nunca la carpeta raíz del proyecto: `legacy/`, `specs/`, `docs/` y el futuro `.env` no deben ser accesibles desde el navegador.
 
-En esta fase los formularios **no llegan a enviarse**: al pulsar "Enviar" verás la alerta de error porque `/api/reserva` y `/api/empleo` todavía no existen. Es lo esperado hasta la fase 2.
+En esta fase los formularios **no llegan a enviarse**: al pulsar "Enviar" verás la alerta de error porque `/api/reserva` y `/api/empleo` todavía no existen. Es lo esperado hasta que Nginx haga de proxy y exista el workflow de n8n (issues #4 y #5).
+
+## Cómo levantar el entorno con Docker (fase 2)
+
+Requisitos: **Docker Desktop** arrancado (con Docker Compose v2) y Python solo para generar los secretos.
+
+> Si el proyecto está en un disco extraíble como `F:`, Docker Desktop en Windows no puede montar esa carpeta dentro de los contenedores. Por eso Nginx se construye con `nginx/Dockerfile` (que copia `web/` y la configuración dentro de la imagen) en lugar de usar *bind mounts*; ver [`specs/02-reserva-cita.md`](specs/02-reserva-cita.md), sección 4.1.
+
+1. Crear el `.env` local a partir del ejemplo y cambiar los tres secretos (`.env` está en `.gitignore` y nunca se sube):
+   ```powershell
+   Copy-Item .env.example .env
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+   Copia el valor generado en `N8N_ENCRYPTION_KEY` y repite para `N8N_USER_MANAGEMENT_JWT_SECRET` y `API_KEY_RESERVA`.
+2. Construir y levantar los servicios:
+   ```powershell
+   docker compose up -d --build
+   docker compose ps
+   ```
+   Los tres servicios deben aparecer como `running` y `healthy` (tardan unos segundos).
+3. Abrir en el navegador:
+   - Web a través de Nginx: <http://127.0.0.1:8080/>
+   - Editor de n8n (solo localhost): <http://127.0.0.1:5678/> (la primera vez hay que crear la cuenta propietaria a mano)
+   - Mailpit, el buzón falso de correo: <http://127.0.0.1:8025/>
+4. Parar el entorno:
+   ```powershell
+   docker compose down
+   ```
+   Los volúmenes `n8n_data` y `mailpit_data` se conservan (con `docker compose down -v` se borran).
+5. Ver logs de un servicio: `docker compose logs -f nginx` (o `n8n`, `mailpit`).
+6. Tras cambiar algo en `web/` o `nginx/`, reconstruir la imagen de Nginx: `docker compose up -d --build nginx`.
+
+Notas:
+
+- Todos los puertos se publican solo en `127.0.0.1`; el SMTP de Mailpit (1025) no se publica y solo es accesible dentro de la red interna `safevita`.
+- Versiones fijadas: `nginx:1.30.9-alpine` (base de `nginx/Dockerfile`), `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`. Actualizarlas es una tarea aparte.
+- En la issue #3 solo está la configuración mínima de Nginx que sirve la web; la CSP, las cabeceras de seguridad, el proxy de `/api/reserva` con `X-Api-Key`, los límites y el rate limit se añaden en la issue #4.
+- No usar datos personales reales: Mutua SafeVita es ficticia.
 
 ## Hoja de ruta
 
@@ -125,7 +169,7 @@ En esta fase los formularios **no llegan a enviarse**: al pulsar "Enviar" verás
 |---|---|---|---|
 | 0 | Estructura, README y versión original archivada | — | Hecho |
 | 1 | Frontend nuevo: 3 páginas, CSS con variables, accesibilidad y validación en JS | [`00-seguridad.md`](specs/00-seguridad.md), [`01-ui-ux.md`](specs/01-ui-ux.md) | Hecho |
-| 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | [`00-seguridad.md`](specs/00-seguridad.md), [`02-reserva-cita.md`](specs/02-reserva-cita.md) | Spec propuesta; pendiente de implementar (issues #3–#6) |
+| 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | [`00-seguridad.md`](specs/00-seguridad.md), [`02-reserva-cita.md`](specs/02-reserva-cita.md) | En curso: base Docker Compose hecha (#3); pendientes Nginx completo (#4), workflow n8n (#5) y pruebas/informe (#6) |
 | 3 | Automatización de recepción de CV | `specs/03-solicitud-empleo.md` | Pendiente |
 | 4 | Extras, de uno en uno: instrucciones de preparación para pruebas, consulta/cancelación por código, encuesta de satisfacción | — | Idea |
 
