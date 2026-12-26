@@ -27,8 +27,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #4
 - **Rama**: `chore/4-nginx-seguridad`
-- **PR**: por abrir (base `dev`)
-- **Estado**: completada; pendiente de revisión y merge del autor
+- **PR**: #14 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: configurar Nginx como única puerta de entrada: servir solo `web/` con los tipos
 MIME correctos, aplicar CSP y cabeceras de seguridad, bloquear rutas internas, hacer de proxy
@@ -134,8 +134,8 @@ peticiones y dejar logs sin datos sensibles.
 - No se cambia `web/` ni `legacy/`; no se envía HSTS en local.
 
 **Pendiente**:
-- Revisar y mergear la PR (`chore/4-nginx-seguridad` → `dev`); después borrar la rama, cerrar
-  la issue #4 y mover la tarjeta a `Hecho` en el Project.
+- Revisar y mergear la PR #14 (`chore/4-nginx-seguridad` → `dev`); después borrar la rama,
+  cerrar la issue #4 y mover la tarjeta a `Hecho` en el Project.
 - Issue #5: workflow de n8n, credenciales, CSV en `n8n_data` y correos; allí se completará la
   comprobación de que n8n ve la `X-Api-Key` correcta y se marcará el criterio pendiente de 6.2.
 - Issue #6: pruebas globales e informe de seguridad de la fase 2.
