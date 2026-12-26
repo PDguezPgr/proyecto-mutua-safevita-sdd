@@ -30,8 +30,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #15
 - **Rama**: `docs/15-actualizar-ai-log`
-- **PR**: por abrir (base `dev`)
-- **Estado**: completada; pendiente de revisión y merge del autor
+- **PR**: #16 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: dejar el ai-log coherente con el estado real tras mergear las PR #12, #13 y #14,
 corregir en el flujo de trabajo lo que no coincidía con la práctica (autocierre de issues en
@@ -77,8 +77,8 @@ entradas después del merge.
   n8n quede centrada en el código y la configuración.
 
 **Pendiente**:
-- Revisar y mergear la PR (base `dev`); después borrar la rama, cerrar la issue #15 a mano y
-  mover la tarjeta a `Hecho` en el Project.
+- Revisar y mergear la PR #16 (`docs/15-actualizar-ai-log` → `dev`); después borrar la rama,
+  cerrar la issue #15 a mano y mover la tarjeta a `Hecho` en el Project.
 - Issue #5: workflow de n8n, credenciales, CSV y correos (incluye completar la comprobación de
   `X-Api-Key` y el criterio pendiente de 6.2).
 - Issue #6: pruebas globales e informe de seguridad de la fase 2.
