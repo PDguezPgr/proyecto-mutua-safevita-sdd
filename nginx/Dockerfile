@@ -5,10 +5,15 @@
 # ni de nginx/ porque el proyecto está en la unidad extraíble F: y Docker Desktop
 # en Windows no comparte unidades extraíbles (los montajes llegan vacíos).
 #
+# La configuración se copia como PLANTILLA: al arrancar, el entrypoint oficial de
+# Nginx aplica envsubst para inyectar API_KEY_RESERVA desde la variable de entorno
+# del contenedor. La clave real nunca se copia en la imagen.
+#
 # Tras cambiar web/ o nginx/, reconstruir con:
 #   docker compose up -d --build nginx
 
 FROM nginx:1.30.9-alpine
 
 COPY web/ /usr/share/nginx/html/
-COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY nginx/templates/ /etc/nginx/templates/
+COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf

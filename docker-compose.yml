@@ -17,6 +17,11 @@ services:
       dockerfile: nginx/Dockerfile
     image: safevita-nginx:local
     restart: unless-stopped
+    environment:
+      # La plantilla de Nginx inyecta esta clave al arrancar con envsubst; nunca se
+      # copia en la imagen. El filtro limita la sustitución a esta variable.
+      API_KEY_RESERVA: ${API_KEY_RESERVA:?Falta API_KEY_RESERVA en .env}
+      NGINX_ENVSUBST_FILTER: "API_KEY_RESERVA"
     ports:
       # Solo accesible desde este equipo (127.0.0.1), nunca desde la red local.
       - "127.0.0.1:${WEB_PORT:-8080}:80"

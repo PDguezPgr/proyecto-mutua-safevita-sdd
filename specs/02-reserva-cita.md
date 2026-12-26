@@ -1,7 +1,7 @@
 # Spec 02 — Reserva de cita (fase 2)
 
-- **Estado**: aprobada (PR #12 mergeada); implementación en curso (fase 2: issue #3 hecha,
-  pendientes #4–#6)
+- **Estado**: aprobada (PR #12 mergeada); implementación en curso (fase 2: issues #3 y #4
+  hechas, pendientes #5–#6)
 - **Fase**: 2
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md) y [`01-ui-ux.md`](01-ui-ux.md)
 - **Issues relacionadas**: #2 (esta spec), #3 (Docker Compose), #4 (Nginx), #5 (workflow n8n),
@@ -32,8 +32,8 @@ demostrar cada afirmación con una prueba.
   dentro (ver sección 4.1).
 - Configuración de Nginx en `nginx/`: sirve `web/`, aplica cabeceras de seguridad, limita
   peticiones y hace de proxy de `POST /api/reserva` hacia n8n inyectando la cabecera secreta.
-  En la issue #3 solo está la configuración mínima que sirve `web/`; las reglas completas
-  son de la issue #4.
+  La configuración completa está en `nginx/templates/default.conf.template` (plantilla que
+  Nginx procesa con `envsubst` al arrancar) y `nginx/security-headers.conf` (issue #4).
 - Workflow de n8n de la reserva, exportado sin credenciales a `n8n-workflows/reserva-cita.json`.
 - Correos locales con Mailpit: acuse al paciente y aviso interno a recepción.
 - Registro mínimo en un CSV dentro del volumen privado de n8n, con email, teléfono y mensaje
@@ -130,7 +130,7 @@ Servicios de `docker-compose.yml`:
 
 | Servicio | Imagen | Puertos publicados (solo local) | Volúmenes / montajes | Para qué |
 |---|---|---|---|---|
-| `nginx` | `safevita-nginx:local`, construida con `nginx/Dockerfile` sobre `nginx:1.30.9-alpine` (versión fija; nunca `latest`) | `127.0.0.1:${WEB_PORT:-8080}:80` | Sin volúmenes: `web/` y `nginx/default.conf` se copian en la imagen con `COPY` | Única puerta de entrada |
+| `nginx` | `safevita-nginx:local`, construida con `nginx/Dockerfile` sobre `nginx:1.30.9-alpine` (versión fija; nunca `latest`) | `127.0.0.1:${WEB_PORT:-8080}:80` | Sin volúmenes: `web/`, `nginx/templates/default.conf.template` y `nginx/security-headers.conf` se copian en la imagen con `COPY` | Única puerta de entrada |
 | `n8n` | `n8nio/n8n:3.7.6` | `127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678` solo para el editor en local (no se publica en producción) | `n8n_data:/home/node/.n8n` | Backend de la reserva |
 | `mailpit` | `axllent/mailpit:v1.35.1` | `127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025` (UI); SMTP 1025 solo en la red interna | `mailpit_data:/data` (`MP_DATABASE=/data/mailpit.db`) | Buzón falso de desarrollo |
 
@@ -143,8 +143,9 @@ Servicios de `docker-compose.yml`:
   Por eso `.dockerignore` deja en el contexto de construcción solo `web/` y `nginx/`, y el
   `Dockerfile` hace `COPY` de ambas dentro de la imagen. Consecuencia práctica: tras cambiar
   `web/` o `nginx/` hay que reconstruir con `docker compose up -d --build nginx`. La clave
-  `API_KEY_RESERVA` no se copia en la imagen: en la #4 se inyectará al arrancar con una
-  plantilla de Nginx (`envsubst`) a partir de una variable de entorno del contenedor.
+  `API_KEY_RESERVA` no se copia en la imagen: se inyecta al arrancar con la plantilla
+  `nginx/templates/default.conf.template` y `envsubst` (filtro
+  `NGINX_ENVSUBST_FILTER=API_KEY_RESERVA`) a partir de una variable de entorno del contenedor.
 - Healthchecks en los tres servicios (nginx: `GET /` → 200; n8n: `GET /healthz` → 200;
   Mailpit: `GET /livez` → 200) y `depends_on` para arrancar en orden: Mailpit → n8n → nginx.
 - Versiones fijadas en la issue #3: `nginx:1.30.9-alpine` (base del Dockerfile),
@@ -181,8 +182,8 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
 - **Estático**: `root /usr/share/nginx/html; index index.html; try_files $uri $uri/ =404;`
   `autoindex off;`. Solo contiene `web/` (copiado en la imagen). Bloqueo de dotfiles
   (`location ~ /\. { return 404; }`) y de `*.md` (`location ~* \.md$ { return 404; }`).
-  `server_tokens off;`. En la #3 ya están los bloqueos de dotfiles y `*.md`; el resto de
-  reglas de esta sección se añaden en la #4.
+  `server_tokens off;`. Implementado en la #4 (los bloqueos de dotfiles y `*.md` ya estaban
+  desde la #3).
 - **Cabeceras de seguridad** en todas las respuestas (aplicadas desde el bloque `server`):
   - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'`
   - `X-Content-Type-Options: nosniff`
@@ -195,6 +196,9 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
   - HSTS **no** se envía en local; en producción será `Strict-Transport-Security: max-age=31536000; includeSubDomains` (issue #10).
 - **Tipos MIME**: incluir `mime.types`; comprobar que `.webp` se sirve como `image/webp`,
   `.css` como `text/css`, `.js` como `text/javascript` y `.html` como `text/html; charset=utf-8`.
+  La imagen `nginx:1.30.9-alpine` sirve `.js` como `application/javascript`; en la #4 se
+  corrige con una `location ~* \.js$` que fija `text/javascript`. `charset utf-8` se aplica a
+  HTML (por defecto) y a JSON (`charset_types application/json`).
 - **`/api/reserva`** (`location = /api/reserva`):
   - Solo `POST`. Cualquier otro método (`GET`, `PUT`, `DELETE`, `OPTIONS`, etc.) → **405**
     JSON `{ "ok": false, "mensaje": "Método no permitido." }` con `Allow: POST`.
@@ -213,14 +217,18 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
   - `proxy_pass http://n8n:5678/webhook/reserva;` con `proxy_connect_timeout 5s;`,
     `proxy_send_timeout 20s;`, `proxy_read_timeout 20s;`.
   - `proxy_intercept_errors on;` sin mostrar páginas de error de n8n: los errores del proxy
-    (401, 403, 500, 502, 503, 504) se convierten en **502** JSON
+    (401, 403, 404, 500, 502, 503, 504) se convierten en **502** JSON
     `{ "ok": false, "mensaje": "No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde." }`.
+    Se incluye 404 porque n8n devuelve 404 si el webhook no existe; así nunca se filtra su
+    página de error. En la #4, sin workflow todavía, un `POST` válido a `/api/reserva` recibe
+    ese 502 JSON.
   - Sin ninguna cabecera `Access-Control-Allow-*`, tampoco en las respuestas de error.
 - **Resto de `/api/`**: `location ^~ /api/ { default_type application/json; return 404 '{"ok":false,"mensaje":"Recurso no encontrado."}'; }`
   (las coincidencias exactas `= /api/reserva` y `= /api/empleo` tienen prioridad). La ruta
   `/api/empleo` se deja preparada para la fase 3: `POST` al webhook de empleo, con su propia
   clave y límite (se detallarán en la spec 03); hasta entonces puede devolver 404/502 sin
-  afectar a la reserva.
+  afectar a la reserva. En la #4 devuelve 404 JSON (cae en `location ^~ /api/`); su proxy y
+  el límite de 6 MB se definirán en la spec 03.
 - **Rutas internas**: `/webhook/`, `/rest/`, `/n8n/`, `/metrics`, `/healthz` y cualquier
   dotfile responden 404/403 desde fuera; nunca se proxifican a n8n.
 - **Logs**: access log con formato propio sin query string ni User-Agent:
@@ -428,8 +436,8 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 
 ## 6. Criterios de aceptación
 
-> Todos quedan **pendientes** (`[ ]`) hasta que se implementen y se prueben en las issues #3–#6.
-> En cada PR solo se marcará lo ejecutado y anotado; lo que no se pruebe se deja pendiente.
+> Los criterios se marcan `[x]` solo cuando se implementan y se prueban en las issues #3–#6.
+> En cada PR solo se marca lo ejecutado y anotado; lo que no se pruebe se deja pendiente.
 
 ### 6.1 Docker Compose y configuración (issue #3)
 
@@ -450,23 +458,27 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 
 ### 6.2 Nginx (issue #4)
 
-- [ ] La web carga con la CSP activa sin errores en consola (incluido el diálogo y los dos
+- [x] La web carga con la CSP activa sin errores en consola (incluido el diálogo y los dos
   formularios) y `.webp` se sirve como `image/webp`.
-- [ ] `curl -I http://127.0.0.1:8080/` muestra CSP, `X-Content-Type-Options`,
+- [x] `curl -I http://127.0.0.1:8080/` muestra CSP, `X-Content-Type-Options`,
   `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP y CORP, sin `Server` con
   versión.
-- [ ] `/.env`, `/.git/config`, `/legacy/indexMutuaB.html`, `/specs/00-seguridad.md`,
+- [x] `/.env`, `/.git/config`, `/legacy/indexMutuaB.html`, `/specs/00-seguridad.md`,
   `/docs/ai-log.md`, `/webhook/reserva`, `/rest/`, `/n8n/`, `/metrics` → 404/403.
-- [ ] Con `Origin: https://ejemplo.com` no aparece ninguna cabecera `Access-Control-Allow-*`.
-- [ ] `OPTIONS`, `GET`, `PUT` y `DELETE` a `/api/reserva` → 405 JSON con `Allow: POST`.
-- [ ] `POST` con `Content-Type: text/plain` → 415 JSON.
-- [ ] `POST` a `/api/reserva` de más de 16 kB → 413 JSON.
-- [ ] Una ráfaga de peticiones a `/api/reserva` recibe 429 con `Retry-After: 60` tras pasar
+- [x] Con `Origin: https://ejemplo.com` no aparece ninguna cabecera `Access-Control-Allow-*`.
+- [x] `OPTIONS`, `GET`, `PUT` y `DELETE` a `/api/reserva` → 405 JSON con `Allow: POST`.
+- [x] `POST` con `Content-Type: text/plain` → 415 JSON.
+- [x] `POST` a `/api/reserva` de más de 16 kB → 413 JSON.
+- [x] Una ráfaga de peticiones a `/api/reserva` recibe 429 con `Retry-After: 60` tras pasar
   como máximo 4; el resto de la web sigue respondiendo.
 - [ ] Una cabecera `X-Api-Key: falsa` enviada por el cliente se sobrescribe: n8n ve la clave
   correcta y responde según el cuerpo (400 si es inválido), no 403.
-- [ ] `/api/otra` y `/api/reserva/` → 404 JSON.
-- [ ] Logs de Nginx sin query string, sin cuerpos y sin datos personales.
+  *Nota: en la #4 se comprobó que la plantilla inyecta la clave (48 caracteres, no el
+  marcador), que la imagen no contiene la clave real y que una `X-Api-Key: falsa` del cliente
+  no provoca 403 (sin workflow aún, n8n responde 404 y Nginx lo convierte en 502 JSON). La
+  comprobación completa de que n8n ve la clave correcta se hará en la #5.*
+- [x] `/api/otra` y `/api/reserva/` → 404 JSON.
+- [x] Logs de Nginx sin query string, sin cuerpos y sin datos personales.
 
 ### 6.3 Workflow n8n y correos (issue #5)
 
