@@ -21,6 +21,130 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-006 · Nginx: servir web/ y cabeceras de seguridad
+
+- **Fecha**: 2026-12-26
+- **Fase**: 2
+- **Issue**: #4
+- **Rama**: `chore/4-nginx-seguridad`
+- **PR**: por abrir (base `dev`)
+- **Estado**: completada; pendiente de revisión y merge del autor
+
+**Objetivo**: configurar Nginx como única puerta de entrada: servir solo `web/` con los tipos
+MIME correctos, aplicar CSP y cabeceras de seguridad, bloquear rutas internas, hacer de proxy
+de `POST /api/reserva` hacia n8n inyectando `X-Api-Key` desde `.env`, limitar tamaño y
+peticiones y dejar logs sin datos sensibles.
+
+**Hecho**:
+- `nginx/templates/default.conf.template`: configuración completa de Nginx como plantilla.
+  - Estático: `root /usr/share/nginx/html`, `try_files`, `autoindex off`, bloqueo de dotfiles
+    y `*.md`, y `location ~* \.js$` para servir `.js` como `text/javascript` (la imagen base
+    lo sirve como `application/javascript`).
+  - Cabeceras: `include` de `security-headers.conf` en el `server` y en las `location` que
+    añaden cabecera propia (405 y 429).
+  - Bloqueos: `/webhook/`, `/rest/`, `/n8n/`, `/metrics` y `/healthz` → 404.
+  - `location = /api/reserva`: solo `POST` (405 JSON + `Allow: POST`), solo
+    `application/json` (415 JSON), `client_max_body_size 16k` (413 JSON), `limit_req` 5r/m
+    con `burst=3 nodelay` y `limit_conn` 10 (429 JSON + `Retry-After: 60`), proxy a
+    `http://n8n:5678/webhook/reserva` con `X-Api-Key` inyectada, `Cookie` vaciada,
+    `X-Forwarded-For` sobrescrita, timeouts 5s/20s/20s y `proxy_intercept_errors` para
+    convertir errores de n8n (401, 403, 404, 500, 502, 503, 504) en 502 JSON.
+  - `location ^~ /api/`: cualquier otra ruta `/api/...` → 404 JSON (incluye `/api/empleo`
+    hasta que la spec 03 defina su proxy y su clave).
+  - Logs: `log_format safevita` sin query string ni User-Agent; `access_log` con ese formato
+    y `error_log` a nivel `warn`.
+- `nginx/security-headers.conf`: CSP estricta de la spec 00, `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP y CORP, con `always`.
+  HSTS no se envía en local.
+- `nginx/Dockerfile`: copia `web/`, `nginx/templates/` y `nginx/security-headers.conf`;
+  eliminado el `nginx/default.conf` de la #3.
+- `docker-compose.yml`: el servicio `nginx` recibe `API_KEY_RESERVA` desde `.env` (obligatoria)
+  y `NGINX_ENVSUBST_FILTER=API_KEY_RESERVA`; la plantilla se procesa al arrancar con
+  `envsubst` y genera `/etc/nginx/conf.d/default.conf`.
+- `.env.example`: comentario de `API_KEY_RESERVA` actualizado (caracteres seguros y uso desde
+  la #4).
+- `specs/02-reserva-cita.md`: estado, secciones 4.1/4.2 (plantilla, `envsubst`, MIME de `.js`,
+  404 interceptado, `/api/empleo` en la #4) y criterios 6.2 marcados solo los probados.
+- `README.md`: estado, árbol de `nginx/`, sección de Docker (reconstrucción y cambio de
+  `API_KEY_RESERVA`) y hoja de ruta.
+
+**Archivos**: `nginx/templates/default.conf.template`, `nginx/security-headers.conf`,
+`nginx/Dockerfile`, `docker-compose.yml`, `.env.example`, `specs/02-reserva-cita.md`,
+`README.md`, `docs/ai-log.md`; eliminado `nginx/default.conf`.
+
+**Comprobado** (Docker Desktop 29.8.2, Docker Compose v5.5.1, `web/` sin modificar):
+- `docker compose config --quiet` → código 0; `docker compose up -d --build nginx` → los tres
+  servicios `running` y `healthy`; `nginx -t` → sintaxis correcta; logs sin avisos ni errores
+  (solo las entradas `[error]` esperadas de las pruebas de 413 y 429).
+- Plantilla: el `default.conf` generado tiene `proxy_set_header X-Api-Key "<valor>"` con una
+  clave de 48 caracteres y 0 apariciones del marcador `API_KEY_RESERVA`. La imagen solo
+  contiene el marcador en la plantilla; la clave real no aparece en `/etc/nginx` ni en
+  `/usr/share/nginx/html` (comprobado pasando la clave por stdin, sin imprimirla).
+- `curl -I http://127.0.0.1:8080/` → 200, `Server: nginx` sin versión, `Content-Type:
+  text/html; charset=utf-8`, CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, COOP y CORP.
+- MIME: HTML `text/html; charset=utf-8`, CSS `text/css`, JS `text/javascript`, WebP
+  `image/webp`, PNG `image/png`.
+- Rutas bloqueadas → 404: `/.env`, `/.git/config`, `/legacy/indexMutuaB.html`,
+  `/specs/00-seguridad.md`, `/docs/ai-log.md`, `/README.md`, `/nginx/default.conf`,
+  `/docker-compose.yml`, `/webhook/reserva`, `/rest/`, `/n8n/`, `/metrics`, `/healthz`.
+- Con `Origin: https://ejemplo.com` en `GET /`, `OPTIONS /api/reserva`, `POST /api/reserva` y
+  `GET /api/reserva` no aparece ninguna cabecera `Access-Control-Allow-*`.
+- `OPTIONS`, `GET`, `PUT` y `DELETE` a `/api/reserva` → 405 JSON
+  `{"ok":false,"mensaje":"Método no permitido."}` con `Allow: POST`, `Content-Type:
+  application/json; charset=utf-8` y cabeceras de seguridad.
+- `POST` con `Content-Type: text/plain` → 415 JSON; `POST` JSON de 20 017 bytes → 413 JSON;
+  `POST` JSON válido (sin workflow aún: n8n responde 404) → 502 JSON
+  `{"ok":false,"mensaje":"No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde."}`.
+- `/api/otra`, `/api/reserva/` y `/api/empleo` → 404 JSON
+  `{"ok":false,"mensaje":"Recurso no encontrado."}`.
+- Ráfaga tras reiniciar Nginx: 6 `POST` JSON seguidos → 4 × 502 y 2 × 429; la siguiente → 429
+  con `Retry-After: 60`, cuerpo JSON y cabeceras de seguridad; `GET /` durante el límite → 200.
+- `POST` con `X-Api-Key: falsa` del cliente → 502 (no 403); la comprobación completa de que
+  n8n recibe la clave correcta queda para la #5.
+- Logs: `127.0.0.1 - [fecha] "GET /index.html HTTP/1.1" 200 22715` y
+  `172.22.0.1 - [fecha] "POST /api/reserva HTTP/1.1" 502 95`; no aparecen `secreto123` (query
+  string), `AgenteSecreto` (User-Agent) ni el cuerpo de prueba.
+- Navegador (herramientas de navegador): `index.html`, `reservaOnline.html` y
+  `solicitudTrabajo.html` cargan con la CSP activa y consola vacía; el diálogo de contacto
+  abre (576×347) sin errores de consola; estilos aplicados y formularios con 13 y 27 campos.
+  Un `fetch` manual a `/api/reserva` desde la página devuelve el 502 JSON esperado (sin
+  workflow) y solo genera el error de red normal en consola, no una violación de CSP.
+- `python scripts/validar.py` → 8 OK, 0 avisos, 0 fallos.
+
+**Decisiones**:
+- **Plantilla + `envsubst` con filtro**: `nginx/templates/default.conf.template` se procesa al
+  arrancar con `NGINX_ENVSUBST_FILTER=API_KEY_RESERVA`; la clave se pasa como variable de
+  entorno del contenedor desde `.env` y nunca se copia en la imagen. Compose la exige con
+  `${API_KEY_RESERVA:?...}`.
+- **`error_page` en la `location`**: en Nginx, declarar `error_page` dentro de una `location`
+  anula los heredados del `server`. Por eso `/api/reserva` repite los `error_page` de 405, 413,
+  415 y 429 además de los errores del proxy (se detectó al probar: al principio salían HTML).
+- **404 del proxy interceptado**: se añadió 404 a los errores de n8n que se convierten en 502
+  JSON para no mostrar su página de error si el webhook no existe (en la #4 aún no hay
+  workflow). Actualizado en la spec 4.2.
+- **`.js` como `text/javascript`**: la imagen `nginx:1.30.9-alpine` lo sirve como
+  `application/javascript`; se corrige con una `location ~* \.js$`. `charset_types` se deja
+  solo con `application/json` para evitar el aviso `duplicate MIME type "text/html"`.
+- **`/api/empleo`**: en la #4 devuelve 404 JSON (cae en `location ^~ /api/`); su proxy, su
+  clave y el límite de 6 MB se definirán en la spec 03, como dice la spec 02 (4.2). El
+  criterio de la issue #4 sobre los 6 MB queda pendiente para esa spec.
+- **`X-Forwarded-For`**: se sobrescribe con `$remote_addr` para no confiar en cabeceras del
+  cliente. `Cookie` se vacía antes de reenviar a n8n.
+- No se cambia `web/` ni `legacy/`; no se envía HSTS en local.
+
+**Pendiente**:
+- Revisar y mergear la PR (`chore/4-nginx-seguridad` → `dev`); después borrar la rama, cerrar
+  la issue #4 y mover la tarjeta a `Hecho` en el Project.
+- Issue #5: workflow de n8n, credenciales, CSV en `n8n_data` y correos; allí se completará la
+  comprobación de que n8n ve la `X-Api-Key` correcta y se marcará el criterio pendiente de 6.2.
+- Issue #6: pruebas globales e informe de seguridad de la fase 2.
+- Spec 03 (fase 3): proxy de `/api/empleo`, su clave y el límite de 6 MB.
+- Pendiente aparte: corregir en `docs/flujo-de-trabajo.md` que las PR a `dev` no cierran la
+  issue automáticamente.
+
+---
+
 ## T-005 · Docker Compose base (Nginx + n8n + Mailpit)
 
 - **Fecha**: 2026-12-24
