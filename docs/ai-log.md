@@ -18,6 +18,70 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
    de issue de GitHub.
 5. El formato y el flujo están explicados en [`AGENTS.md`](../AGENTS.md) y
    [`docs/flujo-de-trabajo.md`](flujo-de-trabajo.md).
+6. Al mergear la PR, el estado de la entrada se actualiza en una PR de documentación posterior
+   (no se trabaja directamente en `dev`): se anota el commit de squash, se quita de
+   **Pendiente** lo ya hecho y se conserva el resto.
+
+---
+
+## T-007 · Actualizar el ai-log tras los merges y corregir el flujo de PRs a dev
+
+- **Fecha**: 2026-12-26
+- **Fase**: 2
+- **Issue**: #15
+- **Rama**: `docs/15-actualizar-ai-log`
+- **PR**: #16 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
+
+**Objetivo**: dejar el ai-log coherente con el estado real tras mergear las PR #12, #13 y #14,
+corregir en el flujo de trabajo lo que no coincidía con la práctica (autocierre de issues en
+PRs a `dev` y borrado de ramas tras squash) y fijar una regla para actualizar el estado de las
+entradas después del merge.
+
+**Hecho**:
+- `docs/ai-log.md`:
+  - Nueva regla 6: al mergear una PR, el estado de su entrada se actualiza en una PR de
+    documentación posterior, sin trabajar directamente en `dev`.
+  - T-006 (issue #4): PR #14 mergeada con squash `65563dc`; issue cerrada y rama borrada;
+    eliminados de `Pendiente` la revisión/merge de la PR y la corrección de
+    `docs/flujo-de-trabajo.md`.
+  - T-005 (issue #3): PR #13 mergeada con squash `055729f`; issue cerrada y rama borrada;
+    eliminados de `Pendiente` la revisión/merge de la PR y la issue #4 (ya hecha).
+  - T-004 (issue #2): PR #12 mergeada con squash `8b443e6`; estado de implementación
+    actualizado (issues #3 y #4 hechas; pendientes #5 y #6); eliminados de `Pendiente` la
+    revisión/merge y la corrección del flujo (hecha en esta tarea).
+- `docs/flujo-de-trabajo.md`:
+  - En el flujo de la tarea: `Closes #N` enlaza la issue, pero en PRs hacia `dev` (que no es
+    la rama por defecto) la issue **no** se cierra sola; se cierra a mano como *Completed*
+    después del merge.
+  - En el paso de merge: misma aclaración y recordatorio de mover la tarjeta a `Hecho`.
+  - En ramas y limpieza local: tras *Squash and merge* la rama no queda como ancestro de
+    `dev`, así que `git branch -d` puede fallar; se comprueba que el contenido está en `dev`
+    (`git diff --stat dev rama` sin salida) y se borra con `git branch -D`.
+  - Se añade que la entrada del `ai-log` se actualiza tras el merge en una PR de
+    documentación posterior.
+
+**Archivos**: `docs/ai-log.md`, `docs/flujo-de-trabajo.md`.
+
+**Comprobado**:
+- `git diff --stat dev chore/4-nginx-seguridad` → vacío; `git branch -D` tras el squash de
+  la PR #14 (la rama no era ancestro de `dev`).
+- `python scripts/validar.py` → 8 OK, 0 avisos, 0 fallos (salida en la Evidencia rápida de la
+  PR).
+- `web/` y `legacy/` sin cambios; sin secretos.
+
+**Decisiones**:
+- Actualizar también T-004 aunque la issue #15 se abrió pensando en T-005/T-006: tenía el
+  mismo estado desfasado y la corrección era la misma.
+- Hacerlo en una PR de documentación aparte y no en la issue #5, para que la PR del workflow
+  n8n quede centrada en el código y la configuración.
+
+**Pendiente**:
+- Revisar y mergear la PR #16 (`docs/15-actualizar-ai-log` → `dev`); después borrar la rama,
+  cerrar la issue #15 a mano y mover la tarjeta a `Hecho` en el Project.
+- Issue #5: workflow de n8n, credenciales, CSV y correos (incluye completar la comprobación de
+  `X-Api-Key` y el criterio pendiente de 6.2).
+- Issue #6: pruebas globales e informe de seguridad de la fase 2.
 
 ---
 
@@ -27,8 +91,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #4
 - **Rama**: `chore/4-nginx-seguridad`
-- **PR**: #14 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #14 (base `dev`; squash `65563dc`)
+- **Estado**: mergeada; issue #4 cerrada y rama borrada
 
 **Objetivo**: configurar Nginx como única puerta de entrada: servir solo `web/` con los tipos
 MIME correctos, aplicar CSP y cabeceras de seguridad, bloquear rutas internas, hacer de proxy
@@ -134,14 +198,10 @@ peticiones y dejar logs sin datos sensibles.
 - No se cambia `web/` ni `legacy/`; no se envía HSTS en local.
 
 **Pendiente**:
-- Revisar y mergear la PR #14 (`chore/4-nginx-seguridad` → `dev`); después borrar la rama,
-  cerrar la issue #4 y mover la tarjeta a `Hecho` en el Project.
 - Issue #5: workflow de n8n, credenciales, CSV en `n8n_data` y correos; allí se completará la
   comprobación de que n8n ve la `X-Api-Key` correcta y se marcará el criterio pendiente de 6.2.
 - Issue #6: pruebas globales e informe de seguridad de la fase 2.
 - Spec 03 (fase 3): proxy de `/api/empleo`, su clave y el límite de 6 MB.
-- Pendiente aparte: corregir en `docs/flujo-de-trabajo.md` que las PR a `dev` no cierran la
-  issue automáticamente.
 
 ---
 
@@ -151,8 +211,8 @@ peticiones y dejar logs sin datos sensibles.
 - **Fase**: 2
 - **Issue**: #3
 - **Rama**: `chore/3-docker-compose-base`
-- **PR**: #13 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #13 (base `dev`; squash `055729f`)
+- **Estado**: mergeada; issue #3 cerrada y rama borrada
 
 **Objetivo**: levantar en local la infraestructura de la fase 2 con Docker Compose
 (`nginx`, `n8n` y `mailpit`), con versiones fijadas, puertos solo en `127.0.0.1`, secretos
@@ -235,11 +295,6 @@ sirva `web/`.
 - No se cambia `web/` en esta tarea; el frontend se sirve tal cual.
 
 **Pendiente**:
-- Revisar y mergear la PR #13 (`chore/3-docker-compose-base` → `dev`); después borrar la rama,
-  cerrar la issue #3 y mover la tarjeta a `Hecho` en el Project.
-- Issue #4: reglas completas de Nginx (CSP y cabeceras, `charset utf-8`, `text/javascript`,
-  proxy de `/api/reserva`, `X-Api-Key`, `limit_req`/`limit_conn`, errores JSON, log sin query
-  string ni User-Agent).
 - Issue #5: workflow de n8n, credenciales, CSV en `n8n_data` y correos; allí se marcará el
   criterio pendiente de 6.1 sobre `reservas.csv`.
 - Issue #6: pruebas globales e informe de seguridad de la fase 2.
@@ -254,8 +309,8 @@ sirva `web/`.
 - **Fase**: 2
 - **Issue**: #2
 - **Rama**: `docs/2-spec-reserva-cita`
-- **PR**: #12 (base `dev`)
-- **Estado**: PR abierta; pendiente revisión y merge del autor; implementación pendiente (issues #3–#6)
+- **PR**: #12 (base `dev`; squash `8b443e6`)
+- **Estado**: mergeada; implementación en curso (issues #3 y #4 hechas; pendientes #5 y #6)
 
 **Objetivo**: escribir antes de programar la spec de la fase 2 (reserva de cita): Docker
 Compose con Nginx + n8n + Mailpit, contrato real de `POST /api/reserva`, validaciones en
@@ -305,13 +360,9 @@ servidor, respuestas HTTP, correos, registro enmascarado y criterios de aceptaci
   `docs/ai-log.md`; `web/` y `legacy/` sin cambios.
 
 **Pendiente**:
-- Revisión y aprobación de la spec por el autor (se aprueba al mergear la PR).
-- Implementar las issues #3 (Docker Compose), #4 (Nginx), #5 (workflow y correos) y #6
-  (pruebas globales e informe de seguridad de la fase 2). Los criterios de aceptación solo
-  se marcarán cuando se prueben de verdad.
-- Corregir en `docs/flujo-de-trabajo.md` (en otra tarea, para no mezclar cambios) la
-  afirmación de que una PR a `dev` cierra la issue automáticamente: al no ser `dev` la rama
-  por defecto, hay que cerrarla a mano.
+- Implementar las issues #5 (workflow y correos) y #6 (pruebas globales e informe de
+  seguridad de la fase 2); las #3 y #4 ya están hechas. Los criterios de aceptación solo se
+  marcan cuando se prueban de verdad.
 - Si al implementar n8n aparece una limitación de la versión fijada (por ejemplo, nodos o
   variables con otro nombre), se anotará en la spec y en el informe F2 en la misma rama.
 

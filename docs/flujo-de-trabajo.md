@@ -40,7 +40,10 @@ o el proyecto crece, se puede reconsiderar.
 - Ejemplos: `feat/4-docker-compose`, `docs/1-flujo-trabajo`, `fix/7-validacion-fecha`.
 - Antes de abrir una rama, poner `dev` al día: `git switch dev` y `git pull --ff-only`.
 - La rama se borra después del merge. En GitHub se puede activar *Automatically delete head
-  branches* (Settings → General) y en local se borra con `git branch -d` tras `git fetch --prune`.
+  branches* (Settings → General). En local, tras `git fetch --prune`, se comprueba que su
+  contenido ya está en `dev` (`git diff --stat dev la-rama` sin salida) y se borra con
+  `git branch -D la-rama`: con *Squash and merge* la rama no queda como ancestro de `dev` y
+  `git branch -d` puede negarse.
 - **Nunca** se hace commit directo a `main` o `dev` (salvo el commit inicial de importación
   que ya existe; ver sección 6) y **nunca** se hace `push --force` sobre ramas compartidas.
 
@@ -156,7 +159,8 @@ git push -u origin feat/4-docker-compose
 
 5. En GitHub, abrir la PR: base **`dev`** ← compare **`feat/4-docker-compose`**. La plantilla
    `.github/pull_request_template.md` se rellena sola. Escribir el número de la issue en
-   `Closes #N` para que se cierre al hacer merge.
+   `Closes #N` para enlazarla, pero ten en cuenta que al ir dirigida a `dev` (que no es la
+   rama por defecto) **no se cerrará sola** al hacer merge: habrá que cerrarla a mano.
 6. **Rellenar la plantilla con evidencia real**:
    - En **Evidencia rápida**, pegar la salida de `python scripts/validar.py` (y el resumen de
      las pruebas manuales si aplica).
@@ -173,15 +177,19 @@ git push -u origin feat/4-docker-compose
    - Para un proyecto personal no se activa "required approvals" (bloquearía tus propias PR);
      la revisión es una disciplina: checklist de la PR + leer el diff.
 8. **Merge**: *Squash and merge* (un commit limpio por tarea en `dev`) y **Delete branch**.
-   La issue se cierra sola si pusiste `Closes #N`; mueve la tarjeta a `Hecho` si no lo hace
-   el workflow del Project.
+   La issue **no** se cierra sola en PRs hacia `dev` aunque hayas puesto `Closes #N` (solo
+   ocurre si la PR va a la rama por defecto): ciérrala a mano como *Completed* y mueve la
+   tarjeta a `Hecho` (o comprueba que el workflow del Project lo hace). Después, actualiza su
+   entrada del `ai-log` (estado mergeada, commit de squash y pendientes ya hechos fuera) en una
+   PR de documentación posterior; no se toca `dev` directamente.
 9. Limpiar en local:
 
 ```bash
 git switch dev
 git pull
 git fetch --prune
-git branch -d feat/4-docker-compose
+git diff --stat dev feat/4-docker-compose   # debe salir vacío
+git branch -D feat/4-docker-compose         # -D: con squash la rama no es ancestro de dev
 ```
 
 10. Al terminar el proyecto (o un hito acordado): PR desde **`dev`** hacia **`main`**, revisar
