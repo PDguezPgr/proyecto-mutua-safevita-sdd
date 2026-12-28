@@ -30,8 +30,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #5
 - **Rama**: `feat/5-workflow-reserva`
-- **PR**: por abrir (base `dev`)
-- **Estado**: en curso; pendiente de abrir la PR y de revisión/merge del autor
+- **PR**: #17 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: implementar en n8n el backend de `POST /api/reserva` (validación, código de
 referencia, acuse al paciente, aviso interno y registro enmascarado), exportar el workflow sin
@@ -100,7 +100,14 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
   de cita`).
 - `scripts/prueba_reserva.sh`: `bash -n` OK; modos `test` (sin escuchar → 404 con pista), `web`
   → 200 `SV-B5DT4Z`, `produccion` → 200 `SV-ARUXRB`.
-- `python scripts/validar.py` → salida en la Evidencia rápida de la PR.
+- `python scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; salida en la Evidencia rápida de la PR.
+- Comprobaciones de Nginx/Docker para la checklist de la PR: `docker compose config --quiet`
+  OK; `curl.exe -I http://127.0.0.1:8080/` con CSP y las 7 cabeceras de seguridad locales
+  (HSTS no se envía en local por diseño); OPTIONS/GET/PUT/DELETE en `/api/reserva` → 405 con
+  `Allow: POST`; ráfaga de POST → 429 con `Retry-After: 60`; `/.env`, `/.git/config`,
+  `/legacy/...`, `/specs/...`, `/docs/...`, `/webhook/reserva`, `/rest/login`, `/n8n/` y
+  `/n8n-workflows/reserva-cita.json` → 404; `git diff dev...HEAD -- web/` vacío y ningún
+  archivo de datos en `web/` ni bajo el html del contenedor Nginx.
 
 **Decisiones**:
 - Añadir `EXECUTIONS_DATA_SAVE_ON_ERROR=none`: sin ello, un error manejado por la rama 502
@@ -117,8 +124,8 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
   documentación posterior (regla 6).
 
 **Pendiente**:
-- Revisar y mergear la PR de la issue #5 (`feat/5-workflow-reserva` → `dev`); después borrar
-  la rama, cerrar la issue #5 a mano y mover la tarjeta a `Hecho` en el Project.
+- Revisar y mergear la PR #17 de la issue #5 (`feat/5-workflow-reserva` → `dev`); después
+  borrar la rama, cerrar la issue #5 a mano y mover la tarjeta a `Hecho` en el Project.
 - Decidir si se actualiza `specs/00-seguridad.md` (requisito 3) o se deja como está.
 - Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
   incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
