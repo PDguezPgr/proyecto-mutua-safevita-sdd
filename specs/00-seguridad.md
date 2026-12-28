@@ -26,8 +26,11 @@ Navegador  ──►  Nginx (HTTPS en producción)  ──►  n8n (solo red int
    └── mismo origen: el navegador nunca ve la URL ni las claves de n8n
 ```
 
-- **Sin base de datos** (fase 1 y 2). Si en la fase 3 se necesita registro, será una
-  hoja de cálculo privada o un CSV en un volumen de n8n, nunca dentro de `web/`.
+- **Sin base de datos** (fase 1 y 2). El CSV de reservas de la fase 2 vive en el volumen
+  privado `n8n_data` (`/home/node/.n8n/safevita/reservas.csv`), fuera de `web/`, sin URL
+  pública y con email, teléfono y mensaje enmascarados (spec 02). Si en la fase 3 se necesita
+  registro, será una hoja de cálculo privada o un CSV en un volumen privado de n8n (por
+  ejemplo `n8n_data`), nunca dentro de `web/`.
 - **Sin login de usuarios** ni contraseñas propias. El único panel autenticado es el
   editor de n8n, que es herramienta de administración.
 - **Sin cookies propias** en la web. Sin analítica, sin fuentes ni CDN externos.
@@ -43,7 +46,7 @@ Leyenda de la columna **Estado**: `Hecho F1` (ya existe y se ha probado en la fa
 |---|---|---|---|---|---|
 | 1 | Autenticación sólida | Adaptado | No hay login de usuarios. La única autenticación es el editor de n8n: contraseña larga, propietario único, `N8N_USER_MANAGEMENT_JWT_SECRET` propio y `N8N_SECURE_COOKIE=true` en producción. El editor no se publica en Nginx (solo accesible desde localhost o VPN/IP permitida). | F2, Prod | F2 |
 | 2 | Claves API fuera del navegador | Aplica | `web/` no contiene ninguna clave, token ni URL de n8n. El frontend solo llama a `/api/...` del mismo origen. Los secretos viven en `.env` (ignorado por git) y los consume n8n/Nginx; el repo solo tendrá `.env.example`. | F1 (revisado), F2 | Parcial F1 |
-| 3 | Proteger la base de datos | No aplica | No hay base de datos. Si en F3 se usa hoja o CSV, será privada, fuera de `web/` y del volumen `n8n_data`, sin URL pública. | F3 si aplica | No aplica hoy |
+| 3 | Proteger la base de datos | No aplica | No hay base de datos. El CSV de reservas de F2 vive en el volumen privado `n8n_data` (`/home/node/.n8n/safevita/reservas.csv`), fuera de `web/`, sin URL pública y con los datos enmascarados de la spec 02. Si en F3 se usa hoja o CSV, será privado, en un volumen privado (n8n o equivalente), fuera de `web/` y sin URL pública. | F2 (CSV), F3 si aplica | No aplica hoy |
 | 4 | Forzar HTTPS | Aplica | En producción: redirección 301 de HTTP a HTTPS, HSTS (`max-age=31536000; includeSubDomains`), certificado gestionado por el proveedor o Let's Encrypt. En local se usa HTTP y se documenta que es solo desarrollo. | Prod | Prod |
 | 5 | Hashear contraseñas | No aplica | No hay contraseñas de usuarios. La única contraseña (panel n8n) la gestiona n8n con bcrypt. Si algún día hay login propio, se usará argon2id o bcrypt con coste alto. | — | No aplica hoy |
 | 6 | Validar en el servidor | Aplica | F1 valida en el navegador solo por comodidad; **la validación real va en n8n** (nodo Code): campos obligatorios, longitudes, formato de email/teléfono/fecha, listas blancas de especialidad, médico y puestos, coherencia entre campos y `privacidad === true`. Rechazo con HTTP 400 y `{ ok: false, mensaje }`. | F2, F3 | F2/F3 |

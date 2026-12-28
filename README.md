@@ -114,7 +114,7 @@ Navegador  ──►  Nginx (web/)  ──►  /api/...  ──►  n8n  ──�
 - **Nginx**: sirve la web estática (HTML, CSS, JS, imágenes) y hace de puerta de entrada a n8n bajo `/api/`, para que el navegador no hable directamente con los webhooks. Aplica las cabeceras de seguridad, el límite de peticiones y la cabecera secreta `X-Api-Key`.
 - **n8n**: orquesta las automatizaciones (validar, generar código, enviar correos, dejar registro). Hace de "backend sin base de datos".
 - **Mailpit** (solo en local): buzón de correo falso que captura los emails enviados, para probar sin cuentas reales.
-- **Datos**: sin base de datos tradicional. Si hace falta registro, se usará una hoja de cálculo o un CSV fuera de `web/`.
+- **Datos**: sin base de datos tradicional. El registro de reservas es un CSV enmascarado en el volumen privado `n8n_data`; si en la fase 3 hace falta otro registro, se usará una hoja de cálculo o un CSV en un volumen privado, siempre fuera de `web/`.
 
 ## Cómo ver la web ahora
 
@@ -195,7 +195,6 @@ Notas y limitaciones conocidas de la fase 2 (se recogen en el informe de la issu
 
 - **Sin transacción**: si falla el SMTP se responde 502 sin escribir en el CSV; si falla la escritura del CSV después de enviar los correos se responde 502, pero los dos correos ya habían salido. No hay forma de deshacer un correo enviado.
 - **JSON mal formado**: en acceso directo al puerto de administración de n8n (`127.0.0.1:5678`) n8n responde 422 antes de ejecutar el workflow. A través de Nginx (el único camino del navegador) se convierte en el 400 JSON del contrato con `error_page 400 422`.
-- **Discrepancia con `specs/00-seguridad.md` (requisito 3)**: la spec 02 sitúa el CSV dentro de `n8n_data` (`/home/node/.n8n/safevita/`), mientras que la spec 00 decía que un CSV de la fase 3 iría fuera de `n8n_data`. Se mantiene lo aprobado en la spec 02 y queda pendiente de que el autor decida si actualiza la spec 00.
 
 ## Probar la reserva desde la terminal (Git Bash)
 
@@ -236,7 +235,7 @@ En PowerShell, `bash` abre WSL (no Git Bash); usa la ventana de Git Bash o llama
 - No se recogen contraseñas, tarjetas ni datos de salud. El correo de reserva será un **acuse de solicitud** (con código de referencia), no una cita confirmada, porque no hay agenda real.
 - La validación en el navegador es solo comodidad: la validación real se hará en n8n.
 - Los flujos de n8n se guardan como JSON en `n8n-workflows/`, sin credenciales. Los secretos van en `.env` (ignorado por git).
-- El CSV de reservas vive en el volumen privado `n8n_data` con email, teléfono y mensaje enmascarados (sin nombre ni apellidos), y n8n no guarda ejecuciones ni en éxito ni con errores para no almacenar datos personales.
+- El CSV de reservas vive en el volumen privado `n8n_data` con email, teléfono y mensaje enmascarados (sin nombre ni apellidos), y n8n no guarda ejecuciones ni en éxito ni con errores para no almacenar datos personales. Se mantiene dentro de `n8n_data` por decisión del autor (es más ordenado); la spec 00 (requisito 3 y sección 2) se actualizó para reflejarlo.
 - `web/` es la única carpeta que se publica.
 
 ## Créditos

@@ -65,15 +65,20 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
   `produccion`, `web` o URL directa; lee `API_KEY_RESERVA` de `.env` sin imprimirla y envía
   datos ficticios con fecha +2 días.
 - `README.md`: estado, árbol, sección de importación del workflow y reasignación de
-  credenciales, variables nuevas y ruta del CSV, limitaciones conocidas y uso del script.
-- `specs/02-reserva-cita.md`: estado; 4.1 (variables nuevas y discrepancia con la spec 00),
+  credenciales, variables nuevas y ruta del CSV, limitaciones conocidas, uso del script y
+  decisión del CSV dentro de `n8n_data`.
+- `specs/00-seguridad.md`: sección 2 y requisito 3 actualizados tras la decisión del autor:
+  el CSV de reservas vive en el volumen privado `n8n_data`, fuera de `web/`, sin URL pública
+  y con datos enmascarados; la fase del requisito pasa a `F2 (CSV), F3 si aplica`.
+- `specs/02-reserva-cita.md`: estado; 4.1 (variables nuevas y decisión del CSV en `n8n_data`),
   4.2 y 5.2 (400/422), 4.4 (logs `console.log` INFO/WARN y generación del código), 4.5
   (fallos), 4.6 (nodos, credenciales, export y ejecuciones) y criterios 6.1, 6.2 y 6.3
   marcados solo lo probado.
 
 **Archivos**: `docker-compose.yml`, `nginx/templates/default.conf.template`,
 `n8n-workflows/reserva-cita.json`, `scripts/prueba_reserva.sh`, `README.md`,
-`specs/02-reserva-cita.md`, `docs/ai-log.md`; eliminado `n8n-workflows/.gitkeep`.
+`specs/00-seguridad.md`, `specs/02-reserva-cita.md`, `docs/ai-log.md`; eliminado
+`n8n-workflows/.gitkeep`.
 
 **Comprobado** (Docker Desktop; `web/` y `legacy/` sin cambios; datos ficticios):
 - Batería de 90 comprobaciones sobre el workflow activo → 90 OK, 0 fallos: válida por Nginx
@@ -108,6 +113,8 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
   `/legacy/...`, `/specs/...`, `/docs/...`, `/webhook/reserva`, `/rest/login`, `/n8n/` y
   `/n8n-workflows/reserva-cita.json` → 404; `git diff dev...HEAD -- web/` vacío y ningún
   archivo de datos en `web/` ni bajo el html del contenedor Nginx.
+- Tras alinear `specs/00-seguridad.md` con la decisión del autor, `python scripts/validar.py`
+  → 8 OK, 0 avisos, 0 fallos.
 
 **Decisiones**:
 - Añadir `EXECUTIONS_DATA_SAVE_ON_ERROR=none`: sin ello, un error manejado por la rama 502
@@ -115,9 +122,10 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
   éxitos y podar errores).
 - Convertir el 422 de n8n en Nginx (`error_page 400 422`) para cumplir el contrato 400 del
   JSON mal formado sin tocar el workflow; el 422 solo queda en el acceso directo al puerto 5678.
-- Discrepancia con `specs/00-seguridad.md` (requisito 3): el CSV vive en `n8n_data/safevita/`
-  como dice la spec 02, aunque la spec 00 decía que un CSV de F3 iría fuera de `n8n_data`. No
-  se toca la spec 00; se deja anotado para que el autor decida.
+- Mantener el CSV dentro de `n8n_data` y alinear `specs/00-seguridad.md` (sección 2 y
+  requisito 3) con esa decisión del autor (PR #17): ya no hay discrepancia. El requisito 3
+  mantiene el tipo `No aplica` (no hay base de datos tradicional) y amplía su fase a
+  `F2 (CSV), F3 si aplica`.
 - Incluir `scripts/prueba_reserva.sh` en esta PR (petición expresa del autor) y documentarlo
   en el README.
 - No tocar T-007 (PR #16 mergeada) en esta rama: su estado se actualizará en la PR de
@@ -126,7 +134,6 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
 **Pendiente**:
 - Revisar y mergear la PR #17 de la issue #5 (`feat/5-workflow-reserva` → `dev`); después
   borrar la rama, cerrar la issue #5 a mano y mover la tarjeta a `Hecho` en el Project.
-- Decidir si se actualiza `specs/00-seguridad.md` (requisito 3) o se deja como está.
 - Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
   incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
   de `API_KEY_RESERVA`.

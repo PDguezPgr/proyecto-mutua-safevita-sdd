@@ -184,11 +184,9 @@ Variables añadidas en la issue #5 (todas fijas, no secretas):
 
 - **Registro CSV**: `/home/node/.n8n/safevita/reservas.csv`, dentro del volumen `n8n_data` y
   fuera de `web/`; Nginx nunca lo sirve. Se crea con cabecera si no existe y sobrevive a
-  `docker compose down` / `up -d` y a la recreación del contenedor de n8n. **Nota de
-  discrepancia con `00-seguridad.md` (requisito 3)**: la spec 00 indica que un CSV de la
-  fase 3 iría "fuera de `web/` y del volumen `n8n_data`"; esta spec 02 (aprobada) lo sitúa
-  dentro de `n8n_data`. Se mantiene lo aprobado en la spec 02 y queda pendiente de que el
-  autor decida si actualiza la spec 00.
+  `docker compose down` / `up -d` y a la recreación del contenedor de n8n. Decisión del autor:
+  se mantiene dentro de `n8n_data` por ser más ordenado; `specs/00-seguridad.md` (requisito 3
+  y sección 2) se actualizó para reflejarlo y ya no hay discrepancia.
 
 Recomendación para generar secretos: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 La credencial SMTP de Mailpit y la de Header Auth se crean en la interfaz de n8n (sección 4.6),
