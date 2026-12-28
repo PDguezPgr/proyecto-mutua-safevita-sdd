@@ -1,0 +1,480 @@
+{
+  "name": "Mutua SafeVita - Reserva de cita",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reserva",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "141f8b9e-6ed3-50b8-a657-81a615d38f86",
+      "name": "Webhook reserva",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -500,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Validación y normalización de la reserva (specs/02-reserva-cita.md, 4.3 y 4.4).\n// No registrar nunca valores enviados por la persona: solo nombres de campos fallidos\n// y un identificador corto de petición.\n\nconst ESPECIALIDADES = {\n  'alergologia': 'Alergología',\n  'cardiologia': 'Cardiología',\n  'clinica-del-dolor': 'Clínica del dolor',\n  'cirugia': 'Cirugía',\n  'vascular-y-angiologia': 'Vascular y Angiología',\n  'dermatologia': 'Dermatología',\n  'digestivo': 'Digestivo',\n  'endocrinologia': 'Endocrinología',\n  'ginecologia': 'Ginecología',\n  'medicina-general': 'Medicina general',\n  'medicina-estetica': 'Medicina estética',\n  'neumologia': 'Neumología',\n  'neurologia': 'Neurología',\n  'oftalmologia': 'Oftalmología',\n  'otorrinolaringologia': 'Otorrinolaringología',\n  'pediatria': 'Pediatría',\n  'podologia': 'Podología',\n  'psicologia': 'Psicología',\n  'reumatologia': 'Reumatología',\n  'traumatologia': 'Traumatología',\n  'urologia': 'Urología',\n};\n\n// Cada médico pertenece a una única especialidad (tabla 4.3, 50 médicos).\nconst MEDICOS = {\n  'alergologia-garcia': { especialidad: 'alergologia', nombre: 'Dr. García' },\n  'alergologia-rodriguez': { especialidad: 'alergologia', nombre: 'Dra. Rodríguez' },\n  'cardiologia-fernandez': { especialidad: 'cardiologia', nombre: 'Dra. Fernández' },\n  'cardiologia-gonzalez': { especialidad: 'cardiologia', nombre: 'Dr. González' },\n  'cardiologia-romero': { especialidad: 'cardiologia', nombre: 'Dr. Romero' },\n  'cardiologia-alonso': { especialidad: 'cardiologia', nombre: 'Dra. Alonso' },\n  'clinica-del-dolor-lopez': { especialidad: 'clinica-del-dolor', nombre: 'Dr. López' },\n  'clinica-del-dolor-martinez': { especialidad: 'clinica-del-dolor', nombre: 'Dra. Martínez' },\n  'clinica-del-dolor-falco': { especialidad: 'clinica-del-dolor', nombre: 'Dra. Falcó' },\n  'cirugia-house': { especialidad: 'cirugia', nombre: 'Dr. House' },\n  'cirugia-de-la-rosa': { especialidad: 'cirugia', nombre: 'Dra. De la Rosa' },\n  'vascular-y-angiologia-dominguez': { especialidad: 'vascular-y-angiologia', nombre: 'Dra. Domínguez' },\n  'vascular-y-angiologia-benavides': { especialidad: 'vascular-y-angiologia', nombre: 'Dr. Benavides' },\n  'dermatologia-castro': { especialidad: 'dermatologia', nombre: 'Dr. Castro' },\n  'dermatologia-contreras': { especialidad: 'dermatologia', nombre: 'Dra. Contreras' },\n  'dermatologia-cervantes': { especialidad: 'dermatologia', nombre: 'Dra. Cervantes' },\n  'digestivo-jauregui': { especialidad: 'digestivo', nombre: 'Dra. Jáuregui' },\n  'digestivo-haro': { especialidad: 'digestivo', nombre: 'Dra. Haro' },\n  'endocrinologia-baker': { especialidad: 'endocrinologia', nombre: 'Dr. Baker' },\n  'endocrinologia-otero': { especialidad: 'endocrinologia', nombre: 'Dra. Otero' },\n  'ginecologia-martin': { especialidad: 'ginecologia', nombre: 'Dra. Martín' },\n  'ginecologia-varela': { especialidad: 'ginecologia', nombre: 'Dr. Varela' },\n  'ginecologia-blanco': { especialidad: 'ginecologia', nombre: 'Dra. Blanco' },\n  'medicina-general-sevilla': { especialidad: 'medicina-general', nombre: 'Dr. Sevilla' },\n  'medicina-general-alcantara': { especialidad: 'medicina-general', nombre: 'Dra. Alcántara' },\n  'medicina-general-medina': { especialidad: 'medicina-general', nombre: 'Dr. Medina' },\n  'medicina-estetica-etayo': { especialidad: 'medicina-estetica', nombre: 'Dr. Etayo' },\n  'medicina-estetica-herraez': { especialidad: 'medicina-estetica', nombre: 'Dra. Herráez' },\n  'neumologia-alaue': { especialidad: 'neumologia', nombre: 'Dr. Alaue' },\n  'neumologia-herraez': { especialidad: 'neumologia', nombre: 'Dra. Herráez' },\n  'neurologia-perez': { especialidad: 'neurologia', nombre: 'Dr. Pérez' },\n  'neurologia-reverte': { especialidad: 'neurologia', nombre: 'Dra. Reverte' },\n  'oftalmologia-barraquer': { especialidad: 'oftalmologia', nombre: 'Dr. Barraquer' },\n  'oftalmologia-almeida': { especialidad: 'oftalmologia', nombre: 'Dra. Almeida' },\n  'otorrinolaringologia-pegaso': { especialidad: 'otorrinolaringologia', nombre: 'Dra. Pegaso' },\n  'otorrinolaringologia-sanchez-sintra': { especialidad: 'otorrinolaringologia', nombre: 'Dr. Sánchez-Sintra' },\n  'pediatria-perez': { especialidad: 'pediatria', nombre: 'Dr. Pérez' },\n  'pediatria-iniguez': { especialidad: 'pediatria', nombre: 'Dra. Iñíguez' },\n  'podologia-berganza': { especialidad: 'podologia', nombre: 'Dra. Berganza' },\n  'podologia-simon': { especialidad: 'podologia', nombre: 'Dr. Simón' },\n  'psicologia-sosa': { especialidad: 'psicologia', nombre: 'Dra. Sosa' },\n  'psicologia-freud': { especialidad: 'psicologia', nombre: 'Dr. Freud' },\n  'psicologia-robledo': { especialidad: 'psicologia', nombre: 'Dra. Robledo' },\n  'reumatologia-haddad': { especialidad: 'reumatologia', nombre: 'Dr. Haddad' },\n  'reumatologia-rojo': { especialidad: 'reumatologia', nombre: 'Dra. Rojo' },\n  'traumatologia-ahued': { especialidad: 'traumatologia', nombre: 'Dra. Ahued' },\n  'traumatologia-urrutia': { especialidad: 'traumatologia', nombre: 'Dr. Urrutia' },\n  'traumatologia-exposito': { especialidad: 'traumatologia', nombre: 'Dr. Expósito' },\n  'urologia-abatino': { especialidad: 'urologia', nombre: 'Dr. Abatino' },\n  'urologia-escudero': { especialidad: 'urologia', nombre: 'Dr. Escudero' },\n};\n\nconst FRANJAS = ['manana', 'tarde'];\nconst RE_NOMBRE = /^\\p{L}[\\p{L}\\p{M} .'’-]*$/u;\nconst RE_TELEFONO = /^[0-9 +.()\\-]+$/;\nconst RE_EMAIL = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;\nconst RE_CONTROL_MENSAJE = /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F]/;\n\nfunction identificadorPeticion() {\n  return Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);\n}\n\nfunction longitudCaracteres(texto) {\n  return Array.from(texto).length;\n}\n\nfunction validarNombre(valor) {\n  if (typeof valor !== 'string') return null;\n  const texto = valor.trim();\n  const longitud = longitudCaracteres(texto);\n  if (longitud < 2 || longitud > 60) return null;\n  if (!RE_NOMBRE.test(texto)) return null;\n  return texto;\n}\n\nfunction validarTelefono(valor) {\n  if (typeof valor !== 'string') return null;\n  const texto = valor.trim();\n  if (texto.length < 9 || texto.length > 20) return null;\n  if (!RE_TELEFONO.test(texto)) return null;\n  const digitos = (texto.match(/\\d/g) || []).length;\n  if (digitos < 9 || digitos > 15) return null;\n  return texto;\n}\n\nfunction validarEmail(valor) {\n  if (typeof valor !== 'string') return null;\n  const texto = valor.trim();\n  if (texto.length === 0 || texto.length > 120) return null;\n  if (/[\\u0000-\\u001F\\u007F]/.test(texto) || /\\s/.test(texto)) return null;\n  if ((texto.match(/@/g) || []).length !== 1) return null;\n  if (!RE_EMAIL.test(texto)) return null;\n  const [usuario] = texto.split('@');\n  if (usuario.startsWith('.') || usuario.endsWith('.') || usuario.includes('..')) return null;\n  return texto;\n}\n\nfunction fechaMadridHoy() {\n  const partes = new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Europe/Madrid',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n  }).formatToParts(new Date());\n  const valores = {};\n  for (const parte of partes) valores[parte.type] = parte.value;\n  return `${valores.year}-${valores.month}-${valores.day}`;\n}\n\nfunction sumarUnAno(fechaISO) {\n  const [anio, mes, dia] = fechaISO.split('-').map(Number);\n  // Último día del mismo mes del año siguiente (así el 29 de febrero pasa al 28).\n  const ultimoDia = new Date(Date.UTC(anio + 1, mes, 0)).getUTCDate();\n  const diaAjustado = Math.min(dia, ultimoDia);\n  return `${anio + 1}-${String(mes).padStart(2, '0')}-${String(diaAjustado).padStart(2, '0')}`;\n}\n\nfunction validarFecha(valor, hoy, maximo) {\n  if (typeof valor !== 'string') return false;\n  const coincidencia = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(valor);\n  if (!coincidencia) return false;\n  const anio = Number(coincidencia[1]);\n  const mes = Number(coincidencia[2]);\n  const dia = Number(coincidencia[3]);\n  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return false;\n  const fecha = new Date(Date.UTC(anio, mes - 1, dia));\n  if (\n    fecha.getUTCFullYear() !== anio ||\n    fecha.getUTCMonth() !== mes - 1 ||\n    fecha.getUTCDate() !== dia\n  ) {\n    return false;\n  }\n  return valor >= hoy && valor <= maximo;\n}\n\nfunction respuestaInvalida(peticion, campos) {\n  // console.log (no console.warn): en el runner de n8n 3.x solo log llega al log del\n  // contenedor cuando CODE_ENABLE_STDOUT=true. El prefijo WARN marca el nivel.\n  console.log('[reserva] WARN solicitud rechazada ' + JSON.stringify({ peticion, campos }));\n  return [{ json: { peticion, estado: 'invalida', campos } }];\n}\n\nconst peticion = identificadorPeticion();\nconst cuerpo = $input.first().json.body;\n\n// Debe ser un objeto JSON (no null, no array, no texto ni número).\nif (cuerpo === null || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {\n  return respuestaInvalida(peticion, ['cuerpo']);\n}\n\nconst website = cuerpo.website;\nif (typeof website === 'string' && website.trim() !== '') {\n  // Honeypot: no se valida el resto ni se usan sus datos.\n  console.log('[reserva] WARN intento honeypot ' + JSON.stringify({ peticion }));\n  return [{ json: { peticion, estado: 'honeypot' } }];\n}\n\nconst fallidos = [];\nif (typeof website !== 'string') fallidos.push('website');\n\nconst nombre = validarNombre(cuerpo.nombre);\nif (nombre === null) fallidos.push('nombre');\n\nconst apellidos = validarNombre(cuerpo.apellidos);\nif (apellidos === null) fallidos.push('apellidos');\n\nconst telefono = validarTelefono(cuerpo.telefono);\nif (telefono === null) fallidos.push('telefono');\n\nconst email = validarEmail(cuerpo.email);\nif (email === null) fallidos.push('email');\n\nconst beneficiario = cuerpo.beneficiario;\nif (beneficiario !== 'solicitante' && beneficiario !== 'menor') fallidos.push('beneficiario');\n\nconst especialidad = cuerpo.especialidad;\nconst especialidadNombre = cuerpo.especialidad_nombre;\nconst especialidadValida =\n  typeof especialidad === 'string' &&\n  Object.prototype.hasOwnProperty.call(ESPECIALIDADES, especialidad);\nif (!especialidadValida) fallidos.push('especialidad');\nif (\n  typeof especialidadNombre !== 'string' ||\n  !especialidadValida ||\n  especialidadNombre !== ESPECIALIDADES[especialidad]\n) {\n  fallidos.push('especialidad_nombre');\n}\n\nconst medico = cuerpo.medico;\nconst medicoNombre = cuerpo.medico_nombre;\nconst medicoValido =\n  typeof medico === 'string' && Object.prototype.hasOwnProperty.call(MEDICOS, medico);\nif (!medicoValido || !especialidadValida || MEDICOS[medico].especialidad !== especialidad) {\n  fallidos.push('medico');\n}\nif (\n  typeof medicoNombre !== 'string' ||\n  !medicoValido ||\n  medicoNombre !== MEDICOS[medico].nombre\n) {\n  fallidos.push('medico_nombre');\n}\n\nconst hoy = fechaMadridHoy();\nconst maximo = sumarUnAno(hoy);\nconst fecha = cuerpo.fecha;\nif (!validarFecha(fecha, hoy, maximo)) fallidos.push('fecha');\n\nlet franjas = null;\nif (Array.isArray(cuerpo.franjas) && cuerpo.franjas.length > 0) {\n  const vistas = new Set();\n  let correctas = true;\n  for (const franja of cuerpo.franjas) {\n    if (typeof franja !== 'string' || !FRANJAS.includes(franja) || vistas.has(franja)) {\n      correctas = false;\n      break;\n    }\n    vistas.add(franja);\n  }\n  if (correctas) {\n    // Se normaliza al orden canónico (mañanas antes que tardes).\n    franjas = FRANJAS.filter((franja) => vistas.has(franja));\n  }\n}\nif (franjas === null) fallidos.push('franjas');\n\nlet mensaje = '';\nif (cuerpo.mensaje !== undefined && cuerpo.mensaje !== null) {\n  if (typeof cuerpo.mensaje !== 'string') {\n    fallidos.push('mensaje');\n  } else {\n    const normalizado = cuerpo.mensaje.replace(/\\r\\n?/g, '\\n').trim();\n    if (RE_CONTROL_MENSAJE.test(normalizado) || longitudCaracteres(normalizado) > 500) {\n      fallidos.push('mensaje');\n    } else {\n      mensaje = normalizado;\n    }\n  }\n}\n\nif (cuerpo.privacidad !== true) fallidos.push('privacidad');\n\nif (fallidos.length > 0) return respuestaInvalida(peticion, fallidos);\n\nconsole.log('[reserva] INFO solicitud validada ' + JSON.stringify({ peticion }));\n\nreturn [\n  {\n    json: {\n      peticion,\n      estado: 'valida',\n      datos: {\n        nombre,\n        apellidos,\n        telefono,\n        email,\n        beneficiario,\n        especialidad,\n        especialidadNombre: ESPECIALIDADES[especialidad],\n        medico,\n        medicoNombre: MEDICOS[medico].nombre,\n        fecha,\n        franjas,\n        mensaje,\n      },\n    },\n  },\n];\n"
+      },
+      "id": "c2b831e7-a2a1-5226-911e-ad22c9f1d30c",
+      "name": "Validar solicitud",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5ed37146-dd7b-5871-ac5d-62086f61897b",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "valida",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "84c27bb7-3ab9-5604-8afd-9ac6a3fa7d54",
+      "name": "¿Es válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -20,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "aleatorio",
+        "encodingType": "hex",
+        "stringLength": 64
+      },
+      "id": "4bd3bbfe-a3e9-50bd-9384-7dd721d29b65",
+      "name": "Crypto aleatorio",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        200,
+        40
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/home/node/.n8n/safevita/reservas.csv",
+        "options": {}
+      },
+      "id": "f59b9177-4696-5a80-9463-8b2353f2dc06",
+      "name": "Leer CSV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        420,
+        40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Prepara el código de referencia, los dos correos y la fila enmascarada del CSV.\n// Entrada: datos ya validados + CSV leído (o error \"No file(s) found\") + hex aleatorio.\n\nconst CABECERA_CSV = 'codigo,recibido_en,beneficiario,especialidad,medico,fecha_solicitada,franjas,email_enmascarado,telefono_enmascarado,mensaje_enmascarado';\nconst ALFABETO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 caracteres sin ambigüedad\nconst FRANJAS_TEXTO = { manana: 'Mañanas', tarde: 'Tardes' };\nconst RECEPCION = 'recepcion@mutuasafevita.es';\n\nfunction escaparHtml(valor) {\n  return String(valor).replace(/[&<>\"']/g, (caracter) => {\n    switch (caracter) {\n      case '&': return '&amp;';\n      case '<': return '&lt;';\n      case '>': return '&gt;';\n      case '\"': return '&quot;';\n      default: return '&#39;';\n    }\n  });\n}\n\nfunction campoCsv(valor) {\n  const texto = String(valor ?? '');\n  if (/[\",\\r\\n]/.test(texto)) return '\"' + texto.replace(/\"/g, '\"\"') + '\"';\n  return texto;\n}\n\nfunction fechaMadridISO(fecha = new Date()) {\n  const partes = new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Europe/Madrid',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n    hour: '2-digit',\n    minute: '2-digit',\n    second: '2-digit',\n    hourCycle: 'h23',\n  }).formatToParts(fecha);\n  const valores = {};\n  for (const parte of partes) valores[parte.type] = parte.value;\n  const zona = new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Europe/Madrid',\n    timeZoneName: 'longOffset',\n  }).formatToParts(fecha).find((parte) => parte.type === 'timeZoneName').value;\n  const desfase = zona === 'GMT' ? '+00:00' : zona.replace('GMT', '');\n  return `${valores.year}-${valores.month}-${valores.day}T${valores.hour}:${valores.minute}:${valores.second}${desfase}`;\n}\n\nfunction enmascararEmail(email) {\n  const arroba = email.lastIndexOf('@');\n  return email.slice(0, 1) + '***@' + email.slice(arroba + 1);\n}\n\nfunction enmascararTelefono(telefono) {\n  const digitos = telefono.replace(/\\D/g, '');\n  return '*'.repeat(Math.max(0, digitos.length - 3)) + digitos.slice(-3);\n}\n\n// Leer el CSV existente: si el archivo no existe, se empieza con la cabecera.\nconst lectura = $input.first();\nlet csv = '';\nif (lectura.json && lectura.json.error) {\n  if (String(lectura.json.error).includes('No file(s) found')) {\n    csv = '';\n  } else {\n    throw new Error('No se ha podido leer el CSV de reservas');\n  }\n} else if (lectura.binary && lectura.binary.data) {\n  const buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n  csv = buffer.toString('utf8');\n} else {\n  throw new Error('La lectura del CSV no ha devuelto datos');\n}\n\nif (csv.charCodeAt(0) === 0xFEFF) csv = csv.slice(1);\nconst lineas = csv.split(/\\r?\\n/).filter((linea) => linea !== '');\nif (lineas.length === 0) {\n  csv = CABECERA_CSV + '\\n';\n  lineas.push(CABECERA_CSV);\n} else if (lineas[0].trim() !== CABECERA_CSV) {\n  throw new Error('El CSV de reservas tiene una cabecera inesperada');\n}\n\nconst codigosExistentes = new Set();\nfor (let i = 1; i < lineas.length; i++) {\n  let primerCampo = lineas[i].split(',')[0].trim();\n  if (primerCampo.startsWith('\"') && primerCampo.endsWith('\"')) {\n    primerCampo = primerCampo.slice(1, -1).replace(/\"\"/g, '\"');\n  }\n  if (primerCampo) codigosExistentes.add(primerCampo);\n}\n\n// Elegir 6 caracteres del alfabeto con muestreo por rechazo (sin sesgo hacia\n// las primeras letras): de cada byte hexadecimal se aceptan 0..247 (248 = 8*31).\nconst hex = String($('Crypto aleatorio').first().json.aleatorio || '');\nlet codigo = null;\nlet parcial = '';\nfor (let i = 0; i + 1 < hex.length; i += 2) {\n  const byte = parseInt(hex.slice(i, i + 2), 16);\n  if (Number.isNaN(byte) || byte >= 248) continue;\n  parcial += ALFABETO_CODIGO[byte % ALFABETO_CODIGO.length];\n  if (parcial.length === 6) {\n    const candidato = 'SV-' + parcial;\n    parcial = '';\n    if (!codigosExistentes.has(candidato)) {\n      codigo = candidato;\n      break;\n    }\n  }\n}\nif (!codigo) throw new Error('No se ha podido generar un código de referencia único');\n\nconst datos = $('Validar solicitud').first().json.datos;\nconst peticion = $('Validar solicitud').first().json.peticion;\nconst franjasTexto = datos.franjas.map((franja) => FRANJAS_TEXTO[franja]).join(', ');\nconst beneficiarioTexto = datos.beneficiario === 'solicitante'\n  ? 'Solicitante (para mí)'\n  : 'Menor a cargo';\n\nconst asuntoAcuse = `Hemos recibido tu solicitud de cita — ${codigo}`;\nconst textoAcuse = [\n  `Hola, ${datos.nombre}:`,\n  '',\n  'Hemos recibido tu solicitud de cita con estos datos:',\n  `- Especialidad: ${datos.especialidadNombre}`,\n  `- Médico: ${datos.medicoNombre}`,\n  `- Fecha a partir de la cual te interesa: ${datos.fecha}`,\n  `- Franjas horarias: ${franjasTexto}`,\n  '',\n  `Código de referencia: ${codigo}`,\n  '',\n  'IMPORTANTE: esto es solo un acuse de solicitud, NO una cita confirmada. Recepción te contactará para confirmar el día y la hora.',\n  '',\n  'Mutua SafeVita es una mutua médica ficticia: este correo forma parte de una demo y no presta servicios reales.',\n].join('\\n');\n\nconst htmlAcuse = `<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\"><title>${escaparHtml(asuntoAcuse)}</title></head>\n<body>\n<h1>Hemos recibido tu solicitud de cita</h1>\n<p>Hola, <strong>${escaparHtml(datos.nombre)}</strong>:</p>\n<p>Hemos recibido tu solicitud con estos datos:</p>\n<ul>\n<li><strong>Especialidad:</strong> ${escaparHtml(datos.especialidadNombre)}</li>\n<li><strong>Médico:</strong> ${escaparHtml(datos.medicoNombre)}</li>\n<li><strong>Fecha a partir de la cual te interesa:</strong> ${escaparHtml(datos.fecha)}</li>\n<li><strong>Franjas horarias:</strong> ${escaparHtml(franjasTexto)}</li>\n</ul>\n<p><strong>Código de referencia:</strong> ${escaparHtml(codigo)}</p>\n<p><strong>Importante:</strong> este correo es solo un acuse de solicitud, no una cita confirmada. Recepción te contactará para confirmar el día y la hora.</p>\n<p>Mutua SafeVita es una mutua médica ficticia: este correo forma parte de una demo y no presta servicios reales.</p>\n</body>\n</html>`;\n\nconst asuntoAviso = `Nueva solicitud de cita — ${codigo}`;\nconst mensajeTexto = datos.mensaje || '(sin mensaje)';\nconst mensajeHtml = datos.mensaje\n  ? escaparHtml(datos.mensaje).replace(/\\n/g, '<br>')\n  : '(sin mensaje)';\nconst textoAviso = [\n  `Nueva solicitud de cita — ${codigo}`,\n  '',\n  `Código de referencia: ${codigo}`,\n  `Nombre y apellidos: ${datos.nombre} ${datos.apellidos}`,\n  `Teléfono: ${datos.telefono}`,\n  `Email: ${datos.email}`,\n  `Beneficiario: ${beneficiarioTexto}`,\n  `Especialidad: ${datos.especialidadNombre}`,\n  `Médico: ${datos.medicoNombre}`,\n  `Fecha solicitada (a partir de): ${datos.fecha}`,\n  `Franjas: ${franjasTexto}`,\n  'Mensaje:',\n  mensajeTexto,\n  '',\n  'Solicitud recibida en la web ficticia de Mutua SafeVita.',\n].join('\\n');\n\nconst htmlAviso = `<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\"><title>${escaparHtml(asuntoAviso)}</title></head>\n<body>\n<h1>Nueva solicitud de cita</h1>\n<p><strong>Código de referencia:</strong> ${escaparHtml(codigo)}</p>\n<ul>\n<li><strong>Nombre y apellidos:</strong> ${escaparHtml(datos.nombre)} ${escaparHtml(datos.apellidos)}</li>\n<li><strong>Teléfono:</strong> ${escaparHtml(datos.telefono)}</li>\n<li><strong>Email:</strong> ${escaparHtml(datos.email)}</li>\n<li><strong>Beneficiario:</strong> ${escaparHtml(beneficiarioTexto)}</li>\n<li><strong>Especialidad:</strong> ${escaparHtml(datos.especialidadNombre)}</li>\n<li><strong>Médico:</strong> ${escaparHtml(datos.medicoNombre)}</li>\n<li><strong>Fecha solicitada (a partir de):</strong> ${escaparHtml(datos.fecha)}</li>\n<li><strong>Franjas:</strong> ${escaparHtml(franjasTexto)}</li>\n</ul>\n<p><strong>Mensaje:</strong><br>${mensajeHtml}</p>\n<p>Solicitud recibida en la web ficticia de Mutua SafeVita.</p>\n</body>\n</html>`;\n\nconst recibidoEn = fechaMadridISO(new Date());\nconst mensajeEnmascarado = datos.mensaje\n  ? `[omitido: ${Array.from(datos.mensaje).length} caracteres]`\n  : '';\nconst fila = [\n  codigo,\n  recibidoEn,\n  datos.beneficiario,\n  datos.especialidad,\n  datos.medico,\n  datos.fecha,\n  datos.franjas.join('|'),\n  enmascararEmail(datos.email),\n  enmascararTelefono(datos.telefono),\n  mensajeEnmascarado,\n].map(campoCsv).join(',');\n\nif (!csv.endsWith('\\n')) csv += '\\n';\nconst csvContenido = csv + fila + '\\n';\n\nconst respuesta = {\n  ok: true,\n  codigo,\n  mensaje: 'Hemos recibido tu solicitud. Recepción te contactará para confirmar día y hora.',\n};\n\nconsole.log('[reserva] INFO solicitud preparada ' + JSON.stringify({ peticion, codigo }));\n\nreturn [\n  {\n    json: {\n      peticion,\n      codigo,\n      respuesta,\n      csvContenido,\n      acuse: { para: datos.email, asunto: asuntoAcuse, texto: textoAcuse, html: htmlAcuse },\n      aviso: { para: RECEPCION, asunto: asuntoAviso, texto: textoAviso, html: htmlAviso },\n    },\n  },\n];\n"
+      },
+      "id": "ca1c70bd-ff21-5c0c-a074-6ba9f9cb52b1",
+      "name": "Preparar reserva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        40
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Mutua SafeVita <citas@mutuasafevita.es>",
+        "toEmail": "={{ $('Preparar reserva').first().json.acuse.para }}",
+        "subject": "={{ $('Preparar reserva').first().json.acuse.asunto }}",
+        "emailFormat": "both",
+        "text": "={{ $('Preparar reserva').first().json.acuse.texto }}",
+        "html": "={{ $('Preparar reserva').first().json.acuse.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "Safevita.info@mutuasafevita.es"
+        }
+      },
+      "id": "81c0cbb7-5846-583e-9e86-87de94117945",
+      "name": "Enviar acuse",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        40
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Mutua SafeVita <citas@mutuasafevita.es>",
+        "toEmail": "={{ $('Preparar reserva').first().json.aviso.para }}",
+        "subject": "={{ $('Preparar reserva').first().json.aviso.asunto }}",
+        "emailFormat": "both",
+        "text": "={{ $('Preparar reserva').first().json.aviso.texto }}",
+        "html": "={{ $('Preparar reserva').first().json.aviso.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "Safevita.info@mutuasafevita.es"
+        }
+      },
+      "id": "58dcf729-79ae-50dd-ab47-d70429455cd5",
+      "name": "Enviar aviso interno",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        1080,
+        40
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Después de enviar los correos, Send Email ya no conserva el JSON de Preparar reserva.\n// Este nodo recupera el CSV generado y lo convierte en binario para escribirlo.\n\nconst preparada = $('Preparar reserva').first().json;\nconst binario = await this.helpers.prepareBinaryData(\n  Buffer.from(preparada.csvContenido, 'utf8'),\n  'reservas.csv',\n  'text/csv',\n);\n\nreturn [\n  {\n    json: {\n      peticion: preparada.peticion,\n      codigo: preparada.codigo,\n      codigoHttp: 200,\n      respuesta: preparada.respuesta,\n    },\n    binary: { data: binario },\n  },\n];\n"
+      },
+      "id": "fa600025-4b3d-5656-8061-0d083e9a86a9",
+      "name": "Preparar escritura CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        40
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/home/node/.n8n/safevita/reservas.csv",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "cae7a613-18cd-56cf-847a-c834c27c11b9",
+      "name": "Escribir CSV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        40
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.respuesta }}",
+        "options": {
+          "responseCode": "={{ $json.codigoHttp }}"
+        }
+      },
+      "id": "be008b9d-76b5-50d4-b8ae-2e83ac1d5e4a",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1760,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b9456faa-570e-5bd7-9260-04aad489664c",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "honeypot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1b506a05-6150-5556-80d3-6659e59e60c0",
+      "name": "¿Es honeypot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true,\"mensaje\":\"Hemos recibido tu solicitud.\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "fb20db29-ea53-52d0-a205-6dcfb2fe3a67",
+      "name": "Responder honeypot",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        440,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"mensaje\":\"Revisa los datos del formulario.\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "fffa0abe-5077-50ea-89dd-9fb9cf0b22d1",
+      "name": "Responder 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        440,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"mensaje\":\"No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde.\"}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "ad694fe3-a4d3-5009-be27-5ef604091596",
+      "name": "Responder 502",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1300,
+        300
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook reserva": {
+      "main": [
+        [
+          {
+            "node": "Validar solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar solicitud": {
+      "main": [
+        [
+          {
+            "node": "¿Es válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es válida?": {
+      "main": [
+        [
+          {
+            "node": "Crypto aleatorio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Es honeypot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es honeypot?": {
+      "main": [
+        [
+          {
+            "node": "Responder honeypot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto aleatorio": {
+      "main": [
+        [
+          {
+            "node": "Leer CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer CSV": {
+      "main": [
+        [
+          {
+            "node": "Preparar reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar reserva": {
+      "main": [
+        [
+          {
+            "node": "Enviar acuse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar acuse": {
+      "main": [
+        [
+          {
+            "node": "Enviar aviso interno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar aviso interno": {
+      "main": [
+        [
+          {
+            "node": "Preparar escritura CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar escritura CSV": {
+      "main": [
+        [
+          {
+            "node": "Escribir CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir CSV": {
+      "main": [
+        [
+          {
+            "node": "Responder OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

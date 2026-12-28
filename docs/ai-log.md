@@ -24,6 +24,123 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-008 · Workflow n8n de reserva de cita
+
+- **Fecha**: 2026-12-28
+- **Fase**: 2
+- **Issue**: #5
+- **Rama**: `feat/5-workflow-reserva`
+- **PR**: #17 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
+
+**Objetivo**: implementar en n8n el backend de `POST /api/reserva` (validación, código de
+referencia, acuse al paciente, aviso interno y registro enmascarado), exportar el workflow sin
+credenciales y documentar cómo importarlo; incluir en la PR el script de prueba manual en Bash
+acordado con el autor (`scripts/prueba_reserva.sh`).
+
+**Hecho**:
+- Workflow `Mutua SafeVita - Reserva de cita` (15 nodos) creado y publicado en n8n 3.7.6 con
+  credenciales Header Auth (`SafeVita - Reserva X-Api-Key`) y SMTP (`SafeVita - Mailpit local`):
+  - `Webhook reserva` (POST `reserva`, Header Auth, `responseNode`) → `Validar solicitud`
+    (Code; listas blancas de la spec 4.3, fechas en `Europe/Madrid`, honeypot y `privacidad`)
+    → `¿Es válida?` / `¿Es honeypot?`.
+  - Rama válida: `Crypto aleatorio` → `Leer CSV` → `Preparar reserva` → `Enviar acuse` →
+    `Enviar aviso interno` → `Preparar escritura CSV` → `Escribir CSV` → `Responder OK`.
+  - Honeypot: `Responder honeypot` (200 genérico sin código, sin correos ni CSV; `WARN intento
+    honeypot`). Inválida: `Responder 400` (`WARN solicitud rechazada` con solo `peticion` y
+    `campos`). Errores (`onError: continueErrorOutput`): `Responder 502` genérico.
+  - CSV `/home/node/.n8n/safevita/reservas.csv` con cabecera y 10 columnas, email/teléfono/
+    mensaje enmascarados y sin nombre ni apellidos; se crea con cabecera si no existe.
+  - Correos con texto y HTML, From/Reply-To de la spec, asuntos con `—`, HTML escapado y avisos
+    de "no es cita confirmada" y mutua ficticia.
+- `docker-compose.yml`: `CODE_ENABLE_STDOUT=true`, `N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES=false`,
+  `N8N_RESTRICT_FILE_ACCESS_TO=/home/node/.n8n/safevita` y `EXECUTIONS_DATA_SAVE_ON_ERROR=none`
+  (ver Decisiones).
+- `nginx/templates/default.conf.template`: `location @datos_invalidos` y
+  `error_page 400 422 = @datos_invalidos;` en `/api/reserva` para que el 422 de n8n por JSON
+  mal formado (y su 400) salga como el 400 JSON del contrato.
+- `n8n-workflows/reserva-cita.json`: export saneado (15 nodos, sin `credentials` ni
+  `webhookId`, sin valores de `.env`, contraseñas ni ids de credenciales); retirado `.gitkeep`.
+- `scripts/prueba_reserva.sh`: prueba manual en Git Bash con modos `test` (por defecto),
+  `produccion`, `web` o URL directa; lee `API_KEY_RESERVA` de `.env` sin imprimirla y envía
+  datos ficticios con fecha +2 días.
+- `README.md`: estado, árbol, sección de importación del workflow y reasignación de
+  credenciales, variables nuevas y ruta del CSV, limitaciones conocidas, uso del script y
+  decisión del CSV dentro de `n8n_data`.
+- `specs/00-seguridad.md`: sección 2 y requisito 3 actualizados tras la decisión del autor:
+  el CSV de reservas vive en el volumen privado `n8n_data`, fuera de `web/`, sin URL pública
+  y con datos enmascarados; la fase del requisito pasa a `F2 (CSV), F3 si aplica`.
+- `specs/02-reserva-cita.md`: estado; 4.1 (variables nuevas y decisión del CSV en `n8n_data`),
+  4.2 y 5.2 (400/422), 4.4 (logs `console.log` INFO/WARN y generación del código), 4.5
+  (fallos), 4.6 (nodos, credenciales, export y ejecuciones) y criterios 6.1, 6.2 y 6.3
+  marcados solo lo probado.
+
+**Archivos**: `docker-compose.yml`, `nginx/templates/default.conf.template`,
+`n8n-workflows/reserva-cita.json`, `scripts/prueba_reserva.sh`, `README.md`,
+`specs/00-seguridad.md`, `specs/02-reserva-cita.md`, `docs/ai-log.md`; eliminado
+`n8n-workflows/.gitkeep`.
+
+**Comprobado** (Docker Desktop; `web/` y `legacy/` sin cambios; datos ficticios):
+- Batería de 90 comprobaciones sobre el workflow activo → 90 OK, 0 fallos: válida por Nginx
+  (HTTP 200, `Content-Type` JSON UTF-8, `SV-XXXXXX`, fecha de hoy aceptada, franjas
+  `tarde,manana` normalizadas a `manana|tarde`), fila CSV enmascarada sin nombre ni apellidos,
+  2 correos en Mailpit con From/Reply-To/asuntos/texto+HTML y escape (`&#39;`, `&lt;script&gt;`,
+  `&quot;`, `&amp;`), campo desconocido ignorado, 33 casos inválidos directos + `null`/array/
+  vacío → 400 exacto sin correos ni filas, JSON mal formado directo → 422 (documentado),
+  sin `X-Api-Key` o con una falsa directo → 403, por Nginx malformado/texto plano/`{}` → 400
+  exacto, honeypot → 200 genérico sin correos ni CSV y `WARN` solo con `peticion`, mensaje
+  vacío/omitido → 200, logs nuevos sin PII ni secretos.
+- Fallo de SMTP (Mailpit parado) → 502 JSON exacto, 0 correos, CSV sin cambios, logs sin PII.
+- Fallo de escritura del CSV (permisos 444/555) → 502 JSON exacto, 2 correos ya enviados, CSV
+  sin cambios. Se detectó que n8n guardaba la ejecución 101 con nombre y email en
+  `execution_data`; con `EXECUTIONS_DATA_SAVE_ON_ERROR=none` se repitió y no se guardó ninguna
+  ejecución nueva. La ejecución 101 anterior (datos ficticios) se poda en 24 h.
+- Persistencia: `docker compose down` + `up -d` conserva las 14 filas del CSV y los 8 mensajes
+  de Mailpit; workflow activo tras el reinicio (REST con login nuevo y un 200 posterior).
+- Creación del CSV: apartado el CSV y lanzada una reserva por Nginx → se crea con cabecera y
+  1 fila enmascarada (`SV-NA2JTM`); original restaurado (16 líneas).
+- `X-Api-Key: falsa` con cuerpo válido por Nginx → 200 (`SV-4MR4TF`), +1 fila CSV, +2 correos.
+- Importación en instalación limpia (`docker run --rm ... n8nio/n8n:3.7.6` + `n8n
+  import:workflow --input=...`) → `Successfully imported 1 workflow` (`Mutua SafeVita - Reserva
+  de cita`).
+- `scripts/prueba_reserva.sh`: `bash -n` OK; modos `test` (sin escuchar → 404 con pista), `web`
+  → 200 `SV-B5DT4Z`, `produccion` → 200 `SV-ARUXRB`.
+- `python scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; salida en la Evidencia rápida de la PR.
+- Comprobaciones de Nginx/Docker para la checklist de la PR: `docker compose config --quiet`
+  OK; `curl.exe -I http://127.0.0.1:8080/` con CSP y las 7 cabeceras de seguridad locales
+  (HSTS no se envía en local por diseño); OPTIONS/GET/PUT/DELETE en `/api/reserva` → 405 con
+  `Allow: POST`; ráfaga de POST → 429 con `Retry-After: 60`; `/.env`, `/.git/config`,
+  `/legacy/...`, `/specs/...`, `/docs/...`, `/webhook/reserva`, `/rest/login`, `/n8n/` y
+  `/n8n-workflows/reserva-cita.json` → 404; `git diff dev...HEAD -- web/` vacío y ningún
+  archivo de datos en `web/` ni bajo el html del contenedor Nginx.
+- Tras alinear `specs/00-seguridad.md` con la decisión del autor, `python scripts/validar.py`
+  → 8 OK, 0 avisos, 0 fallos.
+
+**Decisiones**:
+- Añadir `EXECUTIONS_DATA_SAVE_ON_ERROR=none`: sin ello, un error manejado por la rama 502
+  guardaba la ejecución con PII en la base interna de n8n (la spec solo hablaba de no guardar
+  éxitos y podar errores).
+- Convertir el 422 de n8n en Nginx (`error_page 400 422`) para cumplir el contrato 400 del
+  JSON mal formado sin tocar el workflow; el 422 solo queda en el acceso directo al puerto 5678.
+- Mantener el CSV dentro de `n8n_data` y alinear `specs/00-seguridad.md` (sección 2 y
+  requisito 3) con esa decisión del autor (PR #17): ya no hay discrepancia. El requisito 3
+  mantiene el tipo `No aplica` (no hay base de datos tradicional) y amplía su fase a
+  `F2 (CSV), F3 si aplica`.
+- Incluir `scripts/prueba_reserva.sh` en esta PR (petición expresa del autor) y documentarlo
+  en el README.
+- No tocar T-007 (PR #16 mergeada) en esta rama: su estado se actualizará en la PR de
+  documentación posterior (regla 6).
+
+**Pendiente**:
+- Revisar y mergear la PR #17 de la issue #5 (`feat/5-workflow-reserva` → `dev`); después
+  borrar la rama, cerrar la issue #5 a mano y mover la tarjeta a `Hecho` en el Project.
+- Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
+  incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
+  de `API_KEY_RESERVA`.
+- Actualizar el estado de T-007 y T-008 en la PR de documentación posterior a sus merges.
+
+---
+
 ## T-007 · Actualizar el ai-log tras los merges y corregir el flujo de PRs a dev
 
 - **Fecha**: 2026-12-26

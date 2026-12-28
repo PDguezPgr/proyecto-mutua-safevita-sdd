@@ -79,6 +79,14 @@ server {
         return 502 '{"ok":false,"mensaje":"No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde."}';
     }
 
+    # n8n responde 422 (fuera de contrato) si el cuerpo no es JSON válido, antes de
+    # ejecutar el workflow; su 400 de validación ya trae este mismo cuerpo. Ambos se
+    # convierten aquí en el 400 JSON de la spec 5.2.
+    location @datos_invalidos {
+        default_type application/json;
+        return 400 '{"ok":false,"mensaje":"Revisa los datos del formulario."}';
+    }
+
     # --- Bloqueos de archivos y rutas internas ---
 
     # No servir archivos ocultos (dotfiles) ni markdown.
@@ -159,6 +167,8 @@ server {
         error_page 413 = @payload_too_large;
         error_page 415 = @unsupported_media_type;
         error_page 429 = @too_many_requests;
+        # 400 del workflow y 422 de n8n por JSON malformado -> 400 JSON de validación.
+        error_page 400 422 = @datos_invalidos;
         # Los errores de n8n se convierten en un 502 JSON genérico, sin páginas suyas.
         error_page 401 403 404 500 502 503 504 = @bad_gateway;
     }

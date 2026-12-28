@@ -1,7 +1,7 @@
 # Spec 02 — Reserva de cita (fase 2)
 
-- **Estado**: aprobada (PR #12 mergeada); implementación en curso (fase 2: issues #3 y #4
-  hechas, pendientes #5–#6)
+- **Estado**: aprobada (PR #12 mergeada); implementación al día de la fase 2 (issues #3 y #4
+  mergeadas; #5 con PR abierta pendiente de revisión y merge; pendiente #6)
 - **Fase**: 2
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md) y [`01-ui-ux.md`](01-ui-ux.md)
 - **Issues relacionadas**: #2 (esta spec), #3 (Docker Compose), #4 (Nginx), #5 (workflow n8n),
@@ -173,6 +173,21 @@ Variables fijas de n8n en el Compose (no secretas): `N8N_BLOCK_ENV_ACCESS_IN_NOD
 `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, `EXECUTIONS_DATA_PRUNE=true`,
 `EXECUTIONS_DATA_MAX_AGE=24`, `EXECUTIONS_DATA_MAX_COUNT=50`.
 
+Variables añadidas en la issue #5 (todas fijas, no secretas):
+
+| Variable | Valor | Por qué |
+|---|---|---|
+| `CODE_ENABLE_STDOUT` | `true` | En n8n 3.x los `console.log` de los nodos Code no salen al log del contenedor en ejecuciones automáticas; con esto sí salen. Solo se escriben mensajes sin datos personales (sección 4.4). |
+| `N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES` | `false` | n8n 3.x bloquea los nodos de archivo dentro de `/home/node/.n8n` (`Access to the file is not allowed`). Se desactiva el bloqueo general solo junto con la restricción siguiente. |
+| `N8N_RESTRICT_FILE_ACCESS_TO` | `/home/node/.n8n/safevita` | Limita los nodos de archivo a esa única subcarpeta; el resto de `.n8n` (base interna, credenciales, claves) sigue sin ser accesible desde los nodos. |
+| `EXECUTIONS_DATA_SAVE_ON_ERROR` | `none` | Comprobado en la #5: sin esta variable, un fallo de escritura del CSV guardaba una ejecución (id 101) cuyo `execution_data` contenía el nombre y el email completos; con `none` ya no se guarda ninguna ejecución de error. La poda (`EXECUTIONS_DATA_PRUNE`, 24 h / 50) se mantiene como respaldo. |
+
+- **Registro CSV**: `/home/node/.n8n/safevita/reservas.csv`, dentro del volumen `n8n_data` y
+  fuera de `web/`; Nginx nunca lo sirve. Se crea con cabecera si no existe y sobrevive a
+  `docker compose down` / `up -d` y a la recreación del contenedor de n8n. Decisión del autor:
+  se mantiene dentro de `n8n_data` por ser más ordenado; `specs/00-seguridad.md` (requisito 3
+  y sección 2) se actualizó para reflejarlo y ya no hay discrepancia.
+
 Recomendación para generar secretos: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 La credencial SMTP de Mailpit y la de Header Auth se crean en la interfaz de n8n (sección 4.6),
 no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
@@ -220,8 +235,14 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
     (401, 403, 404, 500, 502, 503, 504) se convierten en **502** JSON
     `{ "ok": false, "mensaje": "No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde." }`.
     Se incluye 404 porque n8n devuelve 404 si el webhook no existe; así nunca se filtra su
-    página de error. En la #4, sin workflow todavía, un `POST` válido a `/api/reserva` recibe
-    ese 502 JSON.
+    página de error. (En la #4, sin workflow todavía, un `POST` válido recibía ese 502; desde
+    la #5 el webhook responde según el workflow).
+  - `error_page 400 422 = @datos_invalidos;` (añadido en la #5): el 400 del workflow ya trae el
+    JSON de validación, pero si el cuerpo no es JSON válido n8n responde **422** con su propio
+    mensaje antes de ejecutar el workflow. Ambos se convierten en **400** JSON
+    `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`, sin detalles de n8n. El
+    422 de n8n solo puede verse llamando directo al puerto de administración
+    (`127.0.0.1:5678`, documentado en 5.2).
   - Sin ninguna cabecera `Access-Control-Allow-*`, tampoco en las respuestas de error.
 - **Resto de `/api/`**: `location ^~ /api/ { default_type application/json; return 404 '{"ok":false,"mensaje":"Recurso no encontrado."}'; }`
   (las coincidencias exactas `= /api/reserva` y `= /api/empleo` tienen prioridad). La ruta
@@ -331,9 +352,23 @@ Todas las reglas se aplican en n8n; la validación del navegador es solo comodid
 - Si falla cualquier regla (excepto el honeypot) → **400** `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`.
 - Los rechazos se registran en el log de n8n sin valores: solo nombres de los campos que
   fallaron y un identificador corto de petición, nunca el contenido.
+- **Cómo se registra (implementado en la #5)**: en los nodos Code de n8n 3.7.6 no existe
+  `this.logger`, `require` está bloqueado y `console.warn` no sale al log del contenedor; con
+  `CODE_ENABLE_STDOUT=true` sí sale `console.log`. Por eso se usan estas líneas (que además
+  salen con la marca `[reserva]` y un prefijo de nivel para poder filtrarlas):
+  - `[reserva] INFO solicitud validada {"peticion":"..."}` (nodo `Validar solicitud`).
+  - `[reserva] INFO solicitud preparada {"peticion":"...","codigo":"SV-XXXXXX"}` (nodo `Preparar reserva`).
+  - `[reserva] WARN solicitud rechazada {"peticion":"...","campos":["..."]}` (solo nombres de campos).
+  - `[reserva] WARN intento honeypot {"peticion":"..."}`.
+  Nunca se escriben valores del formulario (nombre, apellidos, email, teléfono, mensaje ni
+  el contenido de `website`). El identificador `peticion` lo genera el nodo `Validar
+  solicitud` y viaja por el flujo, pero no se devuelve en la respuesta al navegador.
 - **Código de referencia**: `SV-` + 6 caracteres aleatorios de un alfabeto sin ambigüedad
-  (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`). Antes de guardarlo se comprueba que no exista ya en
-  el CSV; si existe, se genera otro.
+  (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`). El nodo `Crypto aleatorio` genera 64 caracteres hex
+  aleatorios y `Preparar reserva` deriva el código con muestreo por rechazo (de cada byte hex
+  se aceptan 0–247, porque 248 = 8 × 31, y se toma `byte % 31`). Si el código ya existe en el
+  CSV, sigue con los bytes siguientes; si no cabe ningún candidato único en esos 64 hex, el
+  nodo falla y se responde 502 (nunca se reutiliza un código existente).
 
 ### 4.5 Correos (SMTP de Mailpit)
 
@@ -350,27 +385,50 @@ Todas las reglas se aplican en n8n; la validación del navegador es solo comodid
   usará un SMTP real con credenciales guardadas en n8n (no en el repo).
 - Si falla cualquiera de los dos envíos → **502** con el mensaje genérico de error; no se
   responde éxito. En el informe F2 se documenta esta limitación (no hay transacción con el CSV).
+- **Comprobado en la #5**: los nodos `Enviar acuse`, `Enviar aviso interno`, `Preparar
+  escritura CSV` y `Escribir CSV` tienen `onError: continueErrorOutput` hacia `Responder 502`.
+  - Mailpit parado (falla el acuse): 502 JSON genérico, sin correos y sin fila nueva en el CSV.
+  - CSV en solo lectura (falla la escritura después de los correos): 502 JSON genérico y sin
+    fila nueva en el CSV, pero los dos correos ya se habían enviado (no hay transacción; no se
+    puede deshacer un correo enviado). Queda anotado para el informe de la #6.
 
 ### 4.6 Workflow de n8n y credenciales
 
-- Nodos previstos: **Webhook** (`POST /webhook/reserva`, autenticación *Header Auth*),
-  **Code** de validación y normalización, generación de código, lectura/escritura del CSV,
-  dos nodos **Send Email**, y **Respond to Webhook** (éxito 200, error de validación 400,
-  honeypot 200 genérico y error interno 502).
+- **Nodos (15, implementados en la #5)**:
+  - `Webhook reserva` (`POST /webhook/reserva`, Header Auth, `responseMode: responseNode`) →
+    `Validar solicitud` (Code) → `¿Es válida?` (IF) → `¿Es honeypot?` (IF).
+  - Rama válida: `Crypto aleatorio` → `Leer CSV` → `Preparar reserva` (Code) → `Enviar acuse`
+    → `Enviar aviso interno` → `Preparar escritura CSV` (Code) → `Escribir CSV` →
+    `Responder OK` (200).
+  - Rama honeypot: `Responder honeypot` (200 genérico sin código). Rama inválida:
+    `Responder 400` (400 de validación).
+  - `Crypto aleatorio`, `Preparar reserva`, `Enviar acuse`, `Enviar aviso interno`, `Preparar
+    escritura CSV` y `Escribir CSV` tienen `onError: continueErrorOutput` hacia `Responder 502`
+    (502 genérico). `Leer CSV` usa `continueRegularOutput`: si el CSV no existe, devuelve un
+    error que `Preparar reserva` interpreta como "CSV vacío" y lo crea con cabecera.
+  - `Escribir CSV` escribe el CSV completo que prepara `Preparar reserva` (las filas leídas más
+    la nueva, enmascarada) en `/home/node/.n8n/safevita/reservas.csv`.
 - El webhook de producción (`/webhook/reserva`) es el único que se usa a través de Nginx; los
   webhooks de prueba (`/webhook-test/...`) no se exponen.
 - Credenciales creadas a mano en la interfaz de n8n y guardadas cifradas en `n8n_data`:
-  - *Header Auth*: nombre `X-Api-Key`, valor igual a `API_KEY_RESERVA`.
-  - *SMTP*: host `mailpit`, puerto `1025`, sin usuario ni contraseña (solo local).
+  - *Header Auth* `SafeVita - Reserva X-Api-Key`: nombre `X-Api-Key`, valor igual a
+    `API_KEY_RESERVA`. Asignada a `Webhook reserva`.
+  - *SMTP* `SafeVita - Mailpit local`: host `mailpit`, puerto `1025`, sin usuario ni contraseña
+    (solo local). Asignada a `Enviar acuse` y `Enviar aviso interno`.
 - El JSON exportado `n8n-workflows/reserva-cita.json` **no incluye** valores de credenciales,
-  claves, tokens ni contraseñas; si la exportación incluye referencias a credenciales, se
-  sustituyen por marcadores o se eliminan y se documenta en el README cómo reasignarlas.
-- Los datos de ejecución no se guardan en éxito (`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`) para
-  reducir la exposición de datos personales en la base interna de n8n; los errores se podan a
-  las 24 h o 50 ejecuciones.
+  claves, tokens ni contraseñas: se quitan de cada nodo `credentials` (referencias e ids) y
+  `webhookId`, y solo se conservan `name`, `nodes`, `pinData`, `connections`, `active: false`
+  y `settings`. El README explica cómo reasignar las credenciales. La importación se probó en
+  una instalación limpia de `n8nio/n8n:3.7.6` con `n8n import:workflow --input=...`
+  (`Successfully imported 1 workflow`).
+- Los datos de ejecución no se guardan ni en éxito (`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`) ni
+  con errores (`EXECUTIONS_DATA_SAVE_ON_ERROR=none`): comprobado en la #5 que un fallo de
+  escritura del CSV guardaba en `execution_data` el nombre y el email recibidos; con `none` ya
+  no se guarda ninguna ejecución. La poda (`EXECUTIONS_DATA_PRUNE`, 24 h y 50 ejecuciones) se
+  mantiene como respaldo.
 - Enmascarado (para CSV y logs):
   - Email: primera letra del usuario + `***@` + dominio (ej.: `a***@ejemplo.com`).
-  - Teléfono: últimos 3 dígitos, el resto como `*` (ej.: `*******098`).
+  - Teléfono: últimos 3 dígitos, el resto como `*` (ej.: `******098` para 9 dígitos).
   - Mensaje: `[omitido: N caracteres]` (no se guarda el texto; si está vacío, celda vacía).
   - Nombre y apellidos: no se guardan ni se registran en CSV/logs.
 
@@ -432,7 +490,14 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 - Ninguna respuesta incluye trazas, nombres de nodos, valores de `.env` ni detalles de n8n.
 - Nunca se emite `Access-Control-Allow-*`.
 - Códigos 404, 405, 413, 415, 429 y 502 los genera Nginx; 200, 400 y 502 de error interno de
-  n8n los genera el workflow (Nginx convierte errores del proxy en su 502 genérico).
+  n8n los genera el workflow. Nginx convierte los errores del proxy (401, 403, 404, 500, 502,
+  503, 504) en su 502 genérico, y el 400/422 del proxy en el 400 de validación.
+- **Acceso directo al puerto de administración de n8n (127.0.0.1:5678, solo local)**: el
+  webhook exige `X-Api-Key`; sin ella o con una incorrecta responde 403 en texto plano
+  (`Authorization data is wrong!`), y si el cuerpo no es JSON válido responde 422 con un JSON
+  propio de n8n antes de ejecutar el workflow. Nginx nunca deja pasar ese 403 (sobrescribe la
+  cabecera con la clave correcta) y convierte el 422 en el 400 de la tabla. El navegador nunca
+  habla con el puerto 5678.
 
 ## 6. Criterios de aceptación
 
@@ -451,10 +516,12 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
   `mailpit:1025` por la red interna; el flujo de n8n con nodos Send Email llega en la #5).
 - [x] `.env` existe en local, está ignorado por git y no aparece en `git status`; solo se
   versiona `.env.example` con marcadores.
-- [ ] `n8n_data` persiste entre reinicios y el CSV de prueba se crea en
+- [x] `n8n_data` persiste entre reinicios y el CSV de prueba se crea en
   `/home/node/.n8n/safevita/reservas.csv` (nunca dentro de `web/`).
-  *Nota: en la #3 se comprobó que `n8n_data` y `mailpit_data` persisten tras `docker compose
-  down` + `up -d` con archivos de prueba; la creación del CSV se probará en la #5.*
+  *Comprobado en la #5: si el CSV no existe, la primera reserva válida lo crea con cabecera y
+  una fila enmascarada (se apartó el CSV, se lanzó una reserva por Nginx y se restauró el
+  original); tras `docker compose down` + `up -d` conserva las mismas filas (14 en el momento
+  de la prueba) y Mailpit sus 8 mensajes; `web/` no contiene el CSV.*
 
 ### 6.2 Nginx (issue #4)
 
@@ -471,45 +538,68 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 - [x] `POST` a `/api/reserva` de más de 16 kB → 413 JSON.
 - [x] Una ráfaga de peticiones a `/api/reserva` recibe 429 con `Retry-After: 60` tras pasar
   como máximo 4; el resto de la web sigue respondiendo.
-- [ ] Una cabecera `X-Api-Key: falsa` enviada por el cliente se sobrescribe: n8n ve la clave
+- [x] Una cabecera `X-Api-Key: falsa` enviada por el cliente se sobrescribe: n8n ve la clave
   correcta y responde según el cuerpo (400 si es inválido), no 403.
-  *Nota: en la #4 se comprobó que la plantilla inyecta la clave (48 caracteres, no el
-  marcador), que la imagen no contiene la clave real y que una `X-Api-Key: falsa` del cliente
-  no provoca 403 (sin workflow aún, n8n responde 404 y Nginx lo convierte en 502 JSON). La
-  comprobación completa de que n8n ve la clave correcta se hará en la #5.*
+  *Comprobado en la #5: con `X-Api-Key: falsa` y cuerpo `{}` → 400 JSON de validación; con
+  `X-Api-Key: falsa` y cuerpo válido → 200 con código `SV-...`, fila nueva en el CSV y dos
+  correos en Mailpit (si n8n hubiera recibido la clave falsa habría respondido 403 → 502).*
 - [x] `/api/otra` y `/api/reserva/` → 404 JSON.
 - [x] Logs de Nginx sin query string, sin cuerpos y sin datos personales.
 
 ### 6.3 Workflow n8n y correos (issue #5)
 
-- [ ] Petición válida directa al webhook (con `X-Api-Key` correcta) → 200
+- [x] Petición válida directa al webhook (con `X-Api-Key` correcta) → 200
   `{ "ok": true, "codigo": "SV-...", "mensaje": "..." }` y código con el formato acordado.
-- [ ] Petición válida a través de Nginx → igual, y Mailpit muestra el acuse al paciente y el
+- [x] Petición válida a través de Nginx → igual, y Mailpit muestra el acuse al paciente y el
   aviso interno, con los datos correctos y el aviso de que no es cita confirmada.
-- [ ] El CSV tiene una fila nueva con las columnas acordadas, sin nombre ni apellidos, y con
+- [x] El CSV tiene una fila nueva con las columnas acordadas, sin nombre ni apellidos, y con
   email, teléfono y mensaje enmascarados.
-- [ ] Webhook directo sin `X-Api-Key` o con una incorrecta → 403 (n8n rechaza la credencial).
-- [ ] Cuerpo no JSON, `null`, array o vacío → 400 `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`.
-- [ ] `nombre` o `apellidos` vacíos, de 1 carácter, con dígitos o con `<script>` → 400.
-- [ ] `telefono` con letras, menos de 9 dígitos o más de 15 dígitos → 400.
-- [ ] `email` sin `@`, con espacios o de más de 120 caracteres → 400.
-- [ ] `beneficiario` distinto de `solicitante`/`menor` → 400.
-- [ ] `especialidad` o `medico` fuera de la tabla 4.3, o `medico` de otra especialidad, o
+- [x] Webhook directo sin `X-Api-Key` o con una incorrecta → 403 (n8n rechaza la credencial).
+- [x] Cuerpo no JSON, `null`, array o vacío → 400 `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`.
+  *A través de Nginx, incluido JSON mal formado o texto plano → 400 (ver 4.2). En acceso
+  directo al puerto 5678, `null`, array y vacío dan 400, pero JSON mal formado da 422 de n8n
+  antes del workflow (documentado en 5.2).*
+- [x] `nombre` o `apellidos` vacíos, de 1 carácter, con dígitos o con `<script>` → 400.
+- [x] `telefono` con letras, menos de 9 dígitos o más de 15 dígitos → 400.
+- [x] `email` sin `@`, con espacios o de más de 120 caracteres → 400.
+- [x] `beneficiario` distinto de `solicitante`/`menor` → 400.
+- [x] `especialidad` o `medico` fuera de la tabla 4.3, o `medico` de otra especialidad, o
   nombres que no coinciden con el canónico → 400.
-- [ ] `fecha` de ayer, `2026-02-30` o dentro de más de un año → 400; la fecha de hoy → 200.
-- [ ] `franjas` vacío, con repetidos o con un valor desconocido → 400.
-- [ ] `mensaje` de más de 500 caracteres o con tipo incorrecto → 400; `mensaje` vacío u
+- [x] `fecha` de ayer, `2026-02-30` o dentro de más de un año → 400; la fecha de hoy → 200.
+- [x] `franjas` vacío, con repetidos o con un valor desconocido → 400.
+- [x] `mensaje` de más de 500 caracteres o con tipo incorrecto → 400; `mensaje` vacío u
   omitido → 200.
-- [ ] `privacidad` `false`, `"true"` o ausente → 400.
-- [ ] `website` relleno → 200 genérico sin `codigo`, sin correos en Mailpit, sin fila nueva en
+- [x] `privacidad` `false`, `"true"` o ausente → 400.
+- [x] `website` relleno → 200 genérico sin `codigo`, sin correos en Mailpit, sin fila nueva en
   el CSV y con un registro `warn` en el log de n8n sin datos personales.
-- [ ] `mensaje` con `<script>alert(1)</script>` → 200; en el HTML del aviso interno aparece
+- [x] `mensaje` con `<script>alert(1)</script>` → 200; en el HTML del aviso interno aparece
   escapado y no se ejecuta; en el CSV solo figura `[omitido: N caracteres]`.
-- [ ] Los correos de una solicitud válida no contienen HTML sin escapar de los campos del
+  *El HTML del aviso se comprobó en Mailpit: contiene `&lt;script&gt;alert(1)&lt;/script&gt;`
+  y ninguna etiqueta `<script` cruda; el CSV contiene `[omitido: N caracteres]`.*
+- [x] Los correos de una solicitud válida no contienen HTML sin escapar de los campos del
   formulario.
-- [ ] El log de n8n de una solicitud válida no contiene email, teléfono ni mensaje completos.
-- [ ] `n8n-workflows/reserva-cita.json` no contiene secretos ni valores de credenciales y el
+  *Comprobado con apóstrofo (`&#39;`), comillas (`&quot;`), `&` (`&amp;`), `<`/`>` y un campo
+  desconocido con `<b>` que no aparece en ningún correo.*
+- [x] El log de n8n de una solicitud válida no contiene email, teléfono ni mensaje completos.
+- [x] `n8n-workflows/reserva-cita.json` no contiene secretos ni valores de credenciales y el
   workflow se puede importar en otra instalación siguiendo el README.
+  *Export comprobado sin ids ni referencias de credenciales, sin valores de `.env` ni
+  contraseñas; importado en una instalación limpia de `n8nio/n8n:3.7.6` con
+  `n8n import:workflow --input=...` → `Successfully imported 1 workflow`.*
+- [x] JSON mal formado o cuerpo no JSON a través de Nginx → 400 JSON
+  `{ "ok": false, "mensaje": "Revisa los datos del formulario." }` (sin detalles de n8n).
+- [x] Si falla el envío de un correo o la escritura del CSV → 502 JSON genérico y ninguna fila
+  nueva en el CSV. *Probado parando Mailpit (fallo del acuse: 0 correos, 0 filas) y con el CSV
+  en solo lectura (fallo tras los correos: 2 correos enviados, 0 filas, 502; sin transacción).*
+- [x] Las ejecuciones no se guardan ni en éxito ni con error: tras un fallo de SMTP o de
+  escritura del CSV no queda ninguna ejecución nueva en la base de n8n ni datos personales en
+  `execution_data` (`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none` y `EXECUTIONS_DATA_SAVE_ON_ERROR=none`).
+
+*En la #5 se ejecutó una batería de 90 comprobaciones sobre el workflow activo (90 OK, 0
+fallos): peticiones válidas directas y por Nginx, CSV, correos en Mailpit, 33 casos inválidos
+directos (más `null`, array, vacío y JSON mal formado), auth directa, casos por Nginx y
+honeypot, y revisión de logs sin PII ni secretos.
+Las pruebas manuales están en `scripts/prueba_reserva.sh` (modos `test`, `produccion` y `web`).*
 
 ### 6.4 Pruebas globales e informe (issue #6)
 

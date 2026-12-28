@@ -53,7 +53,19 @@ services:
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_HIRING_BANNER_ENABLED: "false"
       N8N_LOG_LEVEL: info
+      # n8n 3.x silencia los console.log de los nodos Code en ejecuciones automáticas;
+      # con esto salen al log del contenedor (solo se registran mensajes sin datos
+      # personales: id corto de petición, campos fallidos y código de referencia).
+      CODE_ENABLE_STDOUT: "true"
+      # El CSV de reservas vive en /home/node/.n8n/safevita (spec 02). Desde n8n 3.x los
+      # nodos de archivo no pueden entrar en la carpeta .n8n por defecto; se permite el
+      # acceso solo a esa subcarpeta concreta (no al resto de .n8n).
+      N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "false"
+      N8N_RESTRICT_FILE_ACCESS_TO: /home/node/.n8n/safevita
+      # No guardar ejecuciones ni en éxito ni con errores: el flujo manejado por la rama
+      # 502 puede guardar el cuerpo recibido (datos personales) en la base interna.
       EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: "24"
       EXECUTIONS_DATA_MAX_COUNT: "50"
