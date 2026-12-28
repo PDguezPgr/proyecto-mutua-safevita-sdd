@@ -24,14 +24,71 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-009 · Actualizar el ai-log tras el merge de la PR #17
+
+- **Fecha**: 2026-12-28
+- **Fase**: 2
+- **Issue**: #18
+- **Rama**: `docs/18-actualizar-ai-log`
+- **PR**: por abrir; base `dev`
+- **Estado**: en curso; pendiente de abrir la PR y de revisión/merge del autor
+
+**Objetivo**: cumplir la regla 6 del ai-log: dejar T-008 y T-007 coherentes con la realidad
+tras los merges de las PR #17 (issue #5) y #16 (issue #15), anotar los commits de squash y
+retirar de `Pendiente` lo ya hecho, sin tocar código ni configuración.
+
+**Hecho**:
+- T-008 (issue #5): PR #17 mergeada con squash `8e2f50d`; rama `feat/5-workflow-reserva`
+  borrada en GitHub y en local; eliminados de `Pendiente` la revisión/merge de la PR y la
+  actualización de T-007/T-008; se mantienen el cierre manual de la issue #5 y la issue #6.
+- T-007 (issue #15): PR #16 mergeada con squash `d0b8bea`; issue #15 cerrada y rama
+  `docs/15-actualizar-ai-log` borrada; eliminados de `Pendiente` la revisión/merge de la PR y
+  la issue #5 (ya hecha); se mantiene la issue #6.
+- Nueva entrada T-009 para registrar esta tarea.
+
+**Archivos**: `docs/ai-log.md`.
+
+**Comprobado**:
+- PR #17 en GitHub: `merged=true`, merge commit `8e2f50d`
+  (`feat: workflow n8n de reserva de cita, export e importación (#5) (#17)`); rama remota
+  `feat/5-workflow-reserva` borrada (`git ls-remote origin refs/heads/feat/5-workflow-reserva`
+  sin salida).
+- `dev` actualizado con `git switch dev` + `git pull --ff-only` hasta `8e2f50d`;
+  `git diff --stat dev feat/5-workflow-reserva` vacío antes de borrar la rama local;
+  `git branch -D feat/5-workflow-reserva` → borrada.
+- PR #16 en GitHub: `merged=true`, merge commit `d0b8bea`; issue #15 cerrada
+  (`state_reason=completed`); rama remota `docs/15-actualizar-ai-log` borrada
+  (`git ls-remote origin refs/heads/docs/15-actualizar-ai-log` sin salida).
+- `python scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; salida en la Evidencia rápida de la
+  PR.
+- Solo cambia `docs/ai-log.md`; `web/` y `legacy/` sin cambios.
+
+**Decisiones**:
+- Hacer la actualización en una PR de documentación aparte (regla 6) y no trabajar
+  directamente en `dev`.
+- Actualizar también T-007 porque seguía como "PR abierta" aunque la PR #16 ya estaba mergeada
+  y la issue #15 cerrada.
+- No tocar specs ni `README.md`: los merges no cambian comportamiento ni el estado de la fase
+  (sigue pendiente la issue #6).
+
+**Pendiente**:
+- Revisar y mergear la PR de esta issue (`docs/18-actualizar-ai-log` → `dev`); después borrar
+  la rama, cerrar la issue #18 a mano y mover la tarjeta a `Hecho` en el Project.
+- Cerrar la issue #5 a mano y mover su tarjeta a `Hecho` en el Project.
+- Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
+  incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
+  de `API_KEY_RESERVA`.
+
+---
+
 ## T-008 · Workflow n8n de reserva de cita
 
 - **Fecha**: 2026-12-28
 - **Fase**: 2
 - **Issue**: #5
 - **Rama**: `feat/5-workflow-reserva`
-- **PR**: #17 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #17 (base `dev`; squash `8e2f50d`)
+- **Estado**: mergeada; rama borrada; pendiente cerrar la issue #5 a mano y mover la tarjeta a `Hecho` en el Project
 
 **Objetivo**: implementar en n8n el backend de `POST /api/reserva` (validación, código de
 referencia, acuse al paciente, aviso interno y registro enmascarado), exportar el workflow sin
@@ -132,12 +189,10 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
   documentación posterior (regla 6).
 
 **Pendiente**:
-- Revisar y mergear la PR #17 de la issue #5 (`feat/5-workflow-reserva` → `dev`); después
-  borrar la rama, cerrar la issue #5 a mano y mover la tarjeta a `Hecho` en el Project.
+- Cerrar la issue #5 a mano (*Completed*) y mover la tarjeta a `Hecho` en el Project.
 - Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
   incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
   de `API_KEY_RESERVA`.
-- Actualizar el estado de T-007 y T-008 en la PR de documentación posterior a sus merges.
 
 ---
 
@@ -147,8 +202,8 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
 - **Fase**: 2
 - **Issue**: #15
 - **Rama**: `docs/15-actualizar-ai-log`
-- **PR**: #16 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #16 (base `dev`; squash `d0b8bea`)
+- **Estado**: mergeada; issue #15 cerrada y rama borrada
 
 **Objetivo**: dejar el ai-log coherente con el estado real tras mergear las PR #12, #13 y #14,
 corregir en el flujo de trabajo lo que no coincidía con la práctica (autocierre de issues en
@@ -194,10 +249,6 @@ entradas después del merge.
   n8n quede centrada en el código y la configuración.
 
 **Pendiente**:
-- Revisar y mergear la PR #16 (`docs/15-actualizar-ai-log` → `dev`); después borrar la rama,
-  cerrar la issue #15 a mano y mover la tarjeta a `Hecho` en el Project.
-- Issue #5: workflow de n8n, credenciales, CSV y correos (incluye completar la comprobación de
-  `X-Api-Key` y el criterio pendiente de 6.2).
 - Issue #6: pruebas globales e informe de seguridad de la fase 2.
 
 ---
