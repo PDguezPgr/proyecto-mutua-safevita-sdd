@@ -30,8 +30,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #18
 - **Rama**: `docs/18-actualizar-ai-log`
-- **PR**: por abrir; base `dev`
-- **Estado**: en curso; pendiente de abrir la PR y de revisión/merge del autor
+- **PR**: #19 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-008 y T-007 coherentes con la realidad
 tras los merges de las PR #17 (issue #5) y #16 (issue #15), anotar los commits de squash y
@@ -45,6 +45,8 @@ retirar de `Pendiente` lo ya hecho, sin tocar código ni configuración.
   `docs/15-actualizar-ai-log` borrada; eliminados de `Pendiente` la revisión/merge de la PR y
   la issue #5 (ya hecha); se mantiene la issue #6.
 - Nueva entrada T-009 para registrar esta tarea.
+- PR #19 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y
+  `Closes #18`.
 
 **Archivos**: `docs/ai-log.md`.
 
@@ -72,8 +74,8 @@ retirar de `Pendiente` lo ya hecho, sin tocar código ni configuración.
   (sigue pendiente la issue #6).
 
 **Pendiente**:
-- Revisar y mergear la PR de esta issue (`docs/18-actualizar-ai-log` → `dev`); después borrar
-  la rama, cerrar la issue #18 a mano y mover la tarjeta a `Hecho` en el Project.
+- Revisar y mergear la PR #19 (`docs/18-actualizar-ai-log` → `dev`); después borrar la rama,
+  cerrar la issue #18 a mano y mover la tarjeta a `Hecho` en el Project.
 - Cerrar la issue #5 a mano y mover su tarjeta a `Hecho` en el Project.
 - Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
   incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
