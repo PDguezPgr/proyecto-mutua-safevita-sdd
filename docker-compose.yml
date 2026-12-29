@@ -66,9 +66,12 @@ services:
       # 502 puede guardar el cuerpo recibido (datos personales) en la base interna.
       EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
       EXECUTIONS_DATA_SAVE_ON_ERROR: none
-      EXECUTIONS_DATA_PRUNE: "true"
-      EXECUTIONS_DATA_MAX_AGE: "24"
-      EXECUTIONS_DATA_MAX_COUNT: "50"
+      # En n8n 3.x, con la poda activada, una ejecución no guardada se marca como
+      # borrada pero sus datos (incluida PII) siguen en execution_data hasta la
+      # siguiente poda periódica. Con la poda desactivada, n8n elimina físicamente
+      # la ejecución en cuanto termina (saveDataOnSuccess/Error=none). No reactivar
+      # sin revisar antes este comportamiento (ver docs/informe-seguridad-fase-2.md).
+      EXECUTIONS_DATA_PRUNE: "false"
     ports:
       # Editor de n8n solo en localhost; Nginx no lo publica y no se expone a la red local.
       - "127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678"
