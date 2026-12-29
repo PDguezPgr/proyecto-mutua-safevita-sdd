@@ -26,15 +26,102 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-016 · Redactar la spec 03 de solicitud de empleo con CV
+
+- **Fecha**: 2026-12-29
+- **Fase**: 3
+- **Issue**: #7
+- **Rama**: `docs/7-spec-03-empleo`
+- **PR**: por abrir (base `dev`)
+- **Estado**: en preparación; la spec 03 queda propuesta para revisión y aprobación del
+  autor. Tras el merge de esta PR no hace falta PR de sincronización: las actualizaciones
+  de T-015, T-014 y T-013 van incluidas en esta misma PR (regla 6 del ai-log)
+
+**Objetivo**: definir antes de programar el flujo de solicitud de empleo con CV (spec 03):
+contrato multipart de `POST /api/empleo`, validación de campos y CV, manejo seguro del
+archivo, respuestas, correos, registro, criterios de aceptación y pruebas, sin tocar código,
+configuración, `web/` ni `legacy/`.
+
+**Hecho**:
+- `specs/03-solicitud-empleo.md`: nueva spec con objetivo, alcance, requisitos funcionales y
+  no funcionales, tabla de seguridad (requisitos 6, 7, 8, 12, 13, 16, 18, 23, 27 y heredados
+  de F2), diseño de Nginx/Compose (variable `API_KEY_EMPLEO`, `client_max_body_size 6m` y
+  `client_body_buffer_size 6m` solo en `/api/empleo`, límite de peticiones propio, CORS
+  cerrado y CSP de n8n oculta), listas blancas de 14 puestos, validación de campos y CV
+  (extensión, MIME, firma mágica, entradas mínimas del DOCX, 5 MiB y nombre), política del
+  archivo y retención (solo en memoria, adjunto `CV-<32 hex>.<ext>` únicamente en el aviso a
+  RRHH, registro enmascarado en `empleo.csv`), contrato multipart, tabla de respuestas,
+  criterios de aceptación (todos `[ ]`) y fuera de alcance.
+- `specs/README.md`: fila de la spec 03 con enlace y estado («Propuesta para revisión (fase
+  3); implementación pendiente (issues #8 y #9)»).
+- `README.md`: `03-solicitud-empleo.md` añadida al árbol de `specs/` y hoja de ruta de la
+  fase 3 actualizada con el mismo estado.
+- `docs/ai-log.md`: nueva entrada T-016; actualización de T-015 (PR #30 mergeada y squash
+  `d6129e9`, rama borrada, issue #29 cerrada y tarjeta confirmada), T-014 (issue #27 cerrada
+  y tarjeta confirmada) y T-013 (tarjeta de #25 confirmada).
+
+**Archivos**: `specs/03-solicitud-empleo.md`, `specs/README.md`, `README.md`,
+`docs/ai-log.md`.
+
+**Comprobado**:
+- `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos (48 enlaces locales
+  revisados, 29 archivos de texto sin secretos evidentes, `legacy/` sin cambios frente a
+  `dev`, `node --check web/js/app.js` correcto).
+- `git diff --check` sin errores.
+- Solo cambian los cuatro archivos de documentación; `web/`, `legacy/`, configuración y
+  código sin cambios.
+
+**Decisiones** (propuestas para aprobación del autor; se implementarán en #8/#9 si se
+aprueban):
+- El CV se procesa solo en memoria y nunca se archiva en el servidor; se adjunta únicamente
+  al aviso interno de RRHH (nunca al acuse), con nombre generado `CV-<32 hex>.<ext>`. El
+  nombre original solo se valida y nunca se usa como ruta; si trae `../`, separadores o
+  caracteres de control, se rechaza con 400.
+- Registro enmascarado en `/home/node/.n8n/safevita/empleo.csv` dentro de `n8n_data`, fuera
+  de `web/`, sin nombre, apellidos, población, nombre original del CV ni contenido; email,
+  teléfono, mensaje y URL enmascarados.
+- Nueva variable `API_KEY_EMPLEO` en `.env`/`.env.example` y Compose; Nginx la inyecta como
+  `X-Api-Key` y sobrescribe la del cliente; `NGINX_ENVSUBST_FILTER` cubre ambas claves.
+- `/api/empleo`: solo POST, `multipart/form-data` con boundary, `client_max_body_size 6m` y
+  `client_body_buffer_size 6m` solo ahí, límite de peticiones propio 5r/m burst 3 y
+  `limit_conn` 10, 429 con `Retry-After: 60`, sin CORS, CSP de n8n oculta y errores del proxy
+  a 502 genérico.
+- En multipart `privacidad` debe llegar exactamente como `acepto` (valor del checkbox; no
+  hay booleanos en multipart); cualquier otro valor, ausente, `true` o repetido → 400.
+- Orden de validación: honeypot → presencia/unicidad del archivo → tamaño (0 → 400; > 5 MiB
+  → 413) → campos de texto y nombre original (400) → extensión/MIME/firma/DOCX (415).
+- DOCX: además de `PK\x03\x04`, se comprueba sin descomprimir que el ZIP contiene
+  `[Content_Types].xml` y `word/document.xml`; no es antivirus ni validación completa OOXML.
+- Código de referencia `EMP-XXXXXX` (mismo alfabeto sin ambigüedad que `SV-XXXXXX`), incluido
+  en la respuesta JSON, en los dos correos y en el CSV; el frontend actual no muestra
+  `codigo` en empleo y no se toca.
+- Correos: aviso a `rrhh@mutuasafevita.es` primero (con el CV adjunto) y después acuse al
+  candidato (sin adjunto); sin transacción, con fallos documentados y respuesta 502.
+- Workflow exportado `n8n-workflows/solicitud-empleo.json` sin credenciales y sin
+  ejecuciones guardadas; se verificará que no queda copia del CV en `n8n_data` ni en `web/`.
+- Implementación pendiente: issue #8 (Nginx/Compose y workflow, o issue propia para Nginx si
+  el autor lo prefiere) e issue #9 (pruebas F3 e informe).
+
+**Pendiente**:
+- Revisar y aprobar la spec 03 por el autor.
+- Revisar y mergear esta PR (`docs/7-spec-03-empleo` → `dev`, Squash and merge); después
+  borrar la rama, cerrar la issue #7 a mano como *Completed* y mover la tarjeta a `Hecho` en
+  el Project.
+- Implementar Nginx/Compose y el workflow de empleo en la issue #8; ejecutar las pruebas de
+  fase 3 y escribir el informe en la issue #9.
+- Issue #10: publicación y revisión final de seguridad (producción).
+
+---
+
 ## T-015 · Corregir la regla 6 del ai-log y dejar constancia del bucle de PRs de sincronización
 
 - **Fecha**: 2026-12-29
 - **Fase**: 2
 - **Issue**: #29
 - **Rama**: `docs/29-corregir-regla-6`
-- **PR**: #30 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor (última entrada de la
-  cadena: tras su merge no hace falta otra PR de sincronización según la regla 6 revisada)
+- **PR**: #30 (base `dev`; squash `d6129e9`)
+- **Estado**: mergeada; rama borrada; issue #29 cerrada; tarjeta confirmada (actualizado en
+  T-016)
 
 **Objetivo**: actualizar T-014 tras el merge de la PR #28 (issue #27), corregir la regla 6 del
 ai-log para evitar el bucle de PRs de sincronización y dejar constancia de la causa, sin tocar
@@ -55,6 +142,10 @@ código ni configuración.
   añadía una entrada nueva que a su vez parecía requerir otra PR.
 - PR #30 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y
   `Closes #29`.
+- Actualización (T-016): PR #30 mergeada con squash `d6129e9`; rama
+  `docs/29-corregir-regla-6` borrada en GitHub y en local; issue #29 cerrada (`completed`);
+  tarjeta en `Hecho` confirmada por el autor; issue #27 cerrada y tarjeta de la issue #25
+  confirmada por el autor.
 
 **Archivos**: `docs/ai-log.md`, `docs/flujo-de-trabajo.md`.
 
@@ -85,12 +176,6 @@ código ni configuración.
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Revisar y mergear la PR #30 (`docs/29-corregir-regla-6` → `dev`, Squash and merge);
-  después borrar la rama, cerrar la issue #29 a mano como *Completed* y mover la tarjeta a
-  `Hecho` en el Project.
-- Cerrar la issue #27 a mano como *Completed* y mover su tarjeta a `Hecho` en el Project.
-- Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
-  token actual no accede al Project).
 - Issue #10: publicación y revisión final de seguridad (producción).
 - Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
 
@@ -103,7 +188,8 @@ código ni configuración.
 - **Issue**: #27
 - **Rama**: `docs/27-actualizar-ai-log`
 - **PR**: #28 (base `dev`; squash `d4cd8d9`)
-- **Estado**: mergeada; rama borrada; issue #27 abierta y tarjeta sin confirmar (actualizado en T-015)
+- **Estado**: mergeada; rama borrada; issue #27 cerrada; tarjeta confirmada (actualizado en
+  T-016)
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-013 coherente con la realidad tras el
 merge de la PR #26 (issue #25) —anotar el commit de squash y quitar de `Pendiente` lo ya
@@ -118,6 +204,8 @@ hecho— sin tocar código ni configuración.
 - Nueva entrada T-014 para registrar esta tarea.
 - PR #28 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #27`
   (las PRs a `dev` no cierran la issue solas).
+- Actualización (T-016): issue #27 cerrada (`completed`) y tarjeta en `Hecho` confirmada por
+  el autor.
 
 **Archivos**: `docs/ai-log.md`.
 
@@ -148,10 +236,6 @@ hecho— sin tocar código ni configuración.
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Cerrar la issue #27 a mano como *Completed* (las PRs a `dev` no la cierran solas) y mover
-  su tarjeta a `Hecho` en el Project (se mueve a mano; el token actual no accede al Project).
-- Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
-  token actual no accede al Project).
 - Issue #10: publicación y revisión final de seguridad (producción).
 - Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
 
@@ -164,7 +248,8 @@ hecho— sin tocar código ni configuración.
 - **Issue**: #25
 - **Rama**: `docs/25-actualizar-ai-log`
 - **PR**: #26 (base `dev`; squash `4b03d51`)
-- **Estado**: mergeada; rama borrada; issue #25 cerrada; tarjeta en el Project sin confirmar (actualizado en T-014)
+- **Estado**: mergeada; rama borrada; issue #25 cerrada; tarjeta en `Hecho` confirmada
+  (actualizado en T-014 y T-016)
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-012 y T-011 coherentes con la realidad
 tras el merge de la PR #24 (issue #23) —anotar el commit de squash, quitar de `Pendiente` lo
@@ -181,6 +266,8 @@ código ni configuración.
 - Nueva entrada T-013 para registrar esta tarea.
 - PR #26 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #25`
   (las PRs a `dev` no cierran la issue solas).
+- Actualización (T-016): tarjeta de la issue #25 en `Hecho` confirmada por el autor (retirada
+  de `Pendiente`).
 
 **Archivos**: `docs/ai-log.md`.
 
@@ -204,8 +291,6 @@ código ni configuración.
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
-  token actual no accede al Project).
 - Issue #10: publicación y revisión final de seguridad (producción).
 - Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
 
