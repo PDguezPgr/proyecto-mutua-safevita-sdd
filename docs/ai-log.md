@@ -30,7 +30,7 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #21
 - **Rama**: `docs/21-actualizar-ai-log`
-- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
+- **PR**: #22 (base `dev`)
 - **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-010 (y las referencias a la issue #6 en
@@ -47,7 +47,8 @@ commit de squash y retirar de `Pendiente` lo ya hecho— sin tocar código ni co
   T-010); se mantiene la confirmación en el Project de las tarjetas de las issues #5 y #18
   (el autor solo ha confirmado la de #6 y el token actual no accede al Project).
 - Nueva entrada T-011 para registrar esta tarea.
-- PR por abrir hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #21`.
+- PR #22 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #21`
+  (las PRs a `dev` no cierran la issue solas).
 
 **Archivos**: `docs/ai-log.md`.
 
@@ -73,8 +74,9 @@ commit de squash y retirar de `Pendiente` lo ya hecho— sin tocar código ni co
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Revisar y mergear la PR (`docs/21-actualizar-ai-log` → `dev`); después borrar la rama,
-  cerrar la issue #21 a mano y mover la tarjeta a `Hecho` en el Project.
+- Revisar y mergear la PR #22 (`docs/21-actualizar-ai-log` → `dev`, Squash and merge);
+  después borrar la rama, cerrar la issue #21 a mano como *Completed* y mover la tarjeta a
+  `Hecho` en el Project.
 - Confirmar en el Project que las tarjetas de las issues #5 y #18 están en `Hecho` (se mueven
   a mano; el token actual no permite acceder al Project).
 - Issue #10: publicación y revisión final de seguridad (producción).
