@@ -32,7 +32,7 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #29
 - **Rama**: `docs/29-corregir-regla-6`
-- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
+- **PR**: #30 (base `dev`)
 - **Estado**: PR abierta; pendiente de revisión y merge del autor (última entrada de la
   cadena: tras su merge no hace falta otra PR de sincronización según la regla 6 revisada)
 
@@ -53,7 +53,8 @@ código ni configuración.
 - Constancia en esta entrada (T-015) de que las PRs #22, #24, #26 y #28 fueron PRs de
   sincronización encadenadas por la aplicación incorrecta de la antigua regla 6: cada una
   añadía una entrada nueva que a su vez parecía requerir otra PR.
-- PR por abrir hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #29`.
+- PR #30 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y
+  `Closes #29`.
 
 **Archivos**: `docs/ai-log.md`, `docs/flujo-de-trabajo.md`.
 
@@ -75,8 +76,8 @@ código ni configuración.
   PRs de documentación generaba una cadena infinita de PRs de sincronización
   (#22 → #24 → #26 → #28); se corrige la regla en vez de abrir otra PR de actualización.
 - La PR #28 se mergeó mientras se preparaba la corrección (con la redacción inicial, solo de
-  sincronización); la corrección se hace en esta PR nueva (issue #29) para no tocar `dev`
-  directamente.
+  sincronización); la corrección se hace en esta PR nueva (#30, issue #29) para no tocar
+  `dev` directamente.
 - No reescribir el historial de `dev` ni borrar issues cerradas o PRs mergeadas: GitHub no
   permite borrar PRs mergeadas, reescribir `dev` rompería la trazabilidad y además se perdió
   una rama por un cruce de tiempos; quedan como constancia, explicada aquí.
@@ -84,9 +85,9 @@ código ni configuración.
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Revisar y mergear la PR (`docs/29-corregir-regla-6` → `dev`, Squash and merge); después
-  borrar la rama, cerrar la issue #29 a mano como *Completed* y mover la tarjeta a `Hecho` en
-  el Project.
+- Revisar y mergear la PR #30 (`docs/29-corregir-regla-6` → `dev`, Squash and merge);
+  después borrar la rama, cerrar la issue #29 a mano como *Completed* y mover la tarjeta a
+  `Hecho` en el Project.
 - Cerrar la issue #27 a mano como *Completed* y mover su tarjeta a `Hecho` en el Project.
 - Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
   token actual no accede al Project).
