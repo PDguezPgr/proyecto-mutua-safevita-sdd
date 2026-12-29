@@ -24,14 +24,68 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-013 · Actualizar el ai-log tras el merge de la PR #24
+
+- **Fecha**: 2026-12-29
+- **Fase**: 2
+- **Issue**: #25
+- **Rama**: `docs/25-actualizar-ai-log`
+- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
+
+**Objetivo**: cumplir la regla 6 del ai-log: dejar T-012 y T-011 coherentes con la realidad
+tras el merge de la PR #24 (issue #23) —anotar el commit de squash, quitar de `Pendiente` lo
+ya hecho y reflejar el cierre de las issues #23 y #21 y sus tarjetas en `Hecho`— sin tocar
+código ni configuración.
+
+**Hecho**:
+- T-012 (issue #23): PR #24 mergeada con squash `7c05824`; rama `docs/23-actualizar-ai-log`
+  borrada en GitHub y en local; eliminados de `Pendiente` la revisión/merge de la PR, el
+  borrado de la rama, el cierre de la issue #23 y el de la issue #21; se conservan producción
+  (issue #10) y la fase 3.
+- T-011 (issue #21): issue #21 cerrada (`completed`) y tarjeta en `Hecho` confirmada por el
+  autor; retirados de `Pendiente` el cierre manual y la tarjeta.
+- Nueva entrada T-013 para registrar esta tarea.
+- PR por abrir hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #25`.
+
+**Archivos**: `docs/ai-log.md`.
+
+**Comprobado**:
+- PR #24 en GitHub: `merged=true`, squash `7c0582447fcdbd182708ec2f849a8d08b514b2ad`
+  (`docs: actualizar estado de T-011 tras el merge de la PR #22 (#23) (#24)`), base `dev`;
+  rama `docs/23-actualizar-ai-log` borrada (`git ls-remote --heads origin` solo muestra `dev`
+  y `main`); rama local borrada.
+- Issues #23 y #21 en GitHub: `state=closed`, `state_reason=completed`. Tarjetas en `Hecho`
+  confirmadas por el autor (el token actual no accede al Project).
+- Local: `dev` en `7c05824`, al día con `origin/dev`.
+- `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; `git diff --check` sin
+  errores.
+- Solo cambia `docs/ai-log.md`; `web/` y `legacy/` sin cambios.
+
+**Decisiones**:
+- Hacer la actualización en una nueva PR de documentación posterior (regla 6), con nueva
+  issue y rama, sin trabajar directamente en `dev`.
+- Crear la issue #25 para esta tarea, siguiendo la convención de una issue = una rama = una PR.
+- No tocar specs, `README.md`, código ni configuración: el merge no cambia comportamiento ni
+  el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
+
+**Pendiente**:
+- Revisar y mergear la PR (`docs/25-actualizar-ai-log` → `dev`, Squash and merge); después
+  borrar la rama, cerrar la issue #25 a mano como *Completed* y mover la tarjeta a `Hecho` en
+  el Project.
+- Issue #10: publicación y revisión final de seguridad (producción).
+- Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
+
+---
+
 ## T-012 · Actualizar el ai-log tras el merge de la PR #22
 
 - **Fecha**: 2026-12-29
 - **Fase**: 2
 - **Issue**: #23
 - **Rama**: `docs/23-actualizar-ai-log`
-- **PR**: #24 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #24 (base `dev`; squash `7c05824`)
+- **Estado**: mergeada; rama borrada; issue #23 cerrada y tarjeta en `Hecho` confirmada por el autor (actualizado en T-013)
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-011 coherente con la realidad tras el
 merge de la PR #22 (issue #21) —anotar el commit de squash, quitar de `Pendiente` lo ya hecho
@@ -41,8 +95,8 @@ el autor— sin tocar código ni configuración.
 **Hecho**:
 - T-011 (issue #21): PR #22 mergeada con squash `3f94ea3`; rama `docs/21-actualizar-ai-log`
   borrada en GitHub y en local; eliminados de `Pendiente` la revisión/merge de la PR, el
-  borrado de la rama y la confirmación de las tarjetas de #5 y #18; se conservan el cierre
-  manual de la issue #21, producción (issue #10) y la fase 3.
+  borrado de la rama y la confirmación de las tarjetas de #5 y #18; el cierre manual de la
+  issue #21 se completó después (T-013); se conservan producción (issue #10) y la fase 3.
 - T-008 (issue #5) y T-009 (issue #18): retirada la confirmación pendiente de sus tarjetas
   en el Project, confirmadas en `Hecho` por el autor; ambas entradas quedan con
   `Pendiente: ninguno.`
@@ -59,7 +113,8 @@ el autor— sin tocar código ni configuración.
   y `main`).
 - Autor: confirma que las tarjetas de las issues #5 y #18 también están en `Hecho` en el
   Project (el token actual no accede al Project).
-- Issue #21 en GitHub: abierta (se cierra a mano); tarjeta sin confirmar.
+- Issue #21 en GitHub: abierta al crear esta PR (se cierra a mano); cerrada después
+  (`completed`) con tarjeta en `Hecho` confirmada por el autor (T-013).
 - Local: `dev` en `3f94ea3`, al día con `origin/dev`.
 - `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; `git diff --check` sin
   errores.
@@ -74,10 +129,6 @@ el autor— sin tocar código ni configuración.
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Revisar y mergear la PR #24 (`docs/23-actualizar-ai-log` → `dev`, Squash and merge);
-  después borrar la rama, cerrar la issue #23 a mano como *Completed* y mover la tarjeta a
-  `Hecho` en el Project.
-- Cerrar la issue #21 a mano como *Completed* y mover su tarjeta a `Hecho` en el Project.
 - Issue #10: publicación y revisión final de seguridad (producción).
 - Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
 
@@ -90,7 +141,7 @@ el autor— sin tocar código ni configuración.
 - **Issue**: #21
 - **Rama**: `docs/21-actualizar-ai-log`
 - **PR**: #22 (base `dev`; squash `3f94ea3`)
-- **Estado**: mergeada; rama borrada; issue #21 abierta y tarjeta sin confirmar (actualizado en T-012)
+- **Estado**: mergeada; rama borrada; issue #21 cerrada y tarjeta en `Hecho` confirmada por el autor (actualizado en T-013)
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-010 (y las referencias a la issue #6 en
 T-008 y T-009) coherentes con la realidad tras el merge de la PR #20 (issue #6) —anotar el
@@ -132,8 +183,6 @@ commit de squash y retirar de `Pendiente` lo ya hecho— sin tocar código ni co
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Cerrar la issue #21 a mano como *Completed* (las PRs a `dev` no la cierran solas) y mover
-  su tarjeta a `Hecho` en el Project (se mueve a mano; el token actual no accede al Project).
 - Issue #10: publicación y revisión final de seguridad (producción).
 - Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
 
