@@ -24,14 +24,72 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-011 · Actualizar el ai-log tras el merge de la PR #20
+
+- **Fecha**: 2026-12-29
+- **Fase**: 2
+- **Issue**: #21
+- **Rama**: `docs/21-actualizar-ai-log`
+- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
+
+**Objetivo**: cumplir la regla 6 del ai-log: dejar T-010 (y las referencias a la issue #6 en
+T-008 y T-009) coherentes con la realidad tras el merge de la PR #20 (issue #6) —anotar el
+commit de squash y retirar de `Pendiente` lo ya hecho— sin tocar código ni configuración.
+
+**Hecho**:
+- T-010 (issue #6): PR #20 mergeada con squash `1cf8754`; rama `test/6-pruebas-fase-2`
+  borrada en GitHub y en local; issue #6 cerrada (`completed`); tarjeta en `Hecho` confirmada
+  por el autor. Eliminados de `Pendiente` la revisión/merge de la PR, el borrado de la rama,
+  el cierre de la issue y la actualización del propio T-010; se conservan `gitleaks`,
+  producción (issue #10), el residual de n8n y la fase 3.
+- T-008 (issue #5) y T-009 (issue #18): retirada de `Pendiente` la issue #6 (ya hecha en
+  T-010); se mantiene la confirmación en el Project de las tarjetas de las issues #5 y #18
+  (el autor solo ha confirmado la de #6 y el token actual no accede al Project).
+- Nueva entrada T-011 para registrar esta tarea.
+- PR por abrir hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #21`.
+
+**Archivos**: `docs/ai-log.md`.
+
+**Comprobado**:
+- PR #20 en GitHub: `merged=true`, squash `1cf8754b5b68d89c5a1f2f0d676e1c87675d360c`
+  (`test: pruebas de la fase 2 e informe de seguridad (#6) (#20)`), base `dev`; rama remota
+  `test/6-pruebas-fase-2` borrada (`git fetch --prune` → `[deleted] origin/test/6-pruebas-fase-2`;
+  `git ls-remote --heads origin` solo muestra `dev` y `main`).
+- Issue #6 en GitHub: `state=closed`, `state_reason=completed`. Tarjeta en `Hecho` confirmada
+  por el autor. Las tarjetas de las issues #5 y #18 no se pueden comprobar (el token actual no
+  accede al Project).
+- Local: `dev` en `1cf8754`, al día con `origin/dev`; rama local `test/6-pruebas-fase-2`
+  borrada.
+- `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; `git diff --check` sin
+  errores.
+- Solo cambia `docs/ai-log.md`; `web/` y `legacy/` sin cambios.
+
+**Decisiones**:
+- Hacer la actualización en una PR de documentación aparte (regla 6) y no trabajar
+  directamente en `dev`.
+- Crear la issue #21 para esta tarea, siguiendo la convención de una issue = una rama = una PR.
+- No tocar specs, `README.md`, código ni configuración: el merge no cambia comportamiento ni
+  el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
+
+**Pendiente**:
+- Revisar y mergear la PR (`docs/21-actualizar-ai-log` → `dev`); después borrar la rama,
+  cerrar la issue #21 a mano y mover la tarjeta a `Hecho` en el Project.
+- Confirmar en el Project que las tarjetas de las issues #5 y #18 están en `Hecho` (se mueven
+  a mano; el token actual no permite acceder al Project).
+- Issue #10: publicación y revisión final de seguridad (producción).
+- Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
+
+---
+
 ## T-010 · Pruebas de la fase 2 e informe de seguridad
 
 - **Fecha**: 2026-12-29
 - **Fase**: 2
 - **Issue**: #6
 - **Rama**: `test/6-pruebas-fase-2`
-- **PR**: #20 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #20 (base `dev`; squash `1cf8754`)
+- **Estado**: mergeada; rama borrada; issue #6 cerrada y tarjeta en `Hecho` confirmada por el autor (actualizado en T-011)
 
 **Objetivo**: probar de verdad la fase 2 (pruebas negativas y de éxito, cabeceras, CORS,
 límite de peticiones, métodos, honeypot, validación, rutas internas, secretos en git, XSS,
@@ -147,11 +205,6 @@ secretos; scripts de prueba temporales fuera del repositorio):
 - CV y `/api/empleo` (fase 3) fuera de alcance.
 
 **Pendiente**:
-- Revisar y mergear la PR #20 (`test/6-pruebas-fase-2` → `dev`, Squash and merge); después
-  borrar la rama `test/6-pruebas-fase-2` (remota y local con `git branch -D`), cerrar la
-  issue #6 a mano como *Completed* (las PRs a `dev` no la cierran solas) y mover la tarjeta a
-  `Hecho` en el Project.
-- Actualizar el estado de T-010 tras el merge en una PR de documentación posterior (regla 6).
 - `gitleaks` no está instalado: pasarlo antes de publicar.
 - Producción (issue #10): HTTPS/HSTS, `N8N_SECURE_COOKIE=true`, editor tras IP/VPN, SMTP
   real, contraseña del editor, Dependabot/escaneo de imágenes y prueba en más navegadores.
@@ -168,7 +221,7 @@ secretos; scripts de prueba temporales fuera del repositorio):
 - **Issue**: #18
 - **Rama**: `docs/18-actualizar-ai-log`
 - **PR**: #19 (base `dev`; squash `c51c313`)
-- **Estado**: mergeada; rama borrada; issues #18 y #5 cerradas; pendiente solo la issue #6 (actualizado en T-010)
+- **Estado**: mergeada; rama borrada; issues #18 y #5 cerradas (actualizado en T-011)
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-008 y T-007 coherentes con la realidad
 tras los merges de las PR #17 (issue #5) y #16 (issue #15), anotar los commits de squash y
@@ -213,9 +266,6 @@ retirar de `Pendiente` lo ya hecho, sin tocar código ni configuración.
 **Pendiente**:
 - Confirmar en el Project que las tarjetas de las issues #18 y #5 están en `Hecho` (se mueven
   a mano; el token actual no permite acceder al Project).
-- Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
-  incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
-  de `API_KEY_RESERVA`. (En curso en T-010.)
 
 ---
 
@@ -226,7 +276,7 @@ retirar de `Pendiente` lo ya hecho, sin tocar código ni configuración.
 - **Issue**: #5
 - **Rama**: `feat/5-workflow-reserva`
 - **PR**: #17 (base `dev`; squash `8e2f50d`)
-- **Estado**: mergeada; rama borrada; issue #5 cerrada (actualizado en T-010); pendiente confirmar la tarjeta en `Hecho` en el Project
+- **Estado**: mergeada; rama borrada; issue #5 cerrada (actualizado en T-011); pendiente confirmar la tarjeta en `Hecho` en el Project
 
 **Objetivo**: implementar en n8n el backend de `POST /api/reserva` (validación, código de
 referencia, acuse al paciente, aviso interno y registro enmascarado), exportar el workflow sin
@@ -329,9 +379,6 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
 **Pendiente**:
 - Confirmar en el Project que la tarjeta de la issue #5 está en `Hecho` (se mueve a mano; el
   token actual no permite acceder al Project).
-- Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
-  incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
-  de `API_KEY_RESERVA`. (En curso en T-010.)
 
 ---
 
