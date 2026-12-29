@@ -1,7 +1,7 @@
 # Spec 02 — Reserva de cita (fase 2)
 
 - **Estado**: aprobada (PR #12 mergeada); fase 2 implementada y probada en local (issues #3,
-  #4 y #5 mergeadas; #6 con PR abierta pendiente de revisión y merge)
+  #4 y #5 mergeadas; #6 con PR #20 abierta pendiente de revisión y merge)
 - **Fase**: 2
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md) y [`01-ui-ux.md`](01-ui-ux.md)
 - **Issues relacionadas**: #2 (esta spec), #3 (Docker Compose), #4 (Nginx), #5 (workflow n8n),

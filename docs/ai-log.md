@@ -30,8 +30,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #6
 - **Rama**: `test/6-pruebas-fase-2`
-- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
-- **Estado**: pruebas, correcciones y documentación hechas; pendiente de revisión y merge del autor
+- **PR**: #20 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: probar de verdad la fase 2 (pruebas negativas y de éxito, cabeceras, CORS,
 límite de peticiones, métodos, honeypot, validación, rutas internas, secretos en git, XSS,
@@ -64,6 +64,8 @@ confirmada por el autor.
   decisiones.
 - `docs/ai-log.md`: nueva entrada T-010; T-009 actualizada (PR #19 mergeada con squash
   `c51c313`, rama borrada, issues #18 y #5 cerradas) y T-008 (la issue #5 ya está cerrada).
+- PR #20 abierta hacia `dev` con la plantilla de PR, la evidencia del validador, el resumen
+  de las baterías y `Closes #6` (las PRs a `dev` no cierran la issue solas).
 
 **Archivos**: `docker-compose.yml`, `nginx/templates/default.conf.template`,
 `docs/informe-seguridad-fase-2.md` (nuevo), `specs/00-seguridad.md`,
@@ -145,10 +147,10 @@ secretos; scripts de prueba temporales fuera del repositorio):
 - CV y `/api/empleo` (fase 3) fuera de alcance.
 
 **Pendiente**:
-- Revisar y mergear la PR (Squash and merge) hacia `dev`; después borrar la rama
-  `test/6-pruebas-fase-2` (remota y local con `git branch -D`), cerrar la issue #6 a mano
-  como *Completed* (las PRs a `dev` no la cierran solas) y mover la tarjeta a `Hecho` en el
-  Project.
+- Revisar y mergear la PR #20 (`test/6-pruebas-fase-2` → `dev`, Squash and merge); después
+  borrar la rama `test/6-pruebas-fase-2` (remota y local con `git branch -D`), cerrar la
+  issue #6 a mano como *Completed* (las PRs a `dev` no la cierran solas) y mover la tarjeta a
+  `Hecho` en el Project.
 - Actualizar el estado de T-010 tras el merge en una PR de documentación posterior (regla 6).
 - `gitleaks` no está instalado: pasarlo antes de publicar.
 - Producción (issue #10): HTTPS/HSTS, `N8N_SECURE_COOKIE=true`, editor tras IP/VPN, SMTP
