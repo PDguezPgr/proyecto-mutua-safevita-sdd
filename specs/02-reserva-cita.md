@@ -1,7 +1,7 @@
 # Spec 02 — Reserva de cita (fase 2)
 
-- **Estado**: aprobada (PR #12 mergeada); implementación al día de la fase 2 (issues #3 y #4
-  mergeadas; #5 con PR abierta pendiente de revisión y merge; pendiente #6)
+- **Estado**: aprobada (PR #12 mergeada); fase 2 implementada y probada en local (issues #3,
+  #4 y #5 mergeadas; #6 con PR abierta pendiente de revisión y merge)
 - **Fase**: 2
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md) y [`01-ui-ux.md`](01-ui-ux.md)
 - **Issues relacionadas**: #2 (esta spec), #3 (Docker Compose), #4 (Nginx), #5 (workflow n8n),
@@ -94,7 +94,7 @@ demostrar cada afirmación con una prueba.
 | #2 Claves fuera del navegador | `web/` no contiene secretos; el navegador solo llama a `/api/reserva`; los secretos viven en `.env` y en credenciales cifradas de n8n. | `scripts/validar.py`, revisión del diff, búsqueda de secretos |
 | #6 Validación en servidor | Nodo Code de n8n con todas las reglas de la sección 4.4; Nginx valida método y `Content-Type`. | Casos de la tabla de la sección 6.3 |
 | #7 XSS | CSP estricta en Nginx; emails construidos escapando HTML; el frontend ya usa `textContent`; el mensaje se guarda enmascarado/omitido en CSV y se escapa en el correo interno. | Prueba con `<script>` en `mensaje` y revisión del HTML en Mailpit |
-| #8 Logs sin datos sensibles | Formato de log de Nginx sin query string ni cuerpos; n8n a nivel `info`; el flujo no registra el cuerpo recibido; CSV enmascarado; ejecuciones de éxito no guardadas y errores con poda. | Revisión de logs, CSV y variables de ejecución |
+| #8 Logs sin datos sensibles | Formato de log de Nginx sin query string ni cuerpos; n8n a nivel `info`; el flujo no registra el cuerpo recibido; CSV enmascarado; ejecuciones no guardadas ni en éxito ni en error (con `EXECUTIONS_DATA_PRUNE=false` se borran físicamente al terminar; ver 4.6). | Revisión de logs, CSV y variables de ejecución |
 | #9 Rutas de administración | Nginx solo expone `web/` y `POST /api/reserva` (y la reserva de `/api/empleo`); `/webhook/`, `/rest/`, `/n8n/`, `/metrics` no se proxifican. | `curl` a rutas internas → 404/403 |
 | #11 Variables de entorno | `.env` en `.gitignore`, `.env.example` documentado; `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`, `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`, `N8N_DIAGNOSTICS_ENABLED=false`, `N8N_HIRING_BANNER_ENABLED=false`, `N8N_LOG_LEVEL=info`. | `git status`, `docker compose config`, revisión |
 | #12 Límite de peticiones | `limit_req` y `limit_conn` por IP en `/api/` con los valores de la sección 4.2; 429 + `Retry-After: 60`. | Ráfaga con `curl` → 429 |
@@ -105,7 +105,7 @@ demostrar cada afirmación con una prueba.
 | #21 Dependencias | Imágenes Docker fijadas por versión (no `latest`); n8n Community sin nodos de terceros; dependabot/revisión de CVEs cuando exista Compose. | Revisión de `docker-compose.yml` |
 | #23 Archivos expuestos | Solo se monta `web/` en Nginx en modo lectura; `autoindex off`; bloqueo de dotfiles y `*.md`; `specs/`, `docs/`, `legacy/`, `nginx/`, `n8n-workflows/` y `.env` no están dentro del contenedor de Nginx. | `curl` a `/.env`, `/.git/config`, `/legacy/`, `/specs/`, `/docs/` |
 | #24 Secretos en git | Antes del primer commit con Docker: revisar el diff, `.gitignore` y el historial; ningún secreto en `.env.example` ni en el JSON exportado. | `grep`, `git log -p`, `scripts/validar.py` |
-| #25 Rotación de claves | Procedimiento de la spec 00, sección 6: cambiar `API_KEY_RESERVA` en `.env` y en la credencial de n8n, reiniciar Nginx y n8n, y anotar la fecha. | Prueba documentada en el informe F2 |
+| #25 Rotación de claves | Procedimiento de la spec 00, sección 6: cambiar `API_KEY_RESERVA` en `.env` y en la credencial de n8n, reiniciar Nginx y n8n, y anotar la fecha. | Probado en local el 29-dic-2026 (informe F2, sección 5) |
 | #27 Informe y pruebas | `docs/informe-seguridad-fase-2.md` con resultados reales y criterios marcados solo si se probaron. | Issue #6 |
 
 ## 4. Diseño
@@ -170,8 +170,7 @@ Variables fijas de n8n en el Compose (no secretas): `N8N_BLOCK_ENV_ACCESS_IN_NOD
 `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`, `N8N_DIAGNOSTICS_ENABLED=false`,
 `N8N_HIRING_BANNER_ENABLED=false`, `N8N_LOG_LEVEL=info`, `N8N_PORT=5678`,
 `N8N_SECURE_COOKIE=false` (local; en producción `true`), `GENERIC_TIMEZONE=Europe/Madrid`,
-`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, `EXECUTIONS_DATA_PRUNE=true`,
-`EXECUTIONS_DATA_MAX_AGE=24`, `EXECUTIONS_DATA_MAX_COUNT=50`.
+`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, `EXECUTIONS_DATA_PRUNE=false` (ver 4.6).
 
 Variables añadidas en la issue #5 (todas fijas, no secretas):
 
@@ -180,7 +179,8 @@ Variables añadidas en la issue #5 (todas fijas, no secretas):
 | `CODE_ENABLE_STDOUT` | `true` | En n8n 3.x los `console.log` de los nodos Code no salen al log del contenedor en ejecuciones automáticas; con esto sí salen. Solo se escriben mensajes sin datos personales (sección 4.4). |
 | `N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES` | `false` | n8n 3.x bloquea los nodos de archivo dentro de `/home/node/.n8n` (`Access to the file is not allowed`). Se desactiva el bloqueo general solo junto con la restricción siguiente. |
 | `N8N_RESTRICT_FILE_ACCESS_TO` | `/home/node/.n8n/safevita` | Limita los nodos de archivo a esa única subcarpeta; el resto de `.n8n` (base interna, credenciales, claves) sigue sin ser accesible desde los nodos. |
-| `EXECUTIONS_DATA_SAVE_ON_ERROR` | `none` | Comprobado en la #5: sin esta variable, un fallo de escritura del CSV guardaba una ejecución (id 101) cuyo `execution_data` contenía el nombre y el email completos; con `none` ya no se guarda ninguna ejecución de error. La poda (`EXECUTIONS_DATA_PRUNE`, 24 h / 50) se mantiene como respaldo. |
+| `EXECUTIONS_DATA_SAVE_ON_ERROR` | `none` | Comprobado en la #5: sin esta variable, un fallo de escritura del CSV guardaba una ejecución (id 101) cuyo `execution_data` contenía el nombre y el email completos; con `none` ya no se guarda ninguna ejecución de error. |
+| `EXECUTIONS_DATA_PRUNE` | `false` | Cambiado en la #6: con la poda activada (`true`), n8n 3.7.6 marca como borrada la ejecución no guardada pero sus datos (incluida PII) siguen en `execution_data` hasta la siguiente poda periódica; tras los fallos controlados se vieron las ejecuciones 368 y 369 con datos completos. Con `false`, n8n borra físicamente la ejecución al terminar (éxito y error); comprobado `execution_entity`/`execution_data` en `(0,0)` tras fallos y éxito. Las ejecuciones manuales del editor sí se guardan y ya no se podan solas (ver informe F2, sección 4). |
 
 - **Registro CSV**: `/home/node/.n8n/safevita/reservas.csv`, dentro del volumen `n8n_data` y
   fuera de `web/`; Nginx nunca lo sirve. Se crea con cabecera si no existe y sobrevive a
@@ -243,6 +243,12 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
     `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`, sin detalles de n8n. El
     422 de n8n solo puede verse llamando directo al puerto de administración
     (`127.0.0.1:5678`, documentado en 5.2).
+  - **Cabeceras de n8n ocultas (añadido en la #6)**: en las respuestas 200, n8n añade su
+    propia CSP (`sandbox ... allow-scripts`) y, si la petición trae `Origin`,
+    `Access-Control-Allow-Origin: *` y el resto de cabeceras CORS. La location las oculta con
+    `proxy_hide_header` (`Content-Security-Policy` y todas las `Access-Control-Allow-*`) para
+    que el navegador reciba solo la CSP de Nginx y nunca cabeceras CORS. Comprobado en
+    respuestas 200, errores, honeypot y `OPTIONS`.
   - Sin ninguna cabecera `Access-Control-Allow-*`, tampoco en las respuestas de error.
 - **Resto de `/api/`**: `location ^~ /api/ { default_type application/json; return 404 '{"ok":false,"mensaje":"Recurso no encontrado."}'; }`
   (las coincidencias exactas `= /api/reserva` y `= /api/empleo` tienen prioridad). La ruta
@@ -422,10 +428,20 @@ Todas las reglas se aplican en n8n; la validación del navegador es solo comodid
   una instalación limpia de `n8nio/n8n:3.7.6` con `n8n import:workflow --input=...`
   (`Successfully imported 1 workflow`).
 - Los datos de ejecución no se guardan ni en éxito (`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`) ni
-  con errores (`EXECUTIONS_DATA_SAVE_ON_ERROR=none`): comprobado en la #5 que un fallo de
+  con errores (`EXECUTIONS_DATA_SAVE_ON_ERROR=none`). Comprobado en la #5 que un fallo de
   escritura del CSV guardaba en `execution_data` el nombre y el email recibidos; con `none` ya
-  no se guarda ninguna ejecución. La poda (`EXECUTIONS_DATA_PRUNE`, 24 h y 50 ejecuciones) se
-  mantiene como respaldo.
+  no se guarda ninguna ejecución.
+- **Ejecuciones en n8n 3.7.6 (corregido en la #6)**: con la poda activada
+  (`EXECUTIONS_DATA_PRUNE=true`), una ejecución no guardada se marca como borrada
+  (`deletedAt`) pero sus datos (incluida PII) siguen en `execution_data` hasta la siguiente
+  poda periódica. Tras los fallos controlados aparecieron las ejecuciones 368 y 369 con
+  nombre, apellidos, teléfono, email y mensaje ficticios completos. Por eso se pone
+  `EXECUTIONS_DATA_PRUNE=false`: así n8n llama a `deleteInFlightExecution` y borra físicamente
+  la ejecución en cuanto termina. Comprobado con `execution_entity`/`execution_data` en
+  `(0,0)` tras los fallos (Mailpit parado y CSV en solo lectura) y tras una reserva válida
+  (rotación). Residual: mientras la ejecución está en curso existe una fila temporal en la
+  base interna de n8n; las ejecuciones manuales del editor sí se guardan y, al no haber poda,
+  no se borran solas (ver informe F2, sección 4).
 - Enmascarado (para CSV y logs):
   - Email: primera letra del usuario + `***@` + dominio (ej.: `a***@ejemplo.com`).
   - Teléfono: últimos 3 dígitos, el resto como `*` (ej.: `******098` para 9 dígitos).
@@ -603,19 +619,31 @@ Las pruebas manuales están en `scripts/prueba_reserva.sh` (modos `test`, `produ
 
 ### 6.4 Pruebas globales e informe (issue #6)
 
-- [ ] Se ejecutan y anotan todas las pruebas anteriores y las de la tabla de
+- [x] Se ejecutan y anotan todas las pruebas anteriores y las de la tabla de
   `specs/00-seguridad.md` aplicables a la fase 2.
-- [ ] Prueba de extremo a extremo en navegador: rellenar la reserva en `web/reservaOnline.html`
+  *Baterías: HTTP 76/0, validación directa 109/0, éxito/XSS 46/0, fallos controlados 16/0,
+  rotación 17/0 y estáticas/secretos 24/0; resumen y comandos en el informe F2.*
+- [x] Prueba de extremo a extremo en navegador: rellenar la reserva en `web/reservaOnline.html`
   a través de Nginx → alerta de éxito accesible con el código visible, formulario limpio, dos
   correos en Mailpit y fila enmascarada en el CSV.
-- [ ] Un error del servidor (por ejemplo 400 forzado con `curl` o enviando un valor fuera de
+  *Hecha el 28-dic-2026 con Edge real: código `SV-PNSDGS`, `#reserva-exito` con
+  `role="status"`, foco y código visible, formulario limpio, CSV 25→26, Mailpit 30→32, CSP
+  única, sin CORS, sin `X-Api-Key` en cabeceras del navegador y consola vacía.*
+- [x] Un error del servidor (por ejemplo 400 forzado con `curl` o enviando un valor fuera de
   lista) se muestra en la alerta de error de la web sin detalles internos.
-- [ ] `docs/informe-seguridad-fase-2.md` creado con resultados reales, fallos encontrados y
+  *Forzado en el navegador con una opción falsa añadida solo en el DOM: 400 JSON,
+  `#reserva-error` con `role="alert"`, foco, texto exacto con el correo de contacto, sin
+  detalles internos, éxito oculto y formulario conservado; CSV y Mailpit sin cambios.*
+- [x] `docs/informe-seguridad-fase-2.md` creado con resultados reales, fallos encontrados y
   corregidos, riesgos abiertos y pendientes.
-- [ ] La tabla de los 27 requisitos de `specs/00-seguridad.md` actualizada solo con lo probado.
-- [ ] Procedimiento de rotación de `API_KEY_RESERVA` probado y anotado (cambiar en `.env` y
+- [x] La tabla de los 27 requisitos de `specs/00-seguridad.md` actualizada solo con lo probado.
+- [x] Procedimiento de rotación de `API_KEY_RESERVA` probado y anotado (cambiar en `.env` y
   en n8n, reiniciar, comprobar que la clave antigua deja de servir).
-- [ ] Sin secretos ni datos personales reales en capturas, informes, commits o JSON exportados.
+  *Probado el 29-dic-2026: clave antigua directa → 403; reserva por Nginx con la nueva → 200
+  (`SV-379TXS`), CSV 26→27, Mailpit 36→38 y ejecuciones `(0,0)→(0,0)`.*
+- [x] Sin secretos ni datos personales reales en capturas, informes, commits o JSON exportados.
+  *Comprobado con búsqueda propia e historial git; no se han hecho capturas y todos los datos
+  de prueba son ficticios; `gitleaks` no está instalado y queda pendiente antes de publicar.*
 
 ## 7. Fuera de alcance
 

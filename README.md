@@ -6,11 +6,11 @@ Este repositorio muestra cómo una web estática hecha años atrás (HTML + CSS 
 
 ## Estado
 
-**Fase 1 completada (frontend) y fase 2 casi terminada (Docker Compose + reserva de cita).** La web nueva está en `web/`: tres páginas con HTML semántico, CSS propio sin Bootstrap, JavaScript propio sin librerías, imágenes optimizadas y formularios validados en el navegador.
+**Fase 1 completada (frontend) y fase 2 completada y probada en local (Docker Compose + reserva de cita).** La web nueva está en `web/`: tres páginas con HTML semántico, CSS propio sin Bootstrap, JavaScript propio sin librerías, imágenes optimizadas y formularios validados en el navegador.
 
-La reserva de cita ya funciona de principio a fin en local con Docker Compose (`docker-compose.yml`): Nginx sirve `web/` en `http://127.0.0.1:8080/` con CSP, cabeceras de seguridad, límites y proxy de `/api/reserva` hacia n8n (issues #3 y #4); el workflow de n8n (issue #5, exportado en `n8n-workflows/reserva-cita.json`) valida la solicitud, genera el código `SV-XXXXXX`, envía el acuse al paciente y el aviso interno (visibles en Mailpit, `http://127.0.0.1:8025`) y guarda una fila enmascarada en el CSV del volumen `n8n_data`. Queda pendiente la issue #6: pruebas globales de la fase 2 e informe de seguridad. `/api/empleo` sigue devolviendo 404 JSON hasta la fase 3.
+La reserva de cita funciona de principio a fin en local con Docker Compose (`docker-compose.yml`): Nginx sirve `web/` en `http://127.0.0.1:8080/` con CSP, cabeceras de seguridad, límites y proxy de `/api/reserva` hacia n8n (issues #3 y #4); el workflow de n8n (issue #5, exportado en `n8n-workflows/reserva-cita.json`) valida la solicitud, genera el código `SV-XXXXXX`, envía el acuse al paciente y el aviso interno (visibles en Mailpit, `http://127.0.0.1:8025`) y guarda una fila enmascarada en el CSV del volumen `n8n_data`. Las pruebas globales de la fase 2 y el informe de seguridad están hechos (issue #6, PR abierta pendiente de revisión y merge): incluyen pruebas negativas y de éxito, extremo a extremo en navegador real, rotación de `API_KEY_RESERVA` y la corrección de tres fallos (CSP duplicada, CORS `*` y ejecuciones de n8n con PII). `/api/empleo` sigue devolviendo 404 JSON hasta la fase 3.
 
-- Qué se ha hecho y cómo se ha probado: [`specs/01-ui-ux.md`](specs/01-ui-ux.md), [`specs/02-reserva-cita.md`](specs/02-reserva-cita.md) y [`docs/informe-seguridad-fase-1.md`](docs/informe-seguridad-fase-1.md).
+- Qué se ha hecho y cómo se ha probado: [`specs/01-ui-ux.md`](specs/01-ui-ux.md), [`specs/02-reserva-cita.md`](specs/02-reserva-cita.md), [`docs/informe-seguridad-fase-1.md`](docs/informe-seguridad-fase-1.md) y [`docs/informe-seguridad-fase-2.md`](docs/informe-seguridad-fase-2.md).
 - Seguridad (clasificación de los 27 requisitos): [`specs/00-seguridad.md`](specs/00-seguridad.md).
 - Registro de tareas realizadas: [`docs/ai-log.md`](docs/ai-log.md).
 - Cómo se trabaja (ramas, issues, PR, GitHub Projects): [`docs/flujo-de-trabajo.md`](docs/flujo-de-trabajo.md) y [`AGENTS.md`](AGENTS.md).
@@ -28,7 +28,8 @@ proyecto-mutua-safevita-sdd/
 ├── docs/                             # documentación de proceso (no se publica)
 │   ├── ai-log.md                     # registro cronológico de cada tarea realizada
 │   ├── flujo-de-trabajo.md           # ramas, issues, PR, GitHub Projects y Git Bash
-│   └── informe-seguridad-fase-1.md   # comprobaciones, fallos y pendientes de la fase 1
+│   ├── informe-seguridad-fase-1.md   # comprobaciones, fallos y pendientes de la fase 1
+│   └── informe-seguridad-fase-2.md   # pruebas, fallos corregidos y riesgos de la fase 2
 ├── legacy/                           # material original, sin modificar (no se publica)
 │   └── v1-bootstrap/                 # versión antigua con Bootstrap
 │       ├── indexMutuaB.html          # portada original
@@ -159,13 +160,13 @@ Requisitos: **Docker Desktop** arrancado (con Docker Compose v2) y Python solo p
    ```
    Los volúmenes `n8n_data` y `mailpit_data` se conservan (con `docker compose down -v` se borran).
 5. Ver logs de un servicio: `docker compose logs -f nginx` (o `n8n`, `mailpit`).
-6. Tras cambiar algo en `web/` o `nginx/`, reconstruir la imagen de Nginx: `docker compose up -d --build nginx`. Si cambias `API_KEY_RESERVA` en `.env`, recrea Nginx con `docker compose up -d nginx` para que la plantilla se vuelva a procesar.
+6. Tras cambiar algo en `web/` o `nginx/`, reconstruir la imagen de Nginx: `docker compose up -d --build nginx`. Si cambias `API_KEY_RESERVA` en `.env`, actualiza también la credencial Header Auth de n8n, reinicia n8n y recrea Nginx con `docker compose up -d nginx` para que la plantilla se vuelva a procesar; el procedimiento probado está en [`docs/informe-seguridad-fase-2.md`](docs/informe-seguridad-fase-2.md), sección 5.
 
 Notas:
 
 - Todos los puertos se publican solo en `127.0.0.1`; el SMTP de Mailpit (1025) no se publica y solo es accesible dentro de la red interna `safevita`.
 - Versiones fijadas: `nginx:1.30.9-alpine` (base de `nginx/Dockerfile`), `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`. Actualizarlas es una tarea aparte.
-- Nginx ya aplica la CSP y las cabeceras de seguridad, sirve los tipos MIME correctos, hace de proxy de `POST /api/reserva` con `X-Api-Key`, limita tamaño y peticiones y bloquea rutas internas (issue #4). La clave `API_KEY_RESERVA` no se copia en la imagen: se inyecta al arrancar con `envsubst` desde `.env`.
+- Nginx ya aplica la CSP y las cabeceras de seguridad, sirve los tipos MIME correctos, hace de proxy de `POST /api/reserva` con `X-Api-Key`, limita tamaño y peticiones y bloquea rutas internas (issue #4). La clave `API_KEY_RESERVA` no se copia en la imagen: se inyecta al arrancar con `envsubst` desde `.env`. En las respuestas 200 oculta la CSP propia de n8n y sus cabeceras CORS `*` para que el navegador reciba solo las de Nginx (issue #6).
 - El workflow de reserva (`n8n-workflows/reserva-cita.json`) se importa en n8n y se le reasignan las credenciales (siguiente sección). En esta instalación local ya está creado y publicado.
 - El CSV de reservas se crea solo en `/home/node/.n8n/safevita/reservas.csv` (volumen `n8n_data`, nunca dentro de `web/`): `docker compose exec -T n8n cat /home/node/.n8n/safevita/reservas.csv`. Los correos se ven en Mailpit (<http://127.0.0.1:8025/>).
 - Los logs del workflow se ven con `docker compose logs n8n`: solo llevan un id corto de petición, los campos fallidos o el código de referencia, nunca datos personales.
@@ -189,12 +190,15 @@ El JSON exportado **no contiene credenciales** (ni valores ni referencias): al i
 3. Guardar y pulsar **Publish** (botón arriba a la derecha en n8n 3.7.6). Sin publicar, `/webhook/reserva` no existe y Nginx devuelve 502 JSON. El botón *Execute workflow* sirve para probar: deja el webhook escuchando en `/webhook-test/reserva` para **una** llamada por clic.
 4. El CSV se guarda en `/home/node/.n8n/safevita/reservas.csv` (se crea con cabecera si no existe). n8n 3.x bloquea por defecto los nodos de archivo dentro de `.n8n`; el Compose lo permite **solo** en esa subcarpeta (`N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES=false` y `N8N_RESTRICT_FILE_ACCESS_TO=/home/node/.n8n/safevita`). El CSV está dentro del volumen privado `n8n_data`, fuera de `web/` y no lo sirve Nginx.
 5. Los avisos del workflow se escriben con `console.log` y se ven en `docker compose logs n8n` gracias a `CODE_ENABLE_STDOUT=true` (n8n 3.x silencia los `console.log` en ejecuciones automáticas). Los nodos Code de n8n 3.7.6 no tienen `this.logger`, `require` está bloqueado y `console.warn` no sale al log; por eso los avisos van con `console.log('[reserva] WARN ...')` o `INFO`.
-6. Las ejecuciones no se guardan ni en éxito ni con errores (`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none` y `EXECUTIONS_DATA_SAVE_ON_ERROR=none`) para no dejar datos personales en la base interna de n8n; además sigue activa la poda (`EXECUTIONS_DATA_PRUNE`, 24 h y 50 ejecuciones). Por eso la lista *Executions* del editor sale vacía aunque se hagan reservas.
+6. Las ejecuciones no se guardan ni en éxito ni con errores (`EXECUTIONS_DATA_SAVE_ON_SUCCESS=none` y `EXECUTIONS_DATA_SAVE_ON_ERROR=none`) para no dejar datos personales en la base interna de n8n. Además `EXECUTIONS_DATA_PRUNE=false`: en n8n 3.7.6, con la poda activada, las ejecuciones no guardadas se marcan como borradas pero sus datos siguen en `execution_data` hasta la siguiente poda; con la poda desactivada se borran físicamente al terminar (comprobado en éxito y en fallo, `execution_entity`/`execution_data` en `(0,0)`). Por eso la lista *Executions* del editor sale vacía aunque se hagan reservas. Las ejecuciones manuales que se lanzan desde el editor sí se guardan y ya no se podan solas: usar siempre datos ficticios y borrarlas a mano si hace falta.
 
 Notas y limitaciones conocidas de la fase 2 (se recogen en el informe de la issue #6):
 
 - **Sin transacción**: si falla el SMTP se responde 502 sin escribir en el CSV; si falla la escritura del CSV después de enviar los correos se responde 502, pero los dos correos ya habían salido. No hay forma de deshacer un correo enviado.
 - **JSON mal formado**: en acceso directo al puerto de administración de n8n (`127.0.0.1:5678`) n8n responde 422 antes de ejecutar el workflow. A través de Nginx (el único camino del navegador) se convierte en el 400 JSON del contrato con `error_page 400 422`.
+- **Cabeceras de n8n ocultas**: n8n añade su propia CSP y cabeceras CORS `*` en las respuestas 200; Nginx las oculta con `proxy_hide_header` para que el navegador reciba solo la CSP de Nginx y ninguna cabecera `Access-Control-Allow-*`.
+- **Email con espacios o salto de línea final**: el servidor aplica `trim` (según la spec 02) y lo acepta; un salto de línea interno sí se rechaza.
+- **Ejecuciones en curso**: mientras una ejecución está en marcha existe una fila temporal en la base interna de n8n que se borra al terminar; el detalle y el resto de riesgos están en [`docs/informe-seguridad-fase-2.md`](docs/informe-seguridad-fase-2.md), sección 6.
 
 ## Probar la reserva desde la terminal (Git Bash)
 
@@ -224,7 +228,7 @@ En PowerShell, `bash` abre WSL (no Git Bash); usa la ventana de Git Bash o llama
 |---|---|---|---|
 | 0 | Estructura, README y versión original archivada | — | Hecho |
 | 1 | Frontend nuevo: 3 páginas, CSS con variables, accesibilidad y validación en JS | [`00-seguridad.md`](specs/00-seguridad.md), [`01-ui-ux.md`](specs/01-ui-ux.md) | Hecho |
-| 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | [`00-seguridad.md`](specs/00-seguridad.md), [`02-reserva-cita.md`](specs/02-reserva-cita.md) | En curso: Docker Compose base (#3), Nginx seguro (#4) y workflow n8n de reserva (#5) hechos; pendientes pruebas globales e informe (#6) |
+| 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | [`00-seguridad.md`](specs/00-seguridad.md), [`02-reserva-cita.md`](specs/02-reserva-cita.md) | Hecho en local: Docker Compose (#3), Nginx seguro (#4), workflow de reserva (#5) y pruebas globales e informe (#6, PR abierta). Pendiente la puesta en producción (issue #10) |
 | 3 | Automatización de recepción de CV | `specs/03-solicitud-empleo.md` | Pendiente |
 | 4 | Extras, de uno en uno: instrucciones de preparación para pruebas, consulta/cancelación por código, encuesta de satisfacción | — | Idea |
 
@@ -235,7 +239,7 @@ En PowerShell, `bash` abre WSL (no Git Bash); usa la ventana de Git Bash o llama
 - No se recogen contraseñas, tarjetas ni datos de salud. El correo de reserva será un **acuse de solicitud** (con código de referencia), no una cita confirmada, porque no hay agenda real.
 - La validación en el navegador es solo comodidad: la validación real se hará en n8n.
 - Los flujos de n8n se guardan como JSON en `n8n-workflows/`, sin credenciales. Los secretos van en `.env` (ignorado por git).
-- El CSV de reservas vive en el volumen privado `n8n_data` con email, teléfono y mensaje enmascarados (sin nombre ni apellidos), y n8n no guarda ejecuciones ni en éxito ni con errores para no almacenar datos personales. Se mantiene dentro de `n8n_data` por decisión del autor (es más ordenado); la spec 00 (requisito 3 y sección 2) se actualizó para reflejarlo.
+- El CSV de reservas vive en el volumen privado `n8n_data` con email, teléfono y mensaje enmascarados (sin nombre ni apellidos), y n8n no guarda ejecuciones ni en éxito ni con errores para no almacenar datos personales; con `EXECUTIONS_DATA_PRUNE=false` las ejecuciones no guardadas se borran físicamente al terminar. Se mantiene dentro de `n8n_data` por decisión del autor (es más ordenado); la spec 00 (requisito 3 y sección 2) se actualizó para reflejarlo.
 - `web/` es la única carpeta que se publica.
 
 ## Créditos
