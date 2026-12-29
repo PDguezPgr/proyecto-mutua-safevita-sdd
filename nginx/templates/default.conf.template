@@ -161,6 +161,17 @@ server {
         proxy_send_timeout 20s;
         proxy_read_timeout 20s;
         proxy_intercept_errors on;
+        # n8n añade su propia CSP (sandbox...) y Access-Control-Allow-Origin: * cuando
+        # hay cabecera Origin en las respuestas 200 del webhook; se ocultan para que el
+        # navegador reciba solo las cabeceras de Nginx y nunca Access-Control-Allow-*
+        # (issue #6).
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        proxy_hide_header Access-Control-Allow-Headers;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Expose-Headers;
+        proxy_hide_header Access-Control-Max-Age;
         # En Nginx, un error_page en la location anula los heredados del server:
         # hay que repetir aquí los de la API además de los errores del proxy.
         error_page 405 = @method_not_allowed;

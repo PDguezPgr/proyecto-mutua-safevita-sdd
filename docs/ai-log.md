@@ -24,14 +24,151 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-010 · Pruebas de la fase 2 e informe de seguridad
+
+- **Fecha**: 2026-12-29
+- **Fase**: 2
+- **Issue**: #6
+- **Rama**: `test/6-pruebas-fase-2`
+- **PR**: #20 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
+
+**Objetivo**: probar de verdad la fase 2 (pruebas negativas y de éxito, cabeceras, CORS,
+límite de peticiones, métodos, honeypot, validación, rutas internas, secretos en git, XSS,
+fallos controlados, éxito con Mailpit, frontend real por Nginx y rotación de
+`API_KEY_RESERVA`), corregir los fallos que aparezcan, dejar constancia en
+`docs/informe-seguridad-fase-2.md` y actualizar la tabla de los 27 requisitos, las specs, el
+README y este registro. CV y `/api/empleo` (fase 3) quedan fuera de alcance. Se incluye
+además la corrección del estado de T-009 (y de la línea de T-008 sobre la issue #5),
+confirmada por el autor.
+
+**Hecho**:
+- `docs/informe-seguridad-fase-2.md` (nuevo): resumen, tabla de los 27 requisitos, baterías
+  con resultados reales, prueba de extremo a extremo en navegador, 3 fallos encontrados y
+  corregidos, rotación de `API_KEY_RESERVA`, riesgos y pendientes, y cómo reproducir.
+- `nginx/templates/default.conf.template`: en `location = /api/reserva` se añaden
+  `proxy_hide_header Content-Security-Policy` y `proxy_hide_header` para las 6 cabeceras
+  `Access-Control-Allow-*` (`-Origin`, `-Credentials`, `-Headers`, `-Methods`,
+  `-Expose-Headers`, `-Max-Age`) que n8n añadía en las respuestas 200. Nginx reconstruido con
+  `docker compose up -d --build nginx`.
+- `docker-compose.yml`: `EXECUTIONS_DATA_PRUNE: "false"` (con comentario) y eliminadas
+  `EXECUTIONS_DATA_MAX_AGE` y `EXECUTIONS_DATA_MAX_COUNT` (dejan de aplicar). n8n recreado.
+- `specs/00-seguridad.md`: leyenda, tabla de los 27 con estados reales al terminar F2, nota
+  de honestidad, sección «Fase 2 (ya ejecutada)» y nota del procedimiento de rotación en la
+  sección 6.
+- `specs/02-reserva-cita.md`: estado; variables de n8n (4.1) con fila nueva de
+  `EXECUTIONS_DATA_PRUNE` y #8; cabeceras de n8n ocultas (4.2); ejecuciones en n8n 3.7.6
+  (4.6); #25 probado; criterios 6.4 marcados `[x]` con notas de lo probado.
+- `README.md`: estado, árbol con el informe F2, nota de rotación de `API_KEY_RESERVA`, nota
+  de cabeceras ocultas, punto 6 (ejecuciones y poda), limitaciones, hoja de ruta y
+  decisiones.
+- `docs/ai-log.md`: nueva entrada T-010; T-009 actualizada (PR #19 mergeada con squash
+  `c51c313`, rama borrada, issues #18 y #5 cerradas) y T-008 (la issue #5 ya está cerrada).
+- PR #20 abierta hacia `dev` con la plantilla de PR, la evidencia del validador, el resumen
+  de las baterías y `Closes #6` (las PRs a `dev` no cierran la issue solas).
+
+**Archivos**: `docker-compose.yml`, `nginx/templates/default.conf.template`,
+`docs/informe-seguridad-fase-2.md` (nuevo), `specs/00-seguridad.md`,
+`specs/02-reserva-cita.md`, `README.md`, `docs/ai-log.md`.
+
+**Comprobado** (Docker Desktop; `web/` y `legacy/` sin cambios; datos ficticios; sin imprimir
+secretos; scripts de prueba temporales fuera del repositorio):
+- Batería HTTP por Nginx (28-dic-2026) → **76 comprobaciones, 0 fallos**: MIME y cabeceras de
+  seguridad en HTML, CSS, JS e imágenes; sin HSTS en local; sin CORS en web, API, errores,
+  honeypot ni `OPTIONS`; `GET`/`OPTIONS`/`PUT`/`DELETE`/`PATCH` en `/api/reserva` → 405 JSON
+  con `Allow: POST`; 28 rutas internas → 404; `/api/otra`, `/api/reserva/` y `/api/empleo` →
+  404 JSON; JSON inválido/vacío/`null`/array/primitivos → 400 JSON exacto; `text/plain` y
+  formulario → 415; cuerpo de 17.008 B → 413; `X-Api-Key: falsa` + `{}` → 400; honeypot →
+  200 genérico sin CORS, sin fila, sin correos y sin PII en logs; ráfaga de 6 POST → 4 pasan y
+  2 reciben 429 con `Retry-After: 60`; `GET /` sigue 200.
+- Validación directa a n8n (28-dic-2026) → **109 comprobaciones, 0 fallos**: sin clave o con
+  clave falsa → 403; JSON mal formado directo → 422 propio de n8n (documentado); unos 90
+  casos inválidos de todos los campos → 400 JSON exacto sin correos ni filas. En la primera
+  pasada un email con `\n` final se aceptó porque el servidor aplica `trim` (correcto según
+  la spec) y creó `SV-FQXZY9`; se cambió el caso a un salto de línea interno (que sí se
+  rechaza) y la batería se repitió con 109/0.
+- Éxito y XSS por Nginx (28-dic-2026) → **46 comprobaciones, 0 fallos**: reserva válida con
+  `X-Api-Key: falsa`, campo desconocido y franjas desordenadas; fila CSV de 10 columnas con
+  email y teléfono enmascarados, `especialidad`/`medico` como slug y mensaje
+  `[omitido: N caracteres]`; 2 correos con From/Reply-To/asuntos/texto y HTML; XSS
+  `<script>alert(1)</script>` → HTML escapado (`&lt;script&gt;`, `&amp;`, `&quot;`,
+  `&#39;`) y CSV con `[omitido: N caracteres]`; `mensaje` omitido, `null` y fecha de hoy →
+  200; logs de n8n y Nginx sin PII ni clave.
+- Fallos controlados (29-dic-2026) → **16 comprobaciones, 0 fallos**: Mailpit parado → 502
+  JSON exacto con cabeceras, CSP única y sin CORS, CSV 26→26 y, al reiniciar Mailpit,
+  34→34 correos; CSV en solo lectura → 502 exacto, CSV sin cambios (26 líneas) y Mailpit
+  34→36 (los 2 correos ya habían salido); n8n parado → 502 exacto, `GET /` sigue 200, CSV 26 y
+  Mailpit 36; logs nuevos sin PII ni clave; ejecuciones `(0,0) → (0,0)`.
+- Rotación de `API_KEY_RESERVA` (29-dic-2026) → **17 comprobaciones, 0 fallos**: credencial
+  Header Auth exportada descifrada a `/tmp/cred_header.json` dentro de n8n, `data.value`
+  cambiado por stdin, importada y temporales borrados (sin imprimir valores); `.env`
+  actualizado; n8n reiniciado y Nginx recreado (`--force-recreate`); `nginx -t` OK; clave
+  antigua directa → 403; sin clave → 403; reserva por Nginx con la clave nueva → 200
+  (`SV-379TXS`), CSP única y sin CORS; CSV 26→27, Mailpit 36→38, ejecuciones `(0,0) → (0,0)`.
+- Comprobaciones estáticas y de secretos (29-dic-2026) → **24 comprobaciones, 0 fallos**:
+  `.env` no versionado y sí ignorado; sin CSV/BD/logs versionados; `legacy/` sin cambios frente
+  a `dev`; `git log --all -p` y árbol de trabajo sin los valores actuales de
+  `N8N_ENCRYPTION_KEY`, `N8N_USER_MANAGEMENT_JWT_SECRET` ni `API_KEY_RESERVA`; sin patrones
+  evidentes de claves; `web/` (29 archivos) sin claves, cabeceras secretas ni URLs de n8n,
+  solo `/api/reserva` y `/api/empleo`; `n8n-workflows/reserva-cita.json` sin credenciales,
+  `webhookId` ni secretos y **coincide con el workflow activo** (15 nodos); logs actuales sin
+  secretos ni PII; imagen Nginx sin la clave actual, conserva `${API_KEY_RESERVA}`, 0 CSV y
+  30 archivos html; CSV con cabecera de 10 columnas y 27 líneas. `gitleaks` no está instalado:
+  se usó búsqueda propia y `git log -p`.
+- Acceso directo a n8n: `/rest/workflows`, `/rest/credentials` y `/rest/login` → 401; editor
+  `/` → 200; puertos 8080, 5678 y 8025 publicados solo en `127.0.0.1`.
+- Extremo a extremo en Edge real (28-dic-2026) → **OK**: éxito `SV-PNSDGS` (`#reserva-exito`
+  con `role="status"`, foco y código visible, formulario limpio, CSV 25→26, Mailpit 30→32,
+  CSP única, sin CORS, sin `X-Api-Key` en las cabeceras del navegador y consola vacía); error
+  forzado con una opción falsa añadida solo en el DOM (`#reserva-error` con `role="alert"`,
+  foco, texto exacto sin detalles internos, éxito oculto, formulario conservado; CSV y Mailpit
+  26/32 sin cambios).
+- Validador: `python -X utf8 scripts/validar.py` → **8 OK, 0 avisos, 0 fallos**;
+  `git diff --check` sin errores; `docker compose config --quiet` rc=0.
+- GitHub: PR #19 mergeada con squash `c51c313`; ramas remotas solo `dev` y `main`; issues
+  #18 y #5 cerradas (`completed`); #6 abierta.
+
+**Decisiones**:
+- Incluir en la PR de #6 las correcciones de los tres fallos detectados (Nginx y Compose),
+  explicándolo en la PR.
+- `EXECUTIONS_DATA_PRUNE=false` en lugar de poda activa: con la poda activada, n8n 3.7.6 hace
+  soft-delete de las ejecuciones no guardadas y retiene `execution_data` (PII) hasta la poda
+  periódica; con `false` se borra físicamente al terminar. Contrapartida documentada: las
+  ejecuciones manuales del editor sí se guardan y ya no se podan solas.
+- Rotación hecha por CLI de n8n (export/import de la credencial cifrada, archivos temporales
+  borrados, sin imprimir valores), `.env` actualizado, n8n reiniciado y Nginx recreado.
+- Email con salto de línea final: se normaliza con `trim` y se acepta (correcto según la
+  spec); el salto interno se rechaza.
+- En el CSV, `especialidad` y `medico` se guardan como slug (contrato de la spec); el escape
+  HTML del apóstrofo (`O&#39;Connor`) se comprobó en el aviso interno.
+- Incluir en la PR de #6 la corrección del estado de T-009 (y de la línea de T-008 sobre la
+  issue #5), confirmada por el autor.
+- No tocar `n8n-workflows/reserva-cita.json`: verificado idéntico al workflow activo.
+- CV y `/api/empleo` (fase 3) fuera de alcance.
+
+**Pendiente**:
+- Revisar y mergear la PR #20 (`test/6-pruebas-fase-2` → `dev`, Squash and merge); después
+  borrar la rama `test/6-pruebas-fase-2` (remota y local con `git branch -D`), cerrar la
+  issue #6 a mano como *Completed* (las PRs a `dev` no la cierran solas) y mover la tarjeta a
+  `Hecho` en el Project.
+- Actualizar el estado de T-010 tras el merge en una PR de documentación posterior (regla 6).
+- `gitleaks` no está instalado: pasarlo antes de publicar.
+- Producción (issue #10): HTTPS/HSTS, `N8N_SECURE_COOKIE=true`, editor tras IP/VPN, SMTP
+  real, contraseña del editor, Dependabot/escaneo de imágenes y prueba en más navegadores.
+- Residual de n8n: fila temporal en la base interna mientras la reserva está en curso;
+  ejecuciones manuales del editor que se guardan y no se podan solas.
+- Fase 3: CV, `/api/empleo` y validación de archivos en servidor.
+
+---
+
 ## T-009 · Actualizar el ai-log tras el merge de la PR #17
 
 - **Fecha**: 2026-12-28
 - **Fase**: 2
 - **Issue**: #18
 - **Rama**: `docs/18-actualizar-ai-log`
-- **PR**: #19 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #19 (base `dev`; squash `c51c313`)
+- **Estado**: mergeada; rama borrada; issues #18 y #5 cerradas; pendiente solo la issue #6 (actualizado en T-010)
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-008 y T-007 coherentes con la realidad
 tras los merges de las PR #17 (issue #5) y #16 (issue #15), anotar los commits de squash y
@@ -74,12 +211,11 @@ retirar de `Pendiente` lo ya hecho, sin tocar código ni configuración.
   (sigue pendiente la issue #6).
 
 **Pendiente**:
-- Revisar y mergear la PR #19 (`docs/18-actualizar-ai-log` → `dev`); después borrar la rama,
-  cerrar la issue #18 a mano y mover la tarjeta a `Hecho` en el Project.
-- Cerrar la issue #5 a mano y mover su tarjeta a `Hecho` en el Project.
+- Confirmar en el Project que las tarjetas de las issues #18 y #5 están en `Hecho` (se mueven
+  a mano; el token actual no permite acceder al Project).
 - Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
   incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
-  de `API_KEY_RESERVA`.
+  de `API_KEY_RESERVA`. (En curso en T-010.)
 
 ---
 
@@ -90,7 +226,7 @@ retirar de `Pendiente` lo ya hecho, sin tocar código ni configuración.
 - **Issue**: #5
 - **Rama**: `feat/5-workflow-reserva`
 - **PR**: #17 (base `dev`; squash `8e2f50d`)
-- **Estado**: mergeada; rama borrada; pendiente cerrar la issue #5 a mano y mover la tarjeta a `Hecho` en el Project
+- **Estado**: mergeada; rama borrada; issue #5 cerrada (actualizado en T-010); pendiente confirmar la tarjeta en `Hecho` en el Project
 
 **Objetivo**: implementar en n8n el backend de `POST /api/reserva` (validación, código de
 referencia, acuse al paciente, aviso interno y registro enmascarado), exportar el workflow sin
@@ -191,10 +327,11 @@ acordado con el autor (`scripts/prueba_reserva.sh`).
   documentación posterior (regla 6).
 
 **Pendiente**:
-- Cerrar la issue #5 a mano (*Completed*) y mover la tarjeta a `Hecho` en el Project.
+- Confirmar en el Project que la tarjeta de la issue #5 está en `Hecho` (se mueve a mano; el
+  token actual no permite acceder al Project).
 - Issue #6: pruebas globales de la fase 2 e informe `docs/informe-seguridad-fase-2.md`;
   incluir la limitación de que no hay transacción entre correos y CSV y la prueba de rotación
-  de `API_KEY_RESERVA`.
+  de `API_KEY_RESERVA`. (En curso en T-010.)
 
 ---
 
