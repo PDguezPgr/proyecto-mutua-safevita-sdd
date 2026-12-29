@@ -180,8 +180,10 @@ git push -u origin feat/4-docker-compose
    La issue **no** se cierra sola en PRs hacia `dev` aunque hayas puesto `Closes #N` (solo
    ocurre si la PR va a la rama por defecto): ciérrala a mano como *Completed* y mueve la
    tarjeta a `Hecho` (o comprueba que el workflow del Project lo hace). Después, actualiza su
-   entrada del `ai-log` (estado mergeada, commit de squash y pendientes ya hechos fuera) en una
-   PR de documentación posterior; no se toca `dev` directamente.
+   entrada del `ai-log` (estado mergeada, commit de squash y pendientes ya hechos fuera) en la
+   siguiente PR que toque `docs/ai-log.md`; no se toca `dev` directamente ni se abre una PR
+   solo para actualizar el ai-log. Las PRs de documentación no generan otra PR posterior solo
+   para anotar su propio merge.
 9. Limpiar en local:
 
 ```bash
