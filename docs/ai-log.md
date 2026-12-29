@@ -30,7 +30,7 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 2
 - **Issue**: #25
 - **Rama**: `docs/25-actualizar-ai-log`
-- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
+- **PR**: #26 (base `dev`)
 - **Estado**: PR abierta; pendiente de revisión y merge del autor
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-012 y T-011 coherentes con la realidad
@@ -46,7 +46,8 @@ código ni configuración.
 - T-011 (issue #21): issue #21 cerrada (`completed`) y tarjeta en `Hecho` confirmada por el
   autor; retirados de `Pendiente` el cierre manual y la tarjeta.
 - Nueva entrada T-013 para registrar esta tarea.
-- PR por abrir hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #25`.
+- PR #26 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #25`
+  (las PRs a `dev` no cierran la issue solas).
 
 **Archivos**: `docs/ai-log.md`.
 
@@ -70,9 +71,9 @@ código ni configuración.
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Revisar y mergear la PR (`docs/25-actualizar-ai-log` → `dev`, Squash and merge); después
-  borrar la rama, cerrar la issue #25 a mano como *Completed* y mover la tarjeta a `Hecho` en
-  el Project.
+- Revisar y mergear la PR #26 (`docs/25-actualizar-ai-log` → `dev`, Squash and merge);
+  después borrar la rama, cerrar la issue #25 a mano como *Completed* y mover la tarjeta a
+  `Hecho` en el Project.
 - Issue #10: publicación y revisión final de seguridad (producción).
 - Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
 
