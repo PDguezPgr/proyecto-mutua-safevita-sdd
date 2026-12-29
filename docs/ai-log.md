@@ -24,14 +24,68 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-014 · Actualizar el ai-log tras el merge de la PR #26
+
+- **Fecha**: 2026-12-29
+- **Fase**: 2
+- **Issue**: #27
+- **Rama**: `docs/27-actualizar-ai-log`
+- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor
+
+**Objetivo**: cumplir la regla 6 del ai-log: dejar T-013 coherente con la realidad tras el
+merge de la PR #26 (issue #25) —anotar el commit de squash y quitar de `Pendiente` lo ya
+hecho— sin tocar código ni configuración.
+
+**Hecho**:
+- T-013 (issue #25): PR #26 mergeada con squash `4b03d51`; rama `docs/25-actualizar-ai-log`
+  borrada en GitHub y en local; issue #25 cerrada (`completed`); eliminados de `Pendiente` la
+  revisión/merge de la PR, el borrado de la rama y el cierre de la issue; se conservan la
+  confirmación de la tarjeta de #25 en el Project (el token actual no accede), producción
+  (issue #10) y la fase 3.
+- Nueva entrada T-014 para registrar esta tarea.
+- PR por abrir hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #27`.
+
+**Archivos**: `docs/ai-log.md`.
+
+**Comprobado**:
+- PR #26 en GitHub: `merged=true`, squash `4b03d51e64b8ca5627a1a437f7ae2199d44da0af`
+  (`docs: actualizar estado de T-012 tras el merge de la PR #24 (#25) (#26)`), base `dev`;
+  rama `docs/25-actualizar-ai-log` borrada (`git ls-remote --heads origin` solo muestra `dev`
+  y `main`); rama local borrada.
+- Issue #25 en GitHub: `state=closed`, `state_reason=completed`. Tarjeta en el Project sin
+  confirmar (el token actual no accede).
+- Local: `dev` en `4b03d51`, al día con `origin/dev`.
+- `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; `git diff --check` sin
+  errores.
+- Solo cambia `docs/ai-log.md`; `web/` y `legacy/` sin cambios.
+
+**Decisiones**:
+- Hacer la actualización en una nueva PR de documentación posterior (regla 6), con nueva
+  issue y rama, sin trabajar directamente en `dev`.
+- Crear la issue #27 para esta tarea, siguiendo la convención de una issue = una rama = una PR.
+- No tocar specs, `README.md`, código ni configuración: el merge no cambia comportamiento ni
+  el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
+
+**Pendiente**:
+- Revisar y mergear la PR (`docs/27-actualizar-ai-log` → `dev`, Squash and merge); después
+  borrar la rama, cerrar la issue #27 a mano como *Completed* y mover la tarjeta a `Hecho` en
+  el Project.
+- Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
+  token actual no accede al Project).
+- Issue #10: publicación y revisión final de seguridad (producción).
+- Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
+
+---
+
 ## T-013 · Actualizar el ai-log tras el merge de la PR #24
 
 - **Fecha**: 2026-12-29
 - **Fase**: 2
 - **Issue**: #25
 - **Rama**: `docs/25-actualizar-ai-log`
-- **PR**: #26 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor
+- **PR**: #26 (base `dev`; squash `4b03d51`)
+- **Estado**: mergeada; rama borrada; issue #25 cerrada; tarjeta en el Project sin confirmar (actualizado en T-014)
 
 **Objetivo**: cumplir la regla 6 del ai-log: dejar T-012 y T-011 coherentes con la realidad
 tras el merge de la PR #24 (issue #23) —anotar el commit de squash, quitar de `Pendiente` lo
@@ -71,9 +125,8 @@ código ni configuración.
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Revisar y mergear la PR #26 (`docs/25-actualizar-ai-log` → `dev`, Squash and merge);
-  después borrar la rama, cerrar la issue #25 a mano como *Completed* y mover la tarjeta a
-  `Hecho` en el Project.
+- Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
+  token actual no accede al Project).
 - Issue #10: publicación y revisión final de seguridad (producción).
 - Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
 
