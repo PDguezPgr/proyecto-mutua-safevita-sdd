@@ -26,19 +26,87 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
-## T-014 · Corregir la regla 6 del ai-log y actualizar T-013
+## T-015 · Corregir la regla 6 del ai-log y dejar constancia del bucle de PRs de sincronización
+
+- **Fecha**: 2026-12-29
+- **Fase**: 2
+- **Issue**: #29
+- **Rama**: `docs/29-corregir-regla-6`
+- **PR**: por abrir; base `dev` (el número se anota en un commit posterior)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor (última entrada de la
+  cadena: tras su merge no hace falta otra PR de sincronización según la regla 6 revisada)
+
+**Objetivo**: actualizar T-014 tras el merge de la PR #28 (issue #27), corregir la regla 6 del
+ai-log para evitar el bucle de PRs de sincronización y dejar constancia de la causa, sin tocar
+código ni configuración.
+
+**Hecho**:
+- T-014 (issue #27): PR #28 mergeada con squash `d4cd8d9`; rama `docs/27-actualizar-ai-log`
+  borrada en GitHub y en local; eliminados de `Pendiente` la revisión/merge de la PR y el
+  borrado de la rama; se conservan el cierre de la issue #27, la confirmación de la tarjeta
+  de #25, producción (issue #10) y la fase 3.
+- `docs/ai-log.md`: nueva regla 6. La actualización posterior al merge se anota en la
+  siguiente PR que toque el ai-log (nunca directamente en `dev`); no se abre una PR solo para
+  actualizar el ai-log y las PRs de documentación no generan otra PR posterior solo para
+  anotar su propio merge.
+- `docs/flujo-de-trabajo.md`: paso 8 alineado con la nueva regla 6.
+- Constancia en esta entrada (T-015) de que las PRs #22, #24, #26 y #28 fueron PRs de
+  sincronización encadenadas por la aplicación incorrecta de la antigua regla 6: cada una
+  añadía una entrada nueva que a su vez parecía requerir otra PR.
+- PR por abrir hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #29`.
+
+**Archivos**: `docs/ai-log.md`, `docs/flujo-de-trabajo.md`.
+
+**Comprobado**:
+- PR #28 en GitHub: `merged=true`, squash `d4cd8d9c8508044a7abfc4c903043225ac9f2cea`
+  (`docs: actualizar estado de T-013 tras el merge de la PR #26 (#27) (#28)`), base `dev`;
+  rama `docs/27-actualizar-ai-log` borrada (`git ls-remote --heads origin` solo muestra `dev`
+  y `main`); rama local borrada.
+- Issue #27 en GitHub: abierta (se cierra a mano); tarjeta sin confirmar.
+- Issues #25, #23 y #21: cerradas (`completed`). Tarjetas de #23 y #21 confirmadas en `Hecho`
+  por el autor; la de #25, sin confirmar (el token actual no accede al Project).
+- Local: `dev` en `d4cd8d9`, al día con `origin/dev`.
+- `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; `git diff --check` sin
+  errores.
+- Solo cambian `docs/ai-log.md` y `docs/flujo-de-trabajo.md`; `web/` y `legacy/` sin cambios.
+
+**Decisiones**:
+- Reconocer el error de proceso: la regla 6 se pensó para PRs de tarea, pero aplicada a las
+  PRs de documentación generaba una cadena infinita de PRs de sincronización
+  (#22 → #24 → #26 → #28); se corrige la regla en vez de abrir otra PR de actualización.
+- La PR #28 se mergeó mientras se preparaba la corrección (con la redacción inicial, solo de
+  sincronización); la corrección se hace en esta PR nueva (issue #29) para no tocar `dev`
+  directamente.
+- No reescribir el historial de `dev` ni borrar issues cerradas o PRs mergeadas: GitHub no
+  permite borrar PRs mergeadas, reescribir `dev` rompería la trazabilidad y además se perdió
+  una rama por un cruce de tiempos; quedan como constancia, explicada aquí.
+- No tocar specs, `README.md`, código ni configuración: el merge no cambia comportamiento ni
+  el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
+
+**Pendiente**:
+- Revisar y mergear la PR (`docs/29-corregir-regla-6` → `dev`, Squash and merge); después
+  borrar la rama, cerrar la issue #29 a mano como *Completed* y mover la tarjeta a `Hecho` en
+  el Project.
+- Cerrar la issue #27 a mano como *Completed* y mover su tarjeta a `Hecho` en el Project.
+- Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
+  token actual no accede al Project).
+- Issue #10: publicación y revisión final de seguridad (producción).
+- Fase 3: issues #7 (spec), #8 (workflow de empleo) y #9 (pruebas e informe).
+
+---
+
+## T-014 · Actualizar el ai-log tras el merge de la PR #26
 
 - **Fecha**: 2026-12-29
 - **Fase**: 2
 - **Issue**: #27
 - **Rama**: `docs/27-actualizar-ai-log`
-- **PR**: #28 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor (última entrada de
-  sincronización: tras su merge no hace falta otra PR según la regla 6 revisada)
+- **PR**: #28 (base `dev`; squash `d4cd8d9`)
+- **Estado**: mergeada; rama borrada; issue #27 abierta y tarjeta sin confirmar (actualizado en T-015)
 
-**Objetivo**: actualizar T-013 tras el merge de la PR #26 (issue #25) y corregir la regla 6
-del ai-log, que aplicada a las propias PRs de documentación encadenaba una PR de
-sincronización tras otra, sin tocar código ni configuración.
+**Objetivo**: cumplir la regla 6 del ai-log: dejar T-013 coherente con la realidad tras el
+merge de la PR #26 (issue #25) —anotar el commit de squash y quitar de `Pendiente` lo ya
+hecho— sin tocar código ni configuración.
 
 **Hecho**:
 - T-013 (issue #25): PR #26 mergeada con squash `4b03d51`; rama `docs/25-actualizar-ai-log`
@@ -46,44 +114,41 @@ sincronización tras otra, sin tocar código ni configuración.
   revisión/merge de la PR, el borrado de la rama y el cierre de la issue; se conservan la
   confirmación de la tarjeta de #25 en el Project (el token actual no accede), producción
   (issue #10) y la fase 3.
-- `docs/ai-log.md`: nueva regla 6. La actualización posterior al merge se anota en la
-  siguiente PR que toque el ai-log; no se abre una PR solo para actualizarlo ni se encadena
-  una PR de documentación por cada merge; las PRs de documentación no generan otra PR
-  posterior solo para anotar su propio merge.
-- `docs/flujo-de-trabajo.md`: paso 8 alineado con la nueva regla 6.
-- Constancia en esta entrada (T-014) de que las PRs #22, #24, #26 y #28 fueron PRs de
-  sincronización encadenadas por la aplicación incorrecta de la antigua regla 6; las ya
-  mergeadas se conservan en el historial (no se reescribe `dev`).
+- Nueva entrada T-014 para registrar esta tarea.
 - PR #28 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes #27`
   (las PRs a `dev` no cierran la issue solas).
 
-**Archivos**: `docs/ai-log.md`, `docs/flujo-de-trabajo.md`.
+**Archivos**: `docs/ai-log.md`.
 
 **Comprobado**:
 - PR #26 en GitHub: `merged=true`, squash `4b03d51e64b8ca5627a1a437f7ae2199d44da0af`
   (`docs: actualizar estado de T-012 tras el merge de la PR #24 (#25) (#26)`), base `dev`;
   rama `docs/25-actualizar-ai-log` borrada (`git ls-remote --heads origin` solo muestra `dev`
   y `main`); rama local borrada.
+- PR #28 en GitHub: `merged=true`, squash `d4cd8d9c8508044a7abfc4c903043225ac9f2cea`
+  (`docs: actualizar estado de T-013 tras el merge de la PR #26 (#27) (#28)`), base `dev`;
+  rama `docs/27-actualizar-ai-log` borrada; rama local borrada.
 - Issue #25 en GitHub: `state=closed`, `state_reason=completed`. Tarjeta en el Project sin
   confirmar (el token actual no accede).
-- Local: `dev` en `4b03d51`, al día con `origin/dev`.
+- Local: `dev` en `4b03d51` al abrir la PR #28 y en `d4cd8d9` tras su merge, al día con
+  `origin/dev`.
 - `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos; `git diff --check` sin
   errores.
-- Solo cambian `docs/ai-log.md` y `docs/flujo-de-trabajo.md`; `web/` y `legacy/` sin cambios.
+- Solo cambia `docs/ai-log.md`; `web/` y `legacy/` sin cambios.
 
 **Decisiones**:
-- Reconocer el error de proceso: la regla 6 se pensó para PRs de tarea, pero al crear una
-  entrada nueva por cada PR de sincronización se volvía recursiva; se corrige la regla en vez
-  de seguir abriendo PRs de actualización.
-- No reescribir el historial de `dev` ni borrar issues cerradas o PRs mergeadas: quedan como
-  constancia; la PR #28 (aún sin mergear) se reutiliza como última PR, ya con la corrección.
+- Hacer la actualización en una nueva PR de documentación posterior (regla 6), con nueva
+  issue y rama, sin trabajar directamente en `dev`.
+- Crear la issue #27 para esta tarea, siguiendo la convención de una issue = una rama = una PR.
+- La PR #28 se mergeó con la redacción inicial (solo sincronización) antes de que se pudiera
+  incorporar la corrección de la regla 6; esa corrección y la constancia de la cadena están
+  en T-015.
 - No tocar specs, `README.md`, código ni configuración: el merge no cambia comportamiento ni
   el estado de la fase (siguen pendientes la issue #10 de producción y la fase 3).
 
 **Pendiente**:
-- Revisar y mergear la PR #28 (`docs/27-actualizar-ai-log` → `dev`, Squash and merge);
-  después borrar la rama, cerrar la issue #27 a mano como *Completed* y mover la tarjeta a
-  `Hecho` en el Project.
+- Cerrar la issue #27 a mano como *Completed* (las PRs a `dev` no la cierran solas) y mover
+  su tarjeta a `Hecho` en el Project (se mueve a mano; el token actual no accede al Project).
 - Confirmar que la tarjeta de la issue #25 está en `Hecho` en el Project (se mueve a mano; el
   token actual no accede al Project).
 - Issue #10: publicación y revisión final de seguridad (producción).
