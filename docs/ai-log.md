@@ -122,6 +122,13 @@ los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
 - `vm_nodos.js` (harness local de los nodos Code): 251 comprobaciones, 0 fallos.
 - `python -X utf8 scripts/validar.py`: 8 OK, 0 avisos, 0 fallos (salida en la PR);
   `git diff --check` sin errores.
+- Limpieza final del entorno tras las pruebas (18 comprobaciones, 0 fallos): Mailpit
+  vaciado, `empleo.csv` de prueba eliminado (se recrea con cabecera en la primera solicitud
+  válida), `reservas.csv` restaurado byte a byte desde la copia previa a 6.3 conservando
+  dueño y permisos (`node:node 644`, 28 líneas), `/tmp` de n8n vacío, `storage` sin archivos
+  (solo directorios vacíos de n8n), BD `(0,0)`, sin `CV-*` ni temporales de credenciales,
+  servicios sanos, `GET /` 200, `GET /api/empleo` 405 y webhooks de empleo y reserva
+  registrados (directo sin clave → 403).
 - No se ha probado en navegador real ni se ha ejecutado el informe de seguridad de la fase
   3 (issue #9); no se ha tocado `web/`.
 
