@@ -1,15 +1,20 @@
-# Configuración de Nginx para la fase 2 (issues #3 y #4).
+# Configuración de Nginx para las fases 2 y 3 (issues #3, #4 y #8).
 #
 # Este archivo es una PLANTILLA: al arrancar el contenedor, el entrypoint oficial de
-# Nginx sustituye ${API_KEY_RESERVA} por el valor de la variable de entorno del mismo
-# nombre (envsubst) y escribe el resultado en /etc/nginx/conf.d/default.conf.
-# La clave real nunca se copia en la imagen ni se versiona; vive solo en .env.
+# Nginx sustituye ${API_KEY_RESERVA} y ${API_KEY_EMPLEO} por el valor de las variables
+# de entorno del mismo nombre (envsubst) y escribe el resultado en
+# /etc/nginx/conf.d/default.conf. Las claves reales nunca se copian en la imagen ni se
+# versionan; viven solo en .env.
 #
-# Reglas según specs/02-reserva-cita.md (sección 4.2) y specs/00-seguridad.md.
+# Reglas según specs/02-reserva-cita.md (sección 4.2), specs/03-solicitud-empleo.md
+# (sección 4.2) y specs/00-seguridad.md.
 
 # Zonas de límite por IP (contexto http: este archivo se incluye dentro de http {}).
+# Empleo tiene zonas propias para que una ráfaga suya no afecte al límite de reserva.
 limit_req_zone $binary_remote_addr zone=api_reserva:10m rate=5r/m;
+limit_req_zone $binary_remote_addr zone=api_empleo:10m rate=5r/m;
 limit_conn_zone $binary_remote_addr zone=api_conn:10m;
+limit_conn_zone $binary_remote_addr zone=api_empleo_conn:10m;
 
 # Log de acceso sin query string ni User-Agent (spec 4.2).
 log_format safevita '$remote_addr - [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent';
@@ -128,7 +133,68 @@ server {
         return 404;
     }
 
-    # --- API de reserva: única ruta proxificada a n8n ---
+    # --- API de empleo: multipart con CV, cuerpo hasta 6 MiB (spec 03, 4.2) ---
+
+    location = /api/empleo {
+        limit_req zone=api_empleo burst=3 nodelay;
+        limit_conn api_empleo_conn 10;
+        # Solo aquí se admite un cuerpo de hasta 6 MiB (CV de hasta 5 MiB más las
+        # partes de texto y las cabeceras multipart) y se mantiene en memoria, sin
+        # archivo temporal en disco. El límite global (1m) y el de /api/reserva (16k)
+        # no cambian.
+        client_max_body_size 6m;
+        client_body_buffer_size 6m;
+
+        # Solo POST.
+        if ($request_method != POST) {
+            return 405;
+        }
+
+        # Solo multipart/form-data con un parámetro boundary= no vacío.
+        if ($content_type !~* "^multipart/form-data\s*;\s*boundary=(\"[^\"]+\"|[^;\s]+)") {
+            return 415;
+        }
+
+        proxy_pass http://n8n:5678/webhook/empleo;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # Se sobrescribe para no confiar en cabeceras enviadas por el cliente.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # La clave se inyecta al arrancar con envsubst y sobrescribe cualquier
+        # X-Api-Key que envíe el cliente.
+        proxy_set_header X-Api-Key "${API_KEY_EMPLEO}";
+        # No se reenvían cookies al proxy.
+        proxy_set_header Cookie "";
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+        proxy_intercept_errors on;
+        # n8n añade su propia CSP (sandbox...) y Access-Control-Allow-* cuando hay
+        # cabecera Origin en las respuestas 200 del webhook; se ocultan para que el
+        # navegador reciba solo las cabeceras de Nginx y nunca Access-Control-Allow-*.
+        proxy_hide_header Content-Security-Policy;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        proxy_hide_header Access-Control-Allow-Headers;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Expose-Headers;
+        proxy_hide_header Access-Control-Max-Age;
+        # En Nginx, un error_page en la location anula los heredados del server:
+        # hay que repetir aquí los de la API además de los errores del proxy.
+        error_page 405 = @method_not_allowed;
+        error_page 413 = @payload_too_large;
+        error_page 415 = @unsupported_media_type;
+        error_page 429 = @too_many_requests;
+        # 400 del workflow y 422 de n8n por cuerpo mal formado -> 400 JSON de validación.
+        error_page 400 422 = @datos_invalidos;
+        # Los errores de n8n (incluido 403 de la cabecera) se convierten en un 502
+        # JSON genérico, sin páginas suyas.
+        error_page 401 403 404 500 502 503 504 = @bad_gateway;
+    }
+
+    # --- API de reserva: ruta proxificada a n8n con JSON (spec 02, 4.2) ---
 
     location = /api/reserva {
         limit_req zone=api_reserva burst=3 nodelay;
@@ -184,8 +250,8 @@ server {
         error_page 401 403 404 500 502 503 504 = @bad_gateway;
     }
 
-    # Cualquier otra ruta /api/... -> 404 JSON (incluye /api/reserva/ y /api/empleo
-    # hasta que la spec 03 defina su proxy y su clave).
+    # Cualquier otra ruta /api/... -> 404 JSON (incluye /api/reserva/, /api/empleo/,
+    # /api/empleo/algo y /api/otra).
     location ^~ /api/ {
         default_type application/json;
         return 404 '{"ok":false,"mensaje":"Recurso no encontrado."}';
