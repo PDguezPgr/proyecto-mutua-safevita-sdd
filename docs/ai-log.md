@@ -32,10 +32,11 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 3
 - **Issue**: #7
 - **Rama**: `docs/7-spec-03-empleo`
-- **PR**: por abrir (base `dev`)
-- **Estado**: en preparación; la spec 03 queda propuesta para revisión y aprobación del
-  autor. Tras el merge de esta PR no hace falta PR de sincronización: las actualizaciones
-  de T-015, T-014 y T-013 van incluidas en esta misma PR (regla 6 del ai-log)
+- **PR**: #31 (base `dev`)
+- **Estado**: PR abierta; pendiente de revisión y merge del autor. La spec 03 queda
+  propuesta para revisión y aprobación. Tras el merge de esta PR no hace falta PR de
+  sincronización: las actualizaciones de T-015, T-014 y T-013 van incluidas en esta misma
+  PR (regla 6 del ai-log)
 
 **Objetivo**: definir antes de programar el flujo de solicitud de empleo con CV (spec 03):
 contrato multipart de `POST /api/empleo`, validación de campos y CV, manejo seguro del
@@ -59,6 +60,8 @@ configuración, `web/` ni `legacy/`.
 - `docs/ai-log.md`: nueva entrada T-016; actualización de T-015 (PR #30 mergeada y squash
   `d6129e9`, rama borrada, issue #29 cerrada y tarjeta confirmada), T-014 (issue #27 cerrada
   y tarjeta confirmada) y T-013 (tarjeta de #25 confirmada).
+- PR #31 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y
+  `Closes #7` (las PRs a `dev` no cierran la issue solas).
 
 **Archivos**: `specs/03-solicitud-empleo.md`, `specs/README.md`, `README.md`,
 `docs/ai-log.md`.
@@ -104,7 +107,7 @@ aprueban):
 
 **Pendiente**:
 - Revisar y aprobar la spec 03 por el autor.
-- Revisar y mergear esta PR (`docs/7-spec-03-empleo` → `dev`, Squash and merge); después
+- Revisar y mergear la PR #31 (`docs/7-spec-03-empleo` → `dev`, Squash and merge); después
   borrar la rama, cerrar la issue #7 a mano como *Completed* y mover la tarjeta a `Hecho` en
   el Project.
 - Implementar Nginx/Compose y el workflow de empleo en la issue #8; ejecutar las pruebas de
