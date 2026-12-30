@@ -32,8 +32,8 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 3
 - **Issue**: #8
 - **Rama**: `feat/8-empleo-workflow`
-- **PR**: por abrir; base `dev`
-- **Estado**: en curso; implementación hecha y probada en local, pendiente de revisión y
+- **PR**: #32 (base `dev`)
+- **Estado**: PR abierta; implementación hecha y probada en local, pendiente de revisión y
   merge del autor
 
 **Objetivo**: implementar el backend de `POST /api/empleo` según la spec 03 aprobada:
@@ -83,6 +83,8 @@ los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
   6.1, 6.2 y 6.3 marcados `[x]`; `README.md` (estado, árbol, cómo levantar, sección nueva
   «Workflow de empleo en n8n», hoja de ruta y decisiones); `specs/README.md` fila de la spec
   03; T-016 actualizada tras el merge de su PR (regla 6 del ai-log).
+- PR #32 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y de las
+  pruebas y `Closes #8` (las PRs a `dev` no cierran la issue solas).
 
 **Archivos**: `.env.example`, `docker-compose.yml`, `nginx/templates/default.conf.template`,
 `n8n-workflows/solicitud-empleo.json`, `specs/03-solicitud-empleo.md`, `README.md`,
@@ -145,8 +147,8 @@ los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
   JSON de la ejecución (no guardada) y se reconstruye en `Preparar candidatura`.
 
 **Pendiente**:
-- Revisar y mergear la PR de esta rama (`feat/8-empleo-workflow` → `dev`, Squash and merge);
-  después borrar la rama, cerrar la issue #8 y mover su tarjeta a «Hecho» en el Project.
+- Revisar y mergear la PR #32 (`feat/8-empleo-workflow` → `dev`, Squash and merge); después
+  borrar la rama, cerrar la issue #8 y mover su tarjeta a «Hecho» en el Project.
 - Issue #9: prueba de extremo a extremo en navegador real, error forzado desde la web,
   repetir las pruebas 6.1–6.3 y la rotación dentro del informe, crear
   `docs/informe-seguridad-fase-3.md`, actualizar la tabla de 27 puntos de
