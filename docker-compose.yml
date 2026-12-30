@@ -1,8 +1,9 @@
-# Mutua SafeVita — infraestructura local de la fase 2 (issue #3).
+# Mutua SafeVita — infraestructura local de las fases 2 y 3 (issues #3 y #8).
 #
 # Solo para desarrollo en local: no usar tal cual en producción.
 # Los secretos se leen de .env (ignorado por git); ver .env.example.
-# Las reglas completas de Nginx y el workflow de reserva llegan en las issues #4 y #5.
+# Las reglas de Nginx están en nginx/templates/default.conf.template y los workflows
+# de n8n en n8n-workflows/ (reserva-cita.json y solicitud-empleo.json).
 
 name: safevita
 
@@ -18,10 +19,12 @@ services:
     image: safevita-nginx:local
     restart: unless-stopped
     environment:
-      # La plantilla de Nginx inyecta esta clave al arrancar con envsubst; nunca se
-      # copia en la imagen. El filtro limita la sustitución a esta variable.
+      # La plantilla de Nginx inyecta estas claves al arrancar con envsubst; nunca se
+      # copian en la imagen. El filtro limita la sustitución a estas dos variables
+      # (si falta una en el filtro, envsubst no la sustituiría en la plantilla).
       API_KEY_RESERVA: ${API_KEY_RESERVA:?Falta API_KEY_RESERVA en .env}
-      NGINX_ENVSUBST_FILTER: "API_KEY_RESERVA"
+      API_KEY_EMPLEO: ${API_KEY_EMPLEO:?Falta API_KEY_EMPLEO en .env}
+      NGINX_ENVSUBST_FILTER: "API_KEY_RESERVA|API_KEY_EMPLEO"
     ports:
       # Solo accesible desde este equipo (127.0.0.1), nunca desde la red local.
       - "127.0.0.1:${WEB_PORT:-8080}:80"

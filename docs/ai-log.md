@@ -26,17 +26,155 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-017 · Backend de solicitud de empleo: Nginx/Compose, workflow n8n y pruebas 6.1–6.3
+
+- **Fecha**: 2026-12-30
+- **Fase**: 3
+- **Issue**: #8
+- **Rama**: `feat/8-empleo-workflow`
+- **PR**: #32 (base `dev`)
+- **Estado**: PR abierta; implementación hecha y probada en local, pendiente de revisión y
+  merge del autor
+
+**Objetivo**: implementar el backend de `POST /api/empleo` según la spec 03 aprobada:
+Nginx/Compose con `API_KEY_EMPLEO`, workflow n8n de empleo exportado sin secretos,
+credenciales, validación de campos y CV, correos, CSV enmascarado y pruebas de servidor de
+los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
+
+**Hecho**:
+- Infraestructura: `API_KEY_EMPLEO` en `.env.example` y `docker-compose.yml` (solo Nginx la
+  recibe; `NGINX_ENVSUBST_FILTER` cubre `API_KEY_RESERVA|API_KEY_EMPLEO`); `location =
+  /api/empleo` en `nginx/templates/default.conf.template` con zona propia `api_empleo`
+  (5r/m, burst 3, `nodelay`, `limit_conn` 10), `client_max_body_size 6m`,
+  `client_body_buffer_size 6m`, solo `POST` multipart con boundary, `X-Api-Key` inyectada,
+  `Cookie` vacía, CORS cerrado, CSP de n8n oculta, timeouts 5s/60s/60s, `error_page`
+  normalizados (405/413/415/429, `400 422` → 400 del contrato, `401 403 404 500 502 503 504`
+  → 502) y log `safevita` sin query string, User-Agent ni cuerpos; rutas `/api/...`
+  desconocidas → 404 JSON; el resto de 404 no sirve cabeceras CORS.
+- Workflow `Mutua SafeVita - Solicitud de empleo` (15 nodos) en
+  `n8n-workflows/solicitud-empleo.json`: export limpio (42.074 bytes, `active: false`,
+  `settings.executionOrder: v1`, sin credenciales, sin `webhookId`, sin secretos; `jsCode`
+  idéntico a los nodos desplegados). Nodos: `Webhook empleo` →
+  `Validar solicitud de empleo` → `¿Es honeypot?` / `Responder honeypot`; `¿Es válida?` /
+  `Responder error`; `Crypto aleatorio` → `Leer CSV empleo` → `Preparar candidatura` →
+  `Enviar aviso RRHH` → `Enviar acuse` → `Preparar escritura CSV` → `Escribir CSV` →
+  `Responder OK`; errores controlados → `Responder 502`. El CV viaja como `cvBase64` en el
+  JSON de la ejecución y `Preparar candidatura` reconstruye el binario con
+  `this.helpers.prepareBinaryData(...)` como `CV-<32 hex>.<ext>`.
+- Validación: honeypot `website`; unicidad y tamaño del CV (0 → 400, >5.242.880 → 413);
+  campos de texto, listas blancas de 14 puestos, franjas, `privacidad=acepto`, `hora`
+  opcional, `perfil_url` con parser propio (sin `new URL`), `mensaje`; nombre original con
+  defensa en profundidad; extensión/MIME/firma/DOCX (ZIP64 rechazado, entradas
+  `[Content_Types].xml` y `word/document.xml` en el directorio central) → 415 acumulando
+  fallos aplicables; extensión no permitida → 415 `archivo_extension`.
+- Correos: remitente `rrhh@mutuasafevita.es` con `Reply-To` de RRHH y `emailFormat: both`;
+  aviso interno primero con el CV adjunto y acuse después sin adjunto; HTML con `& < > " '`
+  escapados, URL como texto, asuntos sin datos del candidato; textos de vacíos.
+- CSV `/home/node/.n8n/safevita/empleo.csv`: 11 columnas, máscaras de email, teléfono,
+  mensaje y URL, `recibido_en` en `Europe/Madrid`, código `EMP-XXXXXX` con alfabeto sin
+  ambiguos y muestreo por rechazo único frente al CSV.
+- Credenciales locales: Header Auth `SafeVita - Empleo X-Api-Key` (asignada a
+  `Webhook empleo`) y SMTP `SafeVita - Mailpit local` reutilizada en los dos nodos de
+  correo; workflow local publicado y activo. `API_KEY_EMPLEO` rotada en la prueba de
+  rotación (nueva clave en `.env`, credencial de n8n y Nginx; la antigua ya no vale).
+- Documentación: `specs/03-solicitud-empleo.md` actualizada con los hechos comprobados
+  (retención real del CV en `storage`/`/tmp` temporal, `hora` opcional, comportamiento real
+  del nombre del archivo, `webhookId`, respuestas y logs, importación limpia) y criterios
+  6.1, 6.2 y 6.3 marcados `[x]`; `README.md` (estado, árbol, cómo levantar, sección nueva
+  «Workflow de empleo en n8n», hoja de ruta y decisiones); `specs/README.md` fila de la spec
+  03; T-016 actualizada tras el merge de su PR (regla 6 del ai-log).
+- PR #32 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y de las
+  pruebas y `Closes #8` (las PRs a `dev` no cierran la issue solas).
+
+**Archivos**: `.env.example`, `docker-compose.yml`, `nginx/templates/default.conf.template`,
+`n8n-workflows/solicitud-empleo.json`, `specs/03-solicitud-empleo.md`, `README.md`,
+`specs/README.md`, `docs/ai-log.md`. `web/` y `legacy/` sin cambios.
+
+**Comprobado** (todo en local, con datos ficticios y sin imprimir secretos):
+- `pruebas_http_empleo.py` (6.1): 114 comprobaciones, 0 fallos (`docker compose config`,
+  `.env.example`, `envsubst`, `nginx -t`, métodos, `Content-Type`, 6 MiB, ráfaga y 429 con
+  `Retry-After`, `X-Api-Key: falsa`, CORS, CSP única, rutas internas, cabeceras, honeypot).
+- `pruebas_validacion_empleo.py` (6.2): 329 comprobaciones, 0 fallos (campos, listas,
+  privacidad, `perfil_url`, mensaje y XSS, honeypot, archivo ausente/doble/0 bytes,
+  extensiones/MIME/firma/DOCX, 5 MiB exactos, 5,5 MiB → 413 de n8n, >6 MiB → 413 de Nginx,
+  nombres originales reales, marcador único ausente de `n8n_data`, `storage` y `/tmp`,
+  `n8nEventLog.log` sin marca ni PII).
+- `pruebas_exito_empleo.py` (6.3): 165 comprobaciones, 0 fallos (éxito, 2 correos y adjunto
+  exacto, escapado HTML, CSV y persistencia tras `down`/`up -d`, logs sin datos, Mailpit
+  parado → 502, CSV en solo lectura → 502 y correos ya enviados, n8n parado → 502 y
+  recuperación, `execution_entity`/`execution_data` `(0,0)`, sin `CV-*` ni original en
+  contenedores, `/var/cache/nginx` vacío, regresión de `/api/reserva`).
+- `probar_import_limpio.py`: 30 comprobaciones, 0 fallos (importación del JSON en un volumen
+  nuevo con `n8nio/n8n:3.7.6`: `Successfully imported 1 workflow`, 15 nodos, `jsCode`
+  intacto, inactivo, sin credenciales ni `webhookId`).
+- `probar_readme_import.py`: 15 comprobaciones, 0 fallos (el one-liner del README añade un
+  `webhookId` UUID válido a la copia temporal sin tocar el JSON versionado; la copia importa
+  en un volumen limpio, conserva el `webhookId` y sigue inactiva; `publish:workflow` sin
+  credenciales falla con la validación esperada de los tres nodos que las necesitan).
+- `pruebas_rotacion_empleo.py`: 32 comprobaciones, 0 fallos (clave antigua directa → 403,
+  sin clave → 403, clave nueva directa con formulario inválido → 400, nueva por Nginx con
+  `X-Api-Key: falsa` → 200 `EMP-XXXXXX`, CSV 4→5, +2 correos, adjunto exacto, BD `(0,0)`,
+  `storage` vacío, logs sin claves).
+- Sonda ad-hoc de multipart mal formado (fuera de la suite): directo a n8n con clave válida,
+  cuerpo vacío o `--X--` → 400 del workflow; truncado o basura sin boundary real → 400
+  `The submitted form data could not be parsed.` de n8n; por Nginx los dos → 400 JSON del
+  contrato.
+- `vm_nodos.js` (harness local de los nodos Code): 251 comprobaciones, 0 fallos.
+- `python -X utf8 scripts/validar.py`: 8 OK, 0 avisos, 0 fallos (salida en la PR);
+  `git diff --check` sin errores.
+- Limpieza final del entorno tras las pruebas (18 comprobaciones, 0 fallos): Mailpit
+  vaciado, `empleo.csv` de prueba eliminado (se recrea con cabecera en la primera solicitud
+  válida), `reservas.csv` restaurado byte a byte desde la copia previa a 6.3 conservando
+  dueño y permisos (`node:node 644`, 28 líneas), `/tmp` de n8n vacío, `storage` sin archivos
+  (solo directorios vacíos de n8n), BD `(0,0)`, sin `CV-*` ni temporales de credenciales,
+  servicios sanos, `GET /` 200, `GET /api/empleo` 405 y webhooks de empleo y reserva
+  registrados (directo sin clave → 403).
+- No se ha probado en navegador real ni se ha ejecutado el informe de seguridad de la fase
+  3 (issue #9); no se ha tocado `web/`.
+
+**Decisiones**:
+- Nginx/Compose y el workflow se implementan juntos en la #8, como manda la spec 03, aunque
+  el cuerpo antiguo de la issue decía «Fuera de alcance: Nginx e infraestructura»; queda
+  anotado en la PR.
+- El CV no se archiva: n8n 3.7.6 lo escribe de forma temporal en su `storage` y en `/tmp`
+  mientras dura la petición y lo borra al terminar; la spec 03 se actualizó para explicarlo
+  tal cual y se comprueba `storage` vacío y ausencia de la marca en disco.
+- `webhookId` necesario para registrar el webhook en n8n 3.7.6; no se versiona en el JSON
+  (se añade un UUID antes de publicar; documentado en el README).
+- `hora` opcional si va vacía u omitida (contradicción de la spec corregida); extensión no
+  permitida → 415 `archivo_extension`; con extensión válida se acumulan los fallos de MIME,
+  firma y DOCX.
+- Nombre original: n8n 3.7.6 sanea el `filename` antes del workflow (`../cv.pdf`,
+  `..\cv.pdf`, `carpeta/cv.pdf` → `cv.pdf`, aceptado; el aviso muestra `cv.pdf` y el adjunto
+  es `CV-<32 hex>.pdf`); el validador mantiene defensa en profundidad (`..`, control,
+  U+FFFD, >255 → 400 `archivo_nombre`). El nombre nunca se usa como ruta ni adjunto.
+- `API_KEY_EMPLEO` rotada durante la prueba de rotación; el `.env` local, la credencial de
+  n8n y Nginx usan la clave nueva (no impresa). La clave antigua ya no vale.
+- `Leer CSV empleo` descarta los binarios previos: el CV se conserva como `cvBase64` en el
+  JSON de la ejecución (no guardada) y se reconstruye en `Preparar candidatura`.
+
+**Pendiente**:
+- Revisar y mergear la PR #32 (`feat/8-empleo-workflow` → `dev`, Squash and merge); después
+  borrar la rama, cerrar la issue #8 y mover su tarjeta a «Hecho» en el Project.
+- Issue #9: prueba de extremo a extremo en navegador real, error forzado desde la web,
+  repetir las pruebas 6.1–6.3 y la rotación dentro del informe, crear
+  `docs/informe-seguridad-fase-3.md`, actualizar la tabla de 27 puntos de
+  `specs/00-seguridad.md` solo con lo probado y marcar 6.4.
+- Issue #10: producción y revisión final de seguridad.
+
+---
+
 ## T-016 · Redactar la spec 03 de solicitud de empleo con CV
 
 - **Fecha**: 2026-12-29
 - **Fase**: 3
 - **Issue**: #7
 - **Rama**: `docs/7-spec-03-empleo`
-- **PR**: #31 (base `dev`)
-- **Estado**: PR abierta; pendiente de revisión y merge del autor. La spec 03 queda
-  propuesta para revisión y aprobación. Tras el merge de esta PR no hace falta PR de
-  sincronización: las actualizaciones de T-015, T-014 y T-013 van incluidas en esta misma
-  PR (regla 6 del ai-log)
+- **PR**: #31 (base `dev`; squash `d500159`)
+- **Estado**: mergeada; rama borrada; issue #7 cerrada; la spec 03 queda aprobada
+  (actualizado en T-017). Tras el merge no hizo falta PR de sincronización: las
+  actualizaciones de T-015, T-014 y T-013 iban incluidas en esta misma PR (regla 6 del
+  ai-log)
 
 **Objetivo**: definir antes de programar el flujo de solicitud de empleo con CV (spec 03):
 contrato multipart de `POST /api/empleo`, validación de campos y CV, manejo seguro del
@@ -106,10 +244,8 @@ aprueban):
   el autor lo prefiere) e issue #9 (pruebas F3 e informe).
 
 **Pendiente**:
-- Revisar y aprobar la spec 03 por el autor.
-- Revisar y mergear la PR #31 (`docs/7-spec-03-empleo` → `dev`, Squash and merge); después
-  borrar la rama, cerrar la issue #7 a mano como *Completed* y mover la tarjeta a `Hecho` en
-  el Project.
+- Hecho tras el merge (anotado en T-017): PR #31 mergeada, rama borrada, issue #7 cerrada y
+  spec 03 aprobada.
 - Implementar Nginx/Compose y el workflow de empleo en la issue #8; ejecutar las pruebas de
   fase 3 y escribir el informe en la issue #9.
 - Issue #10: publicación y revisión final de seguridad (producción).

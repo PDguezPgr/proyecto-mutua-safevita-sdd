@@ -1,7 +1,8 @@
 # Spec 03 — Solicitud de empleo con CV (fase 3)
 
-- **Estado**: borrador para revisión del autor (fase 3); implementación pendiente
-  (issues #8 y #9)
+- **Estado**: aprobada (PR #31). Implementación de Nginx/Compose y workflow de la issue #8
+  hecha y probada en local (pendiente de revisión en su PR); pruebas de fase 3 e informe
+  pendientes (issue #9)
 - **Fase**: 3
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md), [`01-ui-ux.md`](01-ui-ux.md) y
   [`02-reserva-cita.md`](02-reserva-cita.md)
@@ -20,7 +21,8 @@ Para quién: personas que rellenan el formulario "Trabaja con nosotros" de la we
 el autor, que quiere demostrar con pruebas cada afirmación de seguridad.
 
 > La implementación se reparte en las issues #8 y #9. Los criterios de la sección 6 solo se
-> marcan `[x]` cuando se han probado de verdad; en esta propuesta están todos `[ ]`.
+> marcan `[x]` cuando se han probado de verdad: en la #8 se han probado y marcado los de 6.1,
+> 6.2 y 6.3; los de 6.4 siguen `[ ]` hasta la issue #9.
 
 ## 2. Contexto y alcance
 
@@ -34,8 +36,10 @@ el autor, que quiere demostrar con pruebas cada afirmación de seguridad.
 - Cambios de Nginx y Compose: nueva clave `API_KEY_EMPLEO`, `location = /api/empleo` con
   `client_max_body_size 6m` y `client_body_buffer_size 6m` solo ahí, límite de peticiones
   propio y proxy al webhook de empleo.
-- Gestión del CV: se procesa en memoria, nunca se guarda en `web/` ni en `n8n_data`; solo se
-  adjunta al aviso interno de RRHH con un nombre generado.
+- Gestión del CV: el workflow lo procesa en memoria y nunca lo guarda en `web/` ni de forma
+  permanente en `n8n_data` (n8n lo escribe de forma temporal en su `storage` y en `/tmp` y lo
+  borra al terminar; ver 4.7); solo se adjunta al aviso interno de RRHH con un nombre
+  generado.
 - Workflow de n8n (se implementa en la #8 y se exporta sin credenciales a
   `n8n-workflows/solicitud-empleo.json`), con código de referencia, correos, registro CSV
   enmascarado y respuestas JSON.
@@ -93,8 +97,10 @@ el autor, que quiere demostrar con pruebas cada afirmación de seguridad.
 ### 3.2 No funcionales y de seguridad (según la spec 00)
 
 La tabla cubre los requisitos mínimos del issue #7 (6, 7, 8, 12, 13, 16, 18, 23 y 27) y los
-heredados de la fase 2 que la fase 3 debe mantener. **Nada de esta tabla está implementado ni
-probado aún**; describe cómo se cumplirá y dónde se probará.
+heredados de la fase 2 que la fase 3 debe mantener. Describe cómo se cumple y dónde se prueba.
+La #8 ha probado en local la parte de servidor (tabla de la sección 6.1–6.3); la prueba de
+extremo a extremo en navegador, el informe de seguridad y la actualización de la tabla de 27
+puntos de `specs/00-seguridad.md` quedan para la issue #9.
 
 | Requisito de `00-seguridad.md` | Cómo se cumple en la fase 3 | Dónde se prueba |
 |---|---|---|
@@ -108,12 +114,12 @@ probado aún**; describe cómo se cumplirá y dónde se probará.
 | #13 Restringir CORS | Ninguna cabecera `Access-Control-Allow-*` en `/api/empleo` (200, errores, honeypot y `OPTIONS`); `OPTIONS` → 405; se ocultan con `proxy_hide_header` las que añade n8n. | `curl -i -H "Origin: https://ejemplo.com"` en éxito, error y honeypot; `OPTIONS` |
 | #14 Cabeceras de seguridad | Se heredan las de Nginx (CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP, CORP, `server_tokens off`); en los 200 de `/api/empleo` se oculta la CSP de n8n y no se añade HSTS en local. | `curl -I` y respuestas 200/errores |
 | #16 CSRF / secreto Nginx–n8n | El navegador no conoce `X-Api-Key`; Nginx inyecta `API_KEY_EMPLEO` y sobrescribe cualquier `X-Api-Key` del cliente; n8n exige Header Auth con la credencial `SafeVita - Empleo X-Api-Key`. Mitigaciones adaptadas: mismo origen, CSP, honeypot, límite de peticiones y tamaño acotado. | Directo a n8n sin clave, con la de reserva o falsa → 403; por Nginx con `X-Api-Key: falsa` → no 403 (400/415/200 según cuerpo) |
-| #18 Limitar tipo y tamaño de archivos | Extensión + MIME declarado + firma mágica + entradas mínimas del DOCX + tamaño ≤ 5 MiB + nombre original validado (sección 4.4.1). Nginx: `client_max_body_size 6m` y `client_body_buffer_size 6m` solo en `/api/empleo`. El CV nunca se guarda en `web/` ni en `n8n_data`, no se ejecuta y el adjunto usa nombre generado `CV-<32 hex>.<ext>`. | `.exe`, `.txt`, PDF falso, DOC falso, ZIP renombrado a `.docx`, DOCX sin entradas, MIME cruzado, 0 bytes, 5 MiB, 5,5 MiB, 6 MiB, `../` en el nombre y doble archivo; búsqueda del CV en `web/` y `n8n_data` |
+| #18 Limitar tipo y tamaño de archivos | Extensión + MIME declarado + firma mágica + entradas mínimas del DOCX + tamaño ≤ 5 MiB + nombre original validado tras el saneado previo de n8n (sección 4.4.1). Nginx: `client_max_body_size 6m` y `client_body_buffer_size 6m` solo en `/api/empleo`. El CV nunca se guarda en `web/` ni en `n8n_data`, no se ejecuta y el adjunto usa nombre generado `CV-<32 hex>.<ext>`. | `.exe`, `.txt`, PDF falso, DOC falso, ZIP renombrado a `.docx`, DOCX sin entradas, MIME cruzado, 0 bytes, 5 MiB, 5,5 MiB, 6 MiB, nombres con ruta (`../`, `..\`, `carpeta/`) que n8n reduce a `cv.pdf`, nombres con `..`, control, no UTF-8 o >255 (400) y doble archivo; búsqueda del CV en `web/`, `n8n_data` y `storage`/`/tmp` |
 | #20 Modo depuración | `N8N_LOG_LEVEL=info`, sin `NODE_ENV=development`, `server_tokens off`, errores genéricos sin trazas ni nombres de nodos, Mailpit solo en local. | Revisión de Compose y respuestas de error |
 | #21 Dependencias | Se mantienen las imágenes fijadas por versión y n8n Community sin nodos de terceros; no se añaden librerías a `web/`. Dependabot y escaneo siguen pendientes (se arrastran de F2). | Revisión de Compose y del diff |
 | #23 Buscar archivos expuestos | Solo `web/` se copia en la imagen de Nginx; `empleo.csv` vive en `n8n_data` y el CV no se escribe en disco. Bloqueo de dotfiles y `*.md`; `legacy/`, `specs/`, `docs/`, `nginx/`, `n8n-workflows/` y `.env` fuera de la raíz de Nginx. | `curl` a rutas internas; 0 CSV/PDF/CV en la imagen y en `web/`; revisión tras las pruebas |
 | #24 Secretos en git | `API_KEY_EMPLEO` solo en `.env` local (ignorado) y en la credencial cifrada de n8n; `.env.example` lleva marcador; el JSON exportado no lleva credenciales. Revisión del diff y del historial; `gitleaks` sigue pendiente. | `git diff`, `git log -p`, búsqueda de secretos, revisión del JSON exportado |
-| #25 Rotación de claves | Mismo procedimiento de la spec 00, sección 6, para `API_KEY_EMPLEO`: cambiar en `.env` y en la credencial Header Auth de n8n, reiniciar n8n, recrear Nginx; la clave antigua deja de valer y la nueva funciona por Nginx. | Prueba de rotación en la #9 (directo con la antigua → 403; por Nginx con la nueva → 200) |
+| #25 Rotación de claves | Mismo procedimiento de la spec 00, sección 6, para `API_KEY_EMPLEO`: cambiar en `.env` y en la credencial Header Auth de n8n, reiniciar n8n, recrear Nginx; la clave antigua deja de valer y la nueva funciona por Nginx. | Prueba de rotación hecha en la #8 (directo con la antigua → 403; por Nginx con la nueva → 200); se repite dentro del informe de la #9 |
 | #27 Probar protecciones e informe | Pruebas negativas y de éxito de la fase 3 anotadas en `docs/informe-seguridad-fase-3.md`; actualización de la tabla de 27 puntos en `specs/00-seguridad.md` solo con lo probado. | Issue #9 y sección 6.4 |
 
 ## 4. Diseño
@@ -135,7 +141,8 @@ Navegador ──► http://127.0.0.1:8080 (solo localhost)
                                      │       └── acuse al candidato sin adjunto
                                      └──► CSV enmascarado en n8n_data
                                           (/home/node/.n8n/safevita/empleo.csv)
-                                          (el CV no se escribe en disco)
+                                          (el workflow no escribe el CV en disco;
+                                          n8n lo escribe temporalmente y lo borra, ver 4.7)
 ```
 
 No se añaden servicios, volúmenes ni redes en Compose: se reutilizan `nginx`, `n8n`,
@@ -221,6 +228,10 @@ Se añade `location = /api/empleo` como única ruta nueva proxificada, con estas
   se registra el nombre del archivo, las cabeceras `Content-Disposition` ni el contenido.
 - **Cabeceras de seguridad**: las incluidas en `server` y en los `@` de error se heredan en
   todas las respuestas de `/api/empleo`.
+- **Comprobado en la #8**: `nginx -t` válido; en una ráfaga de 6 POST pasan 4 y el 5.º y 6.º
+  reciben `429` con `Retry-After: 60` (los `405`/`415`/`413` de Nginx no consumen cupo);
+  `/api/reserva` mantiene su límite de 16k y su zona; tras las pruebas `/var/cache/nginx`
+  queda sin archivos temporales (el cuerpo de hasta 6 MiB se queda en memoria).
 
 ### 4.3 Listas blancas de puestos
 
@@ -294,26 +305,48 @@ coincidir exactamente con `web/js/app.js` y `web/solicitudTrabajo.html`):
 
 - Cualquier fallo de la tabla (excepto el honeypot) → `400`
   `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`.
+- `hora` es opcional porque el campo del formulario no es obligatorio: vacía u omitida se
+  acepta (`200`, celda `hora_contacto` vacía en el CSV y `(no indicada)` en el aviso);
+  con valor debe ser `HH:MM` válido o → `400`. El criterio 6.2 se ha corregido para reflejar
+  esto (antes incluía `hora` en la lista de campos vacíos que daban `400`).
+- Un mismo valor repetido en un campo de texto que no sea lista (`nombre`, `email`, `hora`,
+  etc.) se rechaza con `400`; en `puestos` y `franjas` los repetidos también → `400`; en
+  `mensaje`, `perfil_url` o `franjas` vacíos se aplica lo indicado en la tabla. Los campos
+  desconocidos se ignoran.
 - Los rechazos se registran en el log de n8n sin valores: solo `peticion`, código HTTP y
   nombres de campos o de comprobaciones del CV (sección 4.6).
 
 #### 4.4.1 Validación estricta del CV `curriculum`
 
 El archivo es un dato hostil: se valida **antes** de usarlo y **nunca** se ejecuta, se
-descomprime ni se escribe en disco. Todo se hace en memoria durante la ejecución.
+descomprime ni se escribe en disco **por el workflow**. El workflow lo maneja en memoria;
+n8n 3.7.6 sí escribe el binario de forma temporal en su almacenamiento de ejecución y en
+`/tmp` mientras dura la petición, y lo borra al terminar (comprobado y detallado en 4.7).
 
 - **Presencia y unicidad**: exactamente una parte `curriculum`; ausente o más de una → `400`.
 - **Tamaño**: 0 bytes → `400`; más de 5 MiB (`5 * 1024 * 1024` = 5.242.880 bytes) → `413`.
   Exactamente 5 MiB se acepta si el cuerpo multipart completo no supera los 6 MiB de Nginx.
 - **Nombre original del archivo**:
-  - Debe ser un nombre simple, no una ruta. Se rechaza con `400` si contiene `/`, `\`, la
-    secuencia `..`, caracteres de control (`\x00`–`\x1F`, `\x7F`), un byte nulo, si no es
-    UTF-8 válido, si tras `trim` queda vacío o si supera 255 caracteres.
-  - Debe contener un punto y una extensión final permitida: `pdf`, `doc` o `docx` (se compara
-    sin distinguir mayúsculas). Ejemplos válidos: `cv-ana-ficticio.pdf`,
-    `CV Ana (ficticio).docx`, `curriculum_2026.DOC`. Ejemplos rechazados: `../../cv.pdf`,
-    `..\cv.pdf`, `cv.pdf\0.exe`, `cv.pdf` con caracteres de control, nombres de más de 255
-    caracteres.
+  - Antes de que el workflow reciba la petición, n8n 3.7.6 procesa el `filename` del
+    multipart con formidable 3.5.4 (corta por el último `\` y decodifica `%22` y `&#nnnn;`)
+    y con `sanitizeFilename` de `n8n-workflow` (`path.posix.basename` tras cambiar `\` por
+    `/`, elimina bytes NUL y, si queda vacío o solo puntos, pone `untitled`). Por eso el
+    workflow nunca ve la ruta original. Comportamiento real comprobado por HTTP con n8n
+    3.7.6:
+    - `../cv.pdf`, `..\cv.pdf`, `carpeta/cv.pdf` y `..\..\cv.pdf` llegan como `cv.pdf` →
+      `200`; el aviso muestra `cv.pdf` (sin ruta) como nombre informativo y el adjunto es
+      `CV-<32 hex>.pdf`.
+    - `cv.pdf\0.exe` llega como `cv.pdf.exe` → `415` `archivo_extension`; un nombre vacío o
+      `...` con un PDF dentro llega como `untitled` → `415` `archivo_extension`; `cv\n.pdf`
+      (salto de línea que rompe la cabecera multipart) → `415` `archivo_extension`.
+    - `cv..pdf`, `cv\x01.pdf`, `cv\x7f.pdf`, un nombre con bytes no UTF-8 (se convierte en
+      U+FFFD) y uno de más de 255 caracteres → `400` `archivo_nombre`.
+  - El validador mantiene defensa en profundidad: rechaza con `400` `archivo_nombre` si el
+    nombre contiene `/`, `\`, la secuencia `..`, caracteres de control (`\x00`–`\x1F`,
+    `\x7F`), un byte nulo, U+FFFD (no UTF-8), si tras `trim` queda vacío o si supera 255
+    caracteres. La extensión se comprueba aparte: si falta o no es `pdf`, `doc` o `docx`
+    (sin distinguir mayúsculas) → `415` `archivo_extension` (no `400`). Ejemplos válidos:
+    `cv-ana-ficticio.pdf`, `CV Ana (ficticio).docx`, `curriculum_2026.DOC`.
   - El nombre original **solo** se valida y se muestra escapado como texto informativo en el
     cuerpo del aviso interno a RRHH. **Nunca** se usa como ruta, nombre de archivo temporal,
     nombre de adjunto ni parte de una ruta del sistema.
@@ -328,7 +361,11 @@ descomprime ni se escribe en disco. Todo se hace en memoria durante la ejecució
 | `docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | ZIP: `PK\x03\x04` (4 bytes: `50 4B 03 04`) | El ZIP debe contener, sin descomprimir, las entradas `[Content_Types].xml` y `word/document.xml` (se lee el directorio central del ZIP al final del archivo) |
 
 - Cualquier fallo de extensión, MIME, firma o DOCX → `415`
-  `{ "ok": false, "mensaje": "El formato de la solicitud no es válido." }`.
+  `{ "ok": false, "mensaje": "El formato de la solicitud no es válido." }`. Si la extensión
+  no es válida, no se comprueban MIME, firma ni DOCX (solo `archivo_extension`); si la
+  extensión es válida, se acumulan todos los fallos aplicables (`archivo_mime`,
+  `archivo_firma`, `archivo_docx`): por ejemplo, un DOCX con MIME incorrecto y un ZIP sin
+  las entradas obligatorias deja los dos nombres en el log.
 - **Por qué se comprueba así**: la extensión la elige quien envía; el MIME declarado lo
   envía el navegador y se puede falsear; la firma mágica y las entradas del ZIP se leen del
   contenido real (5–8 bytes al inicio y el directorio central del ZIP, sin descomprimir). Un
@@ -371,8 +408,12 @@ descomprime ni se escribe en disco. Todo se hace en memoria durante la ejecució
 - Remitente: `Mutua SafeVita <rrhh@mutuasafevita.es>`; `Reply-To: Safevita.info@mutuasafevita.es`.
 - Se envían versión de texto plano y HTML. En HTML, **todos** los valores que provienen del
   formulario (incluidos nombre, apellidos, población, mensaje, enlace y nombre original del
-  CV) se escapan (`&`, `<`, `>`, `"`, `'`); no se inserta HTML sin escapar. El enlace
-  profesional se muestra como texto escapado, no como `<a href>`.
+  CV) se escapan (`&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`, `"` → `&quot;`, `'` → `&#39;`);
+  no se inserta HTML sin escapar. El enlace profesional se muestra como texto escapado, no
+  como `<a href>`; una URL con `&`, `<`, `>`, `"` o `'` en la ruta o la consulta se acepta
+  en `perfil_url` y se muestra escapada en el HTML (comprobado en la #8).
+- Si `hora`, `perfil_url`, `franjas` o `mensaje` van vacíos, el aviso muestra `(no indicada)`,
+  `(no indicado)`, `(no indicadas)` o `(sin mensaje)` respectivamente.
 - El asunto solo usa el código y nombres de área fijos de la lista blanca; no incluye datos
   del candidato ni el nombre del archivo.
 - Transporte local: Mailpit (`mailpit:1025`, sin autenticación ni TLS), con la credencial
@@ -384,17 +425,23 @@ descomprime ni se escribe en disco. Todo se hace en memoria durante la ejecució
   del candidato tras un `502` puede duplicar el aviso en RRHH. Queda documentado como
   limitación aceptada para la demo.
 
-### 4.6 Workflow de n8n y credenciales (se implementa en la issue #8)
+### 4.6 Workflow de n8n y credenciales (issue #8)
 
-- **Nombre**: `Mutua SafeVita - Solicitud de empleo`. Se exporta sin credenciales a
+- **Nombre**: `Mutua SafeVita - Solicitud de empleo` (15 nodos). Se exporta sin credenciales a
   `n8n-workflows/solicitud-empleo.json` (se quitan `credentials`, `webhookId` y valores
   sensibles; se conservan `name`, `nodes`, `pinData`, `connections`, `active: false` y
-  `settings`, igual que en el workflow de reserva). La importación limpia y la reasignación
-  de credenciales se probarán en la #8/#9 y se documentarán en el `README.md`.
+  `settings`, igual que en el workflow de reserva). La importación limpia en
+  `n8nio/n8n:3.7.6` se ha probado en la #8 (`Successfully imported 1 workflow`, inactivo,
+  15 nodos, `jsCode` intacto, sin credenciales); la reasignación de credenciales y la
+  publicación están explicadas en el `README.md`.
 - **Webhook**: `POST /webhook/empleo` con Header Auth (`X-Api-Key`) usando la credencial
   `SafeVita - Empleo X-Api-Key` (creada a mano en n8n con el valor de `API_KEY_EMPLEO`) y
   `responseMode: responseNode`. Los webhooks de prueba (`/webhook-test/...`) no se exponen.
-- **Nodos previstos**:
+- **`webhookId`**: n8n 3.7.6 necesita un `webhookId` en el nodo `Webhook empleo` para
+  registrar el webhook productivo; si falta, el webhook no existe. No se versiona (se quita
+  del export, igual que en la reserva): al importar el JSON en otra instalación hay que
+  añadir un UUID en ese nodo antes de publicar (paso documentado en el `README.md`).
+- **Nodos** (orden real):
   - `Webhook empleo` → `Validar solicitud de empleo` (Code; aplica el orden y las reglas de
     la sección 4.4 y devuelve estado `honeypot`, `invalida` con código `400`/`413`/`415` o
     `valida` con los campos normalizados) → `¿Es honeypot?` (IF) → `Responder honeypot`
@@ -411,7 +458,15 @@ descomprime ni se escribe en disco. Todo se hace en memoria durante la ejecució
     un CSV inexistente se interprete como vacío y se cree con cabecera.
 - **Adjunto**: el binario del CV solo existe en memoria durante la ejecución; se renombra
   antes de `Enviar aviso RRHH`; el nodo `Enviar acuse` no recibe binario. Ningún nodo escribe
-  el CV en disco ni lo ejecuta.
+  el CV en disco ni lo ejecuta. Detalle de implementación comprobado: `Leer CSV empleo`
+  (ReadWriteFile) devuelve solo su propio binario `data` y descarta los binarios previos; por
+  eso `Validar solicitud de empleo` guarda el CV como `cvBase64` en el JSON de la ejecución
+  (que no se guarda) y `Preparar candidatura` reconstruye el binario con
+  `this.helpers.prepareBinaryData(Buffer.from(cvBase64, 'base64'), 'CV-<32 hex>.<ext>',
+  mimeOficial)`.
+- **Respuestas**: `Responder honeypot` y `Responder 502` devuelven cuerpos fijos; `Responder
+  error` y `Responder OK` usan `responseBody: "={{ $json.respuesta }}"` con
+  `options.responseCode` (400/413/415 o 200).
 - **Logs** (`console.log`, visibles con `CODE_ENABLE_STDOUT=true`; prefijo `[empleo]`):
   - `[empleo] INFO solicitud validada {"peticion":"..."}` (nodo `Validar solicitud de empleo`).
   - `[empleo] INFO candidatura preparada {"peticion":"...","codigo":"EMP-XXXXXX"}` (nodo
@@ -459,21 +514,31 @@ descomprime ni se escribe en disco. Todo se hace en memoria durante la ejecució
   mensaje, URL, nombre original del CV, nombre del adjunto generado, contenido del CV ni el
   archivo. Tampoco se registran en los logs.
 - **Retención del CV**:
-  - En n8n: solo en memoria mientras dura la ejecución (que no se guarda); **0 copias** en
-    `n8n_data`, `web/`, la imagen Nginx o archivos temporales del contenedor n8n.
+  - En n8n: el workflow lo maneja en memoria y la ejecución no se guarda; **no queda copia
+    persistente**. Matiz comprobado en la #8 con n8n 3.7.6: mientras dura la petición n8n
+    escribe el binario de forma temporal en su almacenamiento de ejecución
+    (`/home/node/.n8n/storage/workflows/<id>/executions/temp/binary_data`, dentro del volumen
+    `n8n_data`) y en `/tmp` (formidable), y lo borra al terminar. Tras la solicitud,
+    `/home/node/.n8n/storage` queda con 0 archivos y no aparece ninguna copia en `n8n_data`,
+    `/tmp`, `web/` ni en la imagen Nginx. `n8nEventLog.log` crece con eventos de ejecución
+    (`n8n.workflow.success`) pero no contiene la marca del CV ni PII de la solicitud.
   - En Nginx: `client_body_buffer_size 6m` mantiene el cuerpo en memoria hasta 6 MiB; si
     Nginx usara su directorio temporal para un cuerpo mayor antes de responder `413`, está
-    fuera de `web/` y se borra al terminar la petición.
+    fuera de `web/` y se borra al terminar la petición. Tras las pruebas, `/var/cache/nginx`
+    queda sin archivos temporales.
   - En correo: la única copia persistente es el adjunto del aviso a RRHH. En local queda en
     Mailpit (`mailpit_data`) hasta que se vacíe con `docker compose down -v` o desde la
     interfaz de Mailpit; en producción la retención la define el buzón de RRHH (issue #10).
   - CSV: permanece en `n8n_data` hasta su borrado manual (o `docker compose down -v`).
-  - Al terminar las pruebas de la #9 se vacían Mailpit y los CSV de prueba; no se usan
-    currículums ni datos reales.
-- **Comprobación prevista en la #9**: antes y después de una solicitud válida con un PDF
-  ficticio que incluya una marca única, buscar esa marca y cualquier archivo nuevo en
-  `n8n_data` (aparte de `empleo.csv`) y en `web/`; comprobar que no existe ningún archivo
-  con el nombre original ni con `CV-<32 hex>.<ext>` en disco dentro de los contenedores.
+  - Al terminar las pruebas se vacían Mailpit y los CSV de prueba; no se usan currículums ni
+    datos reales.
+- **Comprobado en la #8** (se repetirá en el informe de la #9): antes y después de una
+  solicitud válida (y también tras fallos controlados: Mailpit parado, CSV en solo lectura,
+  n8n parado y recuperación) con un PDF ficticio que lleva una marca única, se busca esa marca
+  y cualquier archivo nuevo en `/home/node/.n8n` y `/tmp` de n8n, `/var/cache/nginx` y `/tmp`
+  de Nginx, y `web/`; no aparece la marca (salvo en el correo de Mailpit cuando corresponde),
+  `storage` queda vacío y no existe ningún archivo con el nombre original ni con
+  `CV-<32 hex>.<ext>` en disco dentro de los contenedores.
 
 ### 4.8 Comportamiento del frontend con estas respuestas
 
@@ -593,8 +658,13 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
   (sección 4.2).
 - **Acceso directo al puerto de administración de n8n (`127.0.0.1:5678`, solo local)**: sin
   `X-Api-Key` o con una incorrecta responde `403` de n8n; el navegador nunca habla con el
-  puerto 5678. El comportamiento exacto con multipart mal formado directo a n8n se anotará
-  en la #8/#9; Nginx nunca deja pasar esos errores propios.
+  puerto 5678. Comportamiento con multipart mal formado comprobado en la #8: directo a n8n
+  con la clave válida, un cuerpo vacío o solo con el cierre `--X--` llega al workflow y
+  devuelve `400` `{ "ok": false, "mensaje": "Revisa los datos del formulario." }`; un
+  multipart truncado sin cierre o basura sin boundary real lo rechaza n8n antes del workflow
+  con `400` `{ "code": 400, "message": "The submitted form data could not be parsed." }`.
+  A través de Nginx los dos casos devuelven el `400` JSON del contrato: Nginx convierte el
+  `400` del proxy (como indica la sección 4.2) y nunca deja pasar el error propio de n8n.
 - ¿Por qué `400`, `413` y `415` comparten mensaje genérico a través de Nginx? Porque
   `proxy_intercept_errors` normaliza los errores del proxy; el frontend ya valida y muestra
   mensajes concretos por campo, y el servidor no revela detalles internos. Los mensajes son
@@ -602,120 +672,132 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 
 ## 6. Criterios de aceptación
 
-> Todos los criterios están `[ ]`: la spec es una propuesta y no hay nada implementado ni
-> probado aún. Se marcarán `[x]` en las issues #8 y #9 solo cuando se ejecuten de verdad y
-> se anoten en el informe de la fase 3 o en la evidencia de la PR. En cada PR se marca solo
-> lo probado; lo que no se pruebe queda pendiente.
+> Los criterios de 6.1, 6.2 y 6.3 están `[x]` porque se han ejecutado y probado en local en
+> la issue #8 (evidencia en su PR y en el `docs/ai-log.md`, T-017). Los de 6.4 siguen `[ ]`
+> hasta la issue #9. En cada PR se marca solo lo probado; lo que no se pruebe queda
+> pendiente. Dos criterios de 6.2 se han corregido al implementar para reflejar el
+> comportamiento real comprobado: `hora` es opcional si va vacía u omitida (como ya decía la
+> sección 4.4) y los nombres con ruta se valoran después del saneado previo que hace n8n
+> (sección 4.4.1).
 
 ### 6.1 Nginx, Compose y clave (issue #8)
 
-- [ ] `docker compose config` es válido con `API_KEY_EMPLEO` definida en `.env`; `.env.example`
+- [x] `docker compose config` es válido con `API_KEY_EMPLEO` definida en `.env`; `.env.example`
       documenta `API_KEY_EMPLEO` con marcador y sin valor real; `.env` sigue ignorado por git.
-- [ ] `NGINX_ENVSUBST_FILTER` cubre `API_KEY_RESERVA` y `API_KEY_EMPLEO`; tras reconstruir
+- [x] `NGINX_ENVSUBST_FILTER` cubre `API_KEY_RESERVA` y `API_KEY_EMPLEO`; tras reconstruir
       Nginx, la plantilla generada contiene `X-Api-Key` no vacía en `/api/reserva` y en
       `/api/empleo` (comprobado sin imprimir el valor de las claves).
-- [ ] `nginx -t` es válido; `docker compose up -d --build nginx` deja los tres servicios
+- [x] `nginx -t` es válido; `docker compose up -d --build nginx` deja los tres servicios
       sanos y `/api/reserva` sigue funcionando igual que antes.
-- [ ] `GET`, `PUT`, `DELETE` y `OPTIONS` a `/api/empleo` → `405` JSON con `Allow: POST` y sin
+- [x] `GET`, `PUT`, `DELETE` y `OPTIONS` a `/api/empleo` → `405` JSON con `Allow: POST` y sin
       `Access-Control-Allow-*`.
-- [ ] `POST` con `Content-Type: application/json`, `text/plain`, o `multipart/form-data` sin
+- [x] `POST` con `Content-Type: application/json`, `text/plain`, o `multipart/form-data` sin
       `boundary=` → `415` JSON `{ "ok": false, "mensaje": "El formato de la solicitud no es
       válido." }`.
-- [ ] Un cuerpo total mayor de 6 MiB en `POST /api/empleo` → `413` JSON
+- [x] Un cuerpo total mayor de 6 MiB en `POST /api/empleo` → `413` JSON
       `{ "ok": false, "mensaje": "La solicitud es demasiado grande." }` generado por Nginx
       (el límite global de 1m y el de `/api/reserva` de 16k siguen iguales).
-- [ ] Ráfaga de 6 `POST` a `/api/empleo` → como máximo 4 pasan (aunque respondan 400/415) y
+- [x] Ráfaga de 6 `POST` a `/api/empleo` → como máximo 4 pasan (aunque respondan 400/415) y
       los siguientes reciben `429` JSON con `Retry-After: 60`; `GET /` y `/api/reserva`
       siguen respondiendo con normalidad.
-- [ ] `X-Api-Key: falsa` enviada por el cliente a `/api/empleo` a través de Nginx no provoca
+- [x] `X-Api-Key: falsa` enviada por el cliente a `/api/empleo` a través de Nginx no provoca
       403: con cuerpo válido → `200`; con cuerpo inválido → `400`; directo a n8n sin clave, con
       clave falsa o con `API_KEY_RESERVA` → `403`.
-- [ ] Con `Origin: https://ejemplo.com` no aparece ninguna cabecera `Access-Control-Allow-*`
+- [x] Con `Origin: https://ejemplo.com` no aparece ninguna cabecera `Access-Control-Allow-*`
       en respuestas `200`, `400`, `413`, `415`, `429`, `502` ni en honeypot u `OPTIONS`.
-- [ ] En respuestas `200` de `/api/empleo` hay una sola CSP (la de Nginx), cabeceras de
+- [x] En respuestas `200` de `/api/empleo` hay una sola CSP (la de Nginx), cabeceras de
       seguridad de Nginx y ninguna `Server` con versión; no se sirve `/api/empleo/`,
       `/api/otra`, ni rutas internas (`/webhook/`, `/rest/`, `/n8n/` → 404).
-- [ ] Rotación de `API_KEY_EMPLEO` probada en local: cambiar en `.env` y en la credencial
+- [x] Rotación de `API_KEY_EMPLEO` probada en local: cambiar en `.env` y en la credencial
       Header Auth de n8n, reiniciar n8n y recrear Nginx; clave antigua directa → `403`,
       nueva por Nginx con cuerpo válido → `200`.
 
 ### 6.2 Validación de campos, CV y seguridad (issue #8)
 
-- [ ] `nombre`, `apellidos`, `poblacion`, `telefono`, `email` y `hora` con valor vacío, de
-      longitud incorrecta, formato incorrecto, dígitos donde no toca o caracteres prohibidos
-      → `400` sin correos ni fila en el CSV.
-- [ ] `puestos` vacío, repetido, fuera de la lista blanca o con un valor inventado → `400`;
+- [x] `nombre`, `apellidos`, `poblacion`, `telefono` y `email` con valor vacío, de longitud
+      incorrecta, formato incorrecto, dígitos donde no toca, caracteres prohibidos o repetidos
+      → `400` sin correos ni fila en el CSV; `hora` con valor fuera de `HH:MM` (p. ej.
+      `9:30`, `24:00`, `12:60`, con segundos o texto) o repetida → `400`; `hora` vacía u
+      omitida → `200` (celda `hora_contacto` vacía y `(no indicada)` en el aviso).
+- [x] `puestos` vacío, repetido, fuera de la lista blanca o con un valor inventado → `400`;
       subconjunto válido (incluidos los 14) → `200` y normalizado en el orden de la tabla 4.3.
-- [ ] `franjas` con un valor desconocido o repetido → `400`; ausente o vacío → `200` con
+- [x] `franjas` con un valor desconocido o repetido → `400`; ausente o vacío → `200` con
       celda vacía en el CSV.
-- [ ] `privacidad` ausente, `true`, `acepto ` (con espacio), `si` o repetida → `400`;
+- [x] `privacidad` ausente, `true`, `acepto ` (con espacio), `si` o repetida → `400`;
       exactamente `acepto` → `200`.
-- [ ] `perfil_url` con `javascript:alert(1)`, `ftp://...`, URL sin host, con espacios o de
+- [x] `perfil_url` con `javascript:alert(1)`, `ftp://...`, URL sin host, con espacios o de
       más de 300 caracteres → `400`; vacío u omitido → `200`; `http://`/`https://` válido →
       `200` y `[omitido: N caracteres]` en el CSV.
-- [ ] `mensaje` de más de 500 caracteres o con caracteres de control no permitidos → `400`;
+- [x] `mensaje` de más de 500 caracteres o con caracteres de control no permitidos → `400`;
       vacío u omitido → `200`; con `<script>alert(1)</script>` → `200`, HTML del aviso
       interno y del acuse escapado (sin `<script` crudo) y CSV con `[omitido: N caracteres]`.
-- [ ] `<script>alert(1)</script>` en `nombre` → `400` (la regex de letras no lo admite y no
+- [x] `<script>alert(1)</script>` en `nombre` → `400` (la regex de letras no lo admite y no
       se refleja en ninguna respuesta, correo ni log).
-- [ ] `website` relleno → `200` genérico sin `codigo`, sin correos en Mailpit, sin fila
+- [x] `website` relleno → `200` genérico sin `codigo`, sin correos en Mailpit, sin fila
       nueva en el CSV, sin procesar el CV y con un `WARN` en el log de n8n sin datos
       personales; `website` vacío o ausente → flujo normal.
-- [ ] Sin `curriculum` o con dos partes `curriculum` → `400` sin efectos; archivo de 0 bytes →
+- [x] Sin `curriculum` o con dos partes `curriculum` → `400` sin efectos; archivo de 0 bytes →
       `400` sin efectos.
-- [ ] `curriculum` con extensión no permitida (`.exe`, `.txt`, `.zip`, `.sh`, `.html`) →
+- [x] `curriculum` con extensión no permitida (`.exe`, `.txt`, `.zip`, `.sh`, `.html`) →
       `415`; extensión válida con MIME incorrecto o `application/octet-stream` → `415`.
-- [ ] `.pdf` falso sin firma `%PDF-` (por ejemplo, un `.exe`, un `.txt` o un HTML renombrado) →
+- [x] `.pdf` falso sin firma `%PDF-` (por ejemplo, un `.exe`, un `.txt` o un HTML renombrado) →
       `415`; `.doc` falso sin firma OLE → `415`; `.docx` falso (ZIP sin `PK\x03\x04` o ZIP
       que no contiene `[Content_Types].xml` y `word/document.xml`) → `415`; extensión cruzada
       (PDF con extensión `.doc`, DOC con extensión `.docx`, etc.) → `415`.
-- [ ] PDF, DOC y DOCX ficticios válidos (creados solo para las pruebas) → `200`; un archivo de
+- [x] PDF, DOC y DOCX ficticios válidos (creados solo para las pruebas) → `200`; un archivo de
       exactamente 5 MiB (5.242.880 bytes) se acepta si el cuerpo total no supera 6 MiB; uno de
       5,5 MiB → `413` por n8n; uno de 6 MiB o un cuerpo total > 6 MiB → `413` por Nginx.
-- [ ] Nombre original con `../`, `..\`, `/`, `\`, byte nulo, caracteres de control, no UTF-8
-      o más de 255 caracteres → `400`; nombre normal con espacios, paréntesis, tildes o
-      mayúsculas (`CV Ana (ficticio).PDF`) → `200` y adjunto `CV-<32 hex>.pdf`.
-- [ ] En ninguna respuesta, correo, CSV, log o error aparece una ruta con el nombre original
+- [x] Nombre original (comportamiento real de n8n 3.7.6, sección 4.4.1): `../cv.pdf`,
+      `..\cv.pdf`, `carpeta/cv.pdf` y `..\..\cv.pdf` los reduce n8n a `cv.pdf` → `200`, el
+      aviso muestra `cv.pdf` como texto informativo y el adjunto es `CV-<32 hex>.pdf`;
+      `cv.pdf\0.exe`, nombre vacío, `...` o `cv\n.pdf` con un PDF dentro llegan como
+      `cv.pdf.exe`, `untitled` o sin extensión → `415` `archivo_extension`; `cv..pdf`,
+      control (`\x01`, `\x7f`), no UTF-8 o más de 255 caracteres → `400` `archivo_nombre`;
+      nombre normal con espacios, paréntesis, tildes o mayúsculas (`CV Ana (ficticio).PDF`) →
+      `200` y adjunto `CV-<32 hex>.pdf`.
+- [x] En ninguna respuesta, correo, CSV, log o error aparece una ruta con el nombre original
       del CV; el adjunto de RRHH se llama siempre `CV-<32 hex>.<ext>` con extensión en
       minúsculas y su MIME oficial.
-- [ ] El CV nunca se guarda en `web/` ni en `n8n_data`: tras una solicitud válida con un PDF
-      ficticio con una marca única no aparece esa marca ni ningún archivo nuevo (salvo
-      `empleo.csv`) en `n8n_data`, ni archivos con el nombre original o `CV-<32 hex>` en disco
-      dentro de los contenedores; `web/` no cambia.
+- [x] El CV no queda guardado en `web/` ni de forma persistente en `n8n_data`: tras una
+      solicitud válida con un PDF ficticio con una marca única no aparece esa marca ni ningún
+      archivo nuevo (salvo `empleo.csv` y `n8nEventLog.log`, que no contiene la marca ni PII)
+      en `/home/node/.n8n` ni en `/tmp` de n8n, ni archivos con el nombre original o
+      `CV-<32 hex>` en disco dentro de los contenedores; `/home/node/.n8n/storage` queda con 0
+      archivos (n8n escribe el binario de forma temporal y lo borra) y `web/` no cambia.
 
 ### 6.3 Workflow, correos y registro CSV (issue #8)
 
-- [ ] `POST /api/empleo` válido por Nginx con un PDF ficticio real → `200`
+- [x] `POST /api/empleo` válido por Nginx con un PDF ficticio real → `200`
       `{ "ok": true, "codigo": "EMP-XXXXXX", "mensaje": "Hemos recibido tu candidatura. Te
       hemos enviado un correo de acuse." }`, con código de 6 caracteres del alfabeto
       acordado y único en el CSV.
-- [ ] Mailpit recibe exactamente 2 correos por solicitud válida: primero el aviso a
+- [x] Mailpit recibe exactamente 2 correos por solicitud válida: primero el aviso a
       `rrhh@mutuasafevita.es` con el CV adjunto `CV-<32 hex>.<ext>` (tamaño y MIME
       correctos), datos completos, puestos con nombre visible y área, enlace, hora, franjas,
       mensaje escapado, código y nombre original escapado como texto; después el acuse al
       email del candidato sin adjunto, con saludo, puestos, código, aviso de que es un acuse
       de candidatura y aviso de mutua ficticia. Remitente y `Reply-To` correctos.
-- [ ] El HTML de los dos correos escapa `&`, `<`, `>`, `"` y `'` en todos los campos del
+- [x] El HTML de los dos correos escapa `&`, `<`, `>`, `"` y `'` en todos los campos del
       usuario; el enlace profesional no se inserta como `<a href>`; los asuntos no contienen
       datos del candidato ni nombre de archivo.
-- [ ] `empleo.csv` existe en `/home/node/.n8n/safevita/empleo.csv` con la cabecera y una fila
+- [x] `empleo.csv` existe en `/home/node/.n8n/safevita/empleo.csv` con la cabecera y una fila
       por solicitud válida, con las columnas de la sección 4.7 y los datos enmascarados
       (`a***@ejemplo.com`, `******098`, `[omitido: N caracteres]` en mensaje y URL); no
       contiene nombre, apellidos, población, email/teléfono completos, mensaje, URL, nombre
       original del CV, adjunto ni contenido. Si el archivo no existe, se crea con cabecera; el
       CSV persiste tras `docker compose down` y `up -d`.
-- [ ] Los logs de n8n `[empleo]` de éxito, rechazo y honeypot no contienen valores del
+- [x] Los logs de n8n `[empleo]` de éxito, rechazo y honeypot no contienen valores del
       formulario, nombre original del archivo, nombre del adjunto ni contenido del CV; los
       logs de Nginx no contienen query string, User-Agent, cuerpos ni nombre de archivo.
-- [ ] Fallos controlados: Mailpit parado → `502` genérico, 0 correos, 0 filas nuevas en el
+- [x] Fallos controlados: Mailpit parado → `502` genérico, 0 correos, 0 filas nuevas en el
       CSV y 0 copias del CV; CSV en solo lectura → `502`, el CSV no cambia y se anota que los
       correos ya habían salido; n8n parado → `502` y `GET /` sigue en `200`.
-- [ ] Tras éxito y fallos controlados, `execution_entity` y `execution_data` de n8n quedan en
+- [x] Tras éxito y fallos controlados, `execution_entity` y `execution_data` de n8n quedan en
       `(0,0)` y no queda ninguna copia del CV en `n8n_data` ni en `web/`.
-- [ ] `n8n-workflows/solicitud-empleo.json` no contiene credenciales, valores de `.env`,
+- [x] `n8n-workflows/solicitud-empleo.json` no contiene credenciales, valores de `.env`,
       `webhookId` ni secretos; importa en una instalación limpia de `n8nio/n8n:3.7.6` y la
       reasignación de credenciales está explicada en el `README.md`.
-- [ ] `/api/reserva` sigue funcionando igual que antes (regresión: una reserva válida por
+- [x] `/api/reserva` sigue funcionando igual que antes (regresión: una reserva válida por
       Nginx → `200`, 2 correos, fila enmascarada en `reservas.csv`).
 
 ### 6.4 Pruebas de la fase 3 e informe (issue #9)
