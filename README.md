@@ -52,6 +52,7 @@ proyecto-mutua-safevita-sdd/
 │   ├── 00-seguridad.md               # 27 requisitos clasificados y reglas permanentes
 │   ├── 01-ui-ux.md                   # spec del frontend (fase 1), implementada
 │   ├── 02-reserva-cita.md            # spec de la reserva de cita (fase 2), aprobada
+│   ├── 03-solicitud-empleo.md        # spec de solicitud de empleo con CV (fase 3), propuesta
 │   └── README.md                     # índice y reglas de las specs
 ├── web/                              # frontend nuevo: única carpeta que se publica
 │   ├── assets/                       # 24 imágenes optimizadas (WebP/PNG, 0,55 MB)
@@ -229,7 +230,7 @@ En PowerShell, `bash` abre WSL (no Git Bash); usa la ventana de Git Bash o llama
 | 0 | Estructura, README y versión original archivada | — | Hecho |
 | 1 | Frontend nuevo: 3 páginas, CSS con variables, accesibilidad y validación en JS | [`00-seguridad.md`](specs/00-seguridad.md), [`01-ui-ux.md`](specs/01-ui-ux.md) | Hecho |
 | 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | [`00-seguridad.md`](specs/00-seguridad.md), [`02-reserva-cita.md`](specs/02-reserva-cita.md) | Hecho en local: Docker Compose (#3), Nginx seguro (#4), workflow de reserva (#5) y pruebas globales e informe (#6, PR #20 abierta). Pendiente la puesta en producción (issue #10) |
-| 3 | Automatización de recepción de CV | `specs/03-solicitud-empleo.md` | Pendiente |
+| 3 | Automatización de recepción de CV | [`00-seguridad.md`](specs/00-seguridad.md), [`03-solicitud-empleo.md`](specs/03-solicitud-empleo.md) | Spec 03 propuesta para revisión; implementación pendiente (issues #8 y #9) |
 | 4 | Extras, de uno en uno: instrucciones de preparación para pruebas, consulta/cancelación por código, encuesta de satisfacción | — | Idea |
 
 ## Decisiones
