@@ -30,6 +30,6 @@ Usar [`000-plantilla-spec.md`](000-plantilla-spec.md).
 - [`docs/informe-seguridad-fase-1.md`](../docs/informe-seguridad-fase-1.md): qué se comprobó en el frontend, fallos encontrados y corregidos, riesgos abiertos y compromisos de las siguientes fases.
 - [`docs/informe-seguridad-fase-2.md`](../docs/informe-seguridad-fase-2.md): pruebas, fallos corregidos y riesgos de la fase 2 (Docker Compose y reserva de cita).
 - [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md): pruebas de la fase 3 (solicitud de empleo con CV), E2E real de éxito y error forzado, hallazgo abierto del residuo SQLite, riesgos y cómo reproducir.
-- [`docs/demo.md`](../docs/demo.md) y [`docs/demo/`](../docs/demo/README.md): demo de la fase 3 (opción A): guion de 2–4 minutos, datos ficticios, guía de capturas y de vídeo, y reglas de la carpeta de capturas; las capturas y el vídeo los graba el autor en su máquina.
+- [`docs/demo.md`](../docs/demo.md) y [`docs/demo/`](../docs/demo/README.md): demo de la fase 3 (opción A): guion, datos ficticios, guía de capturas, 15 capturas reales y vídeo adjunto (3:05, voz sintética es-ES y rótulos). El vídeo va dentro del repositorio (≤4 MB), sin alojamiento externo, por decisión del autor; las capturas son ligeras (≤250 KB cada una; ≤3 MB en total).
 - [`docs/ai-log.md`](../docs/ai-log.md): registro cronológico de las tareas realizadas.
 - [`docs/flujo-de-trabajo.md`](../docs/flujo-de-trabajo.md) y [`AGENTS.md`](../AGENTS.md): ramas, issues, PR, GitHub Projects y reglas para agentes.

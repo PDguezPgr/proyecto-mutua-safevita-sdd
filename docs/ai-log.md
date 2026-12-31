@@ -32,9 +32,10 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 3 (documentación)
 - **Issue**: #34
 - **Rama**: `docs/34-demo`
-- **PR**: #35 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/35)
-- **Estado**: PR abierta; documentación y script de apoyo hechos y probados en local,
-  pendiente de revisión y merge del autor. Las capturas y el vídeo los graba el autor.
+- **PR**: #35 (base `dev`; squash `68029f0`, `merged_at=2026-12-31T13:13:06Z`;
+  https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/35)
+- **Estado**: mergeada (actualizado en T-020 según la regla 6); rama `docs/34-demo` borrada;
+  issue #34 cerrada. Las capturas y el vídeo se completaron en T-020 (issue #36).
 
 **Objetivo**: preparar la demo de la fase 3 (opción A) como issue de documentación aparte:
 guion de 2–4 minutos, datos ficticios fijos, guía muy detallada de capturas y de vídeo,
@@ -77,6 +78,9 @@ tocar `web/`, `legacy/`, Nginx, Compose ni workflows, y sin simular una demo en 
   referencias a la issue #9 como PR #33 mergeada (antes «pendiente de revisión»).
 - PR #35 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y del
   script y `Closes #34`.
+- Actualización tras merge (regla 6, en T-020): PR #35 mergeada con squash `68029f0`
+  (`merged_at=2026-12-31T13:13:06Z`); rama `docs/34-demo` borrada en remoto; issue #34
+  cerrada. Las capturas y el vídeo se completaron en la issue #36 (T-020).
 
 **Archivos**: `.gitignore`, `scripts/demo_empleo.py` (nuevo), `docs/demo.md` (nuevo),
 `docs/demo/README.md` (nuevo), `README.md`, `specs/README.md`,
@@ -110,7 +114,9 @@ en `nginx/`, `docker-compose.yml` ni `n8n-workflows/`.
   [`docs/informe-seguridad-fase-3.md`](informe-seguridad-fase-3.md), que está en `dev`.
 - Las capturas y el vídeo los graba el autor en su máquina con el entorno real; el agente
   solo prepara guion, documentación, script de apoyo y guía. El vídeo no se versiona: enlace
-  externo.
+  externo. *(Decisión superada en T-020: el autor aprobó adjuntar el vídeo en `docs/demo/`,
+  ≤4 MB y sin alojamiento externo; las capturas reales las grabó el autor y el agente montó el
+  vídeo con voz sintética es-ES y rótulos.)*
 - Los resultados esperados de la demo se tomaron del E2E real de la issue #9 (Chromium 152,
   `web/` sin cambios): la alerta de éxito muestra «Candidatura recibida» y el texto de acuse,
   sin el código `EMP-XXXXXX`.
@@ -119,10 +125,110 @@ en `nginx/`, `docker-compose.yml` ni `n8n-workflows/`.
   6 del ai-log; T-017 ya se actualizó en la PR #33.
 
 **Pendiente**:
-- Revisar y mergear esta PR (`docs/34-demo` → `dev`, Squash and merge); después borrar la rama
-  y cerrar la issue #34.
-- Grabar y añadir las capturas ligeras en `docs/demo/`, pegar el enlace externo del vídeo en
-  `docs/demo.md` y `docs/demo/README.md`, y actualizar estados (lo hace el autor).
+- Issue #10: producción y revisión final de seguridad.
+- Opción B de la demo («un comando»): fase 4, solo si el autor la pide en otra issue.
+
+---
+
+## T-020 · Capturas reales y vídeo adjunto de la demo de la fase 3 (opción A)
+
+- **Fecha**: 2026-12-31
+- **Fase**: 3 (documentación y demo)
+- **Issue**: #36
+- **Rama**: `docs/36-capturas-video-demo`
+- **PR**: #37 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/37)
+- **Estado**: PR abierta; capturas y vídeo añadidos y comprobados en local, pendiente de
+  revisión y merge del autor.
+
+**Objetivo**: añadir a `docs/demo/` las 15 capturas reales seleccionadas del autor y el vídeo
+montado de la demo de la fase 3 (opción A), y actualizar la documentación para reflejar que el
+vídeo se adjunta al repositorio sin alojamiento externo, por decisión del autor. La issue #34
+y la PR #35 ya estaban mergeadas (squash `68029f0`) con el guion, la guía y el script de apoyo.
+
+**Hecho**:
+- 15 capturas reales copiadas a `docs/demo/` con numeración secuencial `01`–`15` (portada,
+  servicios, validar, limpiar, «Trabaja con nosotros», formulario de Ana, CV adjunto, éxito,
+  bandeja Mailpit, aviso a RRHH, acuse, workflow de empleo y las tres capturas del error de
+  Elena). Las demás capturas originales del autor no se versionan.
+- Optimización de las dos capturas que superaban 250 KB: `01-portada.png` (original
+  `2-Portada-1.png`, 696.060 B → 187.557 B) y `05-trabaja-con-nosotros.png` (original
+  `3-Trabaja con nosotros-1.png`, 260.016 B → 67.383 B), ambas guardadas como PNG de 256
+  colores; el resto son copias exactas. Total de capturas: 15 archivos, 1.186.063 bytes
+  (1,19 MB); la mayor es `15-error-415.png` con 245.249 B (≤250 KB por captura y ≤3 MB en
+  total).
+- Vídeo copiado a `docs/demo/demo-fase-3-safevita.mp4`: 2.893.624 bytes (2,76 MiB / 2,89 MB),
+  3:05.00, 1920×1080, 15 fps, H.264 High (`yuv420p`) y AAC mono a 44,1 kHz; SHA-256
+  `36DFDE3EB257C029C1D95805FFF89295E8E5DAE7341E256266BD04D6FE128711`. Montaje de 17
+  diapositivas con las 15 capturas reales y dos paneles con salida real del entorno local
+  (fila enmascarada de `empleo.csv` con `EMP-ATYQX7` y logs del rechazo 415 con
+  `archivo_firma`), voz sintética Microsoft Helena es-ES y rótulos; sin narración humana. No
+  es una grabación de pantalla ni una demo simulada. El autor lo vio y lo aceptó («fantástico»;
+  voz mejorable pero válida).
+- `docs/demo.md`: estado y enlaces actualizados; regla del vídeo dentro del repositorio
+  (≤4 MB) separada de las capturas (≤250 KB / ≤3 MB); error forzado documentado con
+  `cv-falso.pdf` (copia de `cv-malicioso.exe` con extensión `.pdf`, cabecera MZ, 27 bytes) y
+  `415 archivo_firma`, que es lo que muestran las capturas y el vídeo (se conserva la
+  alternativa antigua de la consola solo como prueba de `archivo_extension`); sección 4 con el
+  guion real de las 17 diapositivas y sus tiempos; tabla 5.4 con las 15 capturas incluidas,
+  pesos, nombres y las 12 capturas no incluidas con su motivo; sección 5.5 con el montaje
+  adjunto y cómo sustituirlo; revisión, checklist y «qué no hacer» actualizados.
+- `docs/demo/README.md`: reescrito con estado real, reglas de capturas y vídeo, tabla de las
+  15 capturas incluidas (origen, peso, optimización), capturas no incluidas, ficha del vídeo
+  (formato, SHA-256, contenido, revisión), decisión del autor sin alojamiento externo y
+  comando de comprobación de pesos con los valores esperados.
+- `README.md`: estado, árbol de carpetas, tabla de rutas, sección «Demo de la fase 3
+  (opcional)», hoja de ruta y decisiones actualizados (15 capturas, vídeo adjunto de 3:05,
+  `cv-falso.pdf` y sin alojamiento externo).
+- `specs/README.md`: bullet de la demo actualizado con las capturas y el vídeo adjunto.
+- `docs/ai-log.md`: esta entrada T-020 y actualización de T-019 tras su merge (squash
+  `68029f0`, `merged_at=2026-12-31T13:13:06Z`, rama `docs/34-demo` borrada, issue #34 cerrada)
+  según la regla 6.
+
+**Archivos**: `docs/demo/` (15 PNG nuevos y `demo-fase-3-safevita.mp4` nuevo),
+`docs/demo/README.md`, `docs/demo.md`, `README.md`, `specs/README.md`, `docs/ai-log.md`.
+`web/`, `legacy/`, `nginx/`, `docker-compose.yml` y `n8n-workflows/` sin cambios;
+`demo-local/` no aparece en git.
+
+**Comprobado** (en local, con datos ficticios y sin imprimir secretos):
+- Pesos con `Get-ChildItem`/`Measure-Object` y Pillow: 15 PNG abiertos y legibles; máximo
+  245.249 B (`15-error-415.png`), total 1.186.063 B; vídeo 2.893.624 B (≤4.000.000 B) y
+  SHA-256 del archivo copiado coincide con el generado. Dimensiones originales entre 570×152
+  y 1279×860; las dos optimizadas conservan 991×900 y 930×746.
+- Vídeo comprobado con `ffmpeg`: duración 00:03:05.00, vídeo H.264 High 1920×1080 a 15 fps y
+  audio AAC mono 44,1 kHz, sin errores de reproducción; se revisaron las 17 diapositivas y
+  fotogramas extraídos en los segundos 5, 30, 60, 90, 120, 150, 180 y 183,5. El autor vio el
+  vídeo completo y lo aceptó.
+- `python -X utf8 scripts/validar.py`: 8 OK, 0 avisos, 0 fallos (94 enlaces locales
+  revisados, 34 archivos de texto sin secretos evidentes, `legacy/` sin cambios frente a
+  `dev`, `node --check web/js/app.js` correcto).
+- `git diff --check` sin errores; `git status --short` solo muestra los archivos previstos de
+  la issue #36 y no muestra `demo-local/`, `.env` ni secretos.
+- Revisión visual de las capturas incluidas y de los paneles del vídeo: solo datos ficticios
+  de Ana y Elena, código `EMP-ATYQX7`, sin `.env`, claves, correos personales ni
+  notificaciones.
+
+**Decisiones**:
+- El vídeo se adjunta al repositorio en `docs/demo/demo-fase-3-safevita.mp4` (≤4 MB), sin
+  servidores externos, por indicación expresa del autor; sustituye la regla de la issue #34
+  que lo dejaba fuera. Las capturas mantienen su límite propio (≤250 KB cada una; ≤3 MB en
+  total) y el vídeo se mide aparte (≤4 MB).
+- Es un montaje de diapositivas con capturas reales, voz sintética es-ES y rótulos, no una
+  grabación de pantalla con ratón; el autor aceptó la voz sintética como mejorable pero
+  válida. Los paneles de `empleo.csv` y de logs del 415 usan salida real del entorno local
+  porque las capturas `7-*` de terminal no mostraban el rechazo; no se inventaron imágenes.
+- Las capturas se renombraron de forma secuencial `01`–`15` y se actualizaron todas las
+  referencias; las originales del autor no se tocan y las no incluidas quedan documentadas con
+  su motivo.
+- El error forzado real de esta demo se hizo con `cv-falso.pdf` (extensión `.pdf`, cabecera
+  MZ) y produjo `415` con `campos:["archivo_firma"]`; se documenta así en `docs/demo.md` en
+  lugar de `archivo_extension`. El script `demo_empleo.py` no cambia en esta issue: sigue
+  creando `cv-malicioso.exe` y la copia a `cv-falso.pdf` se hace con `Copy-Item` (documentado).
+- T-019 se actualiza aquí tras el merge de la PR #35 (squash `68029f0`, rama `docs/34-demo`
+  borrada, issue #34 cerrada), cumpliendo la regla 6 del ai-log.
+
+**Pendiente**:
+- Revisar y mergear la PR #37 (`docs/36-capturas-video-demo` → `dev`, Squash and merge);
+  después borrar la rama y cerrar la issue #36.
 - Issue #10: producción y revisión final de seguridad.
 - Opción B de la demo («un comando»): fase 4, solo si el autor la pide en otra issue.
 

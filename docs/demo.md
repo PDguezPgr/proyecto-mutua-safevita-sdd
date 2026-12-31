@@ -1,15 +1,20 @@
-# Demo de la fase 3 — guion y guía de capturas (opción A)
+# Demo de la fase 3 — guion, capturas y vídeo (opción A)
 
 - **Fecha**: 31 de diciembre de 2026
-- **Issue**: #34 (rama `docs/34-demo`)
+- **Issues**: #34 (guion, guía y script; PR #35 mergeada) y #36 (capturas y vídeo; rama
+  `docs/36-capturas-video-demo`, PR #37)
 - **Specs relacionadas**: [`03-solicitud-empleo.md`](../specs/03-solicitud-empleo.md) (fase 3) y
   [`00-seguridad.md`](../specs/00-seguridad.md); antecedente:
   [`informe-seguridad-fase-2.md`](informe-seguridad-fase-2.md)
-- **Duración objetivo**: 2–4 minutos (el guion principal dura unos 3:15; hay una versión corta
-  de 2:00 al final de la sección 4)
-- **Estado**: guion, documentación, guía de capturas y script de apoyo listos. **Las capturas
-  y el vídeo los graba el autor en su máquina**; el agente no los graba ni los simula.
-- **Carpeta de capturas**: [`docs/demo/`](demo/README.md) (reglas, nombres y estado)
+- **Duración del vídeo adjunto**: 3:05 (la guía original preveía 2–4 minutos; hay una versión
+  corta de 2:00 al final de la sección 4)
+- **Estado**: guion, guía y script listos (issue #34) y **15 capturas reales + vídeo adjunto**
+  en [`docs/demo/`](demo/README.md) (issue #36). Las capturas las grabó el autor en su máquina
+  con la demo real; el vídeo es un montaje del agente con esas capturas, voz sintética es-ES y
+  rótulos, revisado y aceptado por el autor. No hay demo simulada en el frontend.
+- **Vídeo adjunto**: [`demo/demo-fase-3-safevita.mp4`](demo/demo-fase-3-safevita.mp4)
+  (2,89 MB; dentro del repositorio y sin alojamiento externo)
+- **Carpeta de capturas y vídeo**: [`docs/demo/`](demo/README.md) (reglas, nombres, pesos y estado)
 
 > Mutua SafeVita es una **mutua médica ficticia**. Todo lo que aparece en la demo (nombres,
 > correos, teléfonos, URLs y currículums) es inventado. No se usan datos personales reales ni
@@ -30,9 +35,11 @@ entorno local, con los servicios de verdad (Nginx + n8n + Mailpit) y el frontend
    ni CV) y los logs `[empleo]` sin datos personales.
 5. La pestaña de red: una sola CSP de Nginx, sin cabeceras CORS y **sin `X-Api-Key`** en el
    navegador.
-6. Un **error forzado**: se salta la validación del navegador y se envía `cv-malicioso.exe`;
-   el servidor responde `415`, la web muestra la alerta de error del contrato sin detalles
-   internos y conserva lo escrito.
+6. Un **error forzado**: se envía `cv-falso.pdf` (extensión `.pdf`, pero cabecera `MZ` de
+   ejecutable y 27 bytes); el navegador lo acepta por extensión y tamaño, y el servidor lo
+   rechaza con `415` (`archivo_firma`). La web muestra la alerta de error del contrato sin
+   detalles internos y conserva lo escrito. En las capturas y el vídeo el error se provoca
+   con ese archivo, sin tocar el formulario ni usar la consola.
 7. Comprobaciones de seguridad con `curl` (405, 415, 403 directo a n8n) y el validador del
    repositorio.
 
@@ -69,13 +76,18 @@ entorno local, con los servicios de verdad (Nginx + n8n + Mailpit) y el frontend
    ```powershell
    python -X utf8 scripts/demo_empleo.py limpiar
    ```
-4. **Ficheros ficticios listos** (PDF válido y `.exe` inerte para el error forzado):
+4. **Ficheros ficticios listos** (PDF válido y `.exe` inerte; para el error forzado se usa una
+   copia con extensión `.pdf`):
    ```powershell
    python -X utf8 scripts/demo_empleo.py preparar
+   Copy-Item demo-local\cv-malicioso.exe demo-local\cv-falso.pdf
    ```
-   Crea `demo-local/cv-ana-ficticio.pdf` (872 bytes, PDF válido de una página con la marca
-   `MARCA-FICTICIA-DEMO-SAFEVITA-2026`) y `demo-local/cv-malicioso.exe` (27 bytes, cabecera
-   `MZ` y texto ficticio; **no es un ejecutable real**). `demo-local/` está ignorado por git.
+   `preparar` crea `demo-local/cv-ana-ficticio.pdf` (872 bytes, PDF válido de una página con
+   la marca `MARCA-FICTICIA-DEMO-SAFEVITA-2026`) y `demo-local/cv-malicioso.exe` (27 bytes,
+   cabecera `MZ` y texto ficticio; **no es un ejecutable real**). La copia
+   `demo-local/cv-falso.pdf` tiene el mismo contenido inerte con extensión `.pdf`: es la que
+   usaron las capturas y el vídeo para provocar el `415` real por firma. `demo-local/` está
+   ignorado por git.
 5. **Workflow de empleo publicado** (si `/api/empleo` diera 502, revisar la sección «Workflow
    de empleo en n8n» del [`README.md`](../README.md)). Tras un reinicio de n8n, esperar
    20–35 s a que el webhook se registre.
@@ -85,7 +97,8 @@ entorno local, con los servicios de verdad (Nginx + n8n + Mailpit) y el frontend
 ### 2.2. Escritorio, navegador y terminal
 
 - **Resolución**: 1920×1080 a escala 100 % es lo ideal. Vale 1366×768 si se amplía el texto
-  de la terminal; el vídeo final será 1080p o 720p.
+  de la terminal; las capturas incluidas se tomaron a escala nativa y el vídeo adjunto se
+  montó a 1920×1080 y 15 fps.
 - **Sin notificaciones**: activa *No molestar* (Win+N → *No molestar*) o desactiva las
   notificaciones en Configuración → Sistema → Notificaciones. Cierra correo, mensajería,
   Teams, actualizaciones y cualquier ventana personal.
@@ -184,26 +197,22 @@ No los cambies por datos reales.
 | Teléfono | `600 111 222` |
 | Correo | `elena.ficticia@ejemplo.com` |
 | Puestos | `Enfermero/a` y `Técnico/a en Informática y Sistemas` |
-| CV | `demo-local/cv-malicioso.exe` (27 bytes, `.exe`, texto ficticio) |
+| CV | `demo-local/cv-falso.pdf` (27 bytes, copia de `cv-malicioso.exe`: cabecera `MZ`, extensión `.pdf`, texto ficticio) |
 | Enlace profesional | `https://www.linkedin.com/in/perfil-ficticio-error` |
 | Hora de contacto | `10:15` |
 | Franja | `Tardes` |
 | Mensaje | `Prueba de error forzado E2E con CV no permitido.` |
 | Privacidad | casilla marcada |
 
-**Cómo se fuerza el error (solo en el DOM de la pestaña, sin tocar `web/`)**: el formulario
-tiene `novalidate` y la validación del CV es JavaScript del cliente. En la pestaña
-**Console** de DevTools, con la página del formulario abierta y rellena, pega y ejecuta:
+**Cómo se fuerza el error (sin tocar `web/`)**: `cv-falso.pdf` es una copia del `.exe`
+inerte con extensión `.pdf` (sección 2.1). El navegador solo mira extensión y tamaño, así que
+lo acepta; Nginx lo reenvía a n8n, que comprueba la firma mágica y lo rechaza por firma. En
+las capturas y el vídeo se usa este archivo; no hace falta abrir la consola ni manipular el
+DOM de la página.
 
-```javascript
-window.validarEmpleo = () => [];
-const dt = new DataTransfer();
-dt.items.add(new File(['MZ FICTICIO DEMO'], 'cv-malicioso.exe', { type: 'application/x-msdownload' }));
-document.querySelector('#curriculum').files = dt.files;
-```
-
-(La última línea asigna el archivo al `input` del CV; el nombre `cv-malicioso.exe` aparece en
-el campo. Es un fichero inerte, no un ejecutable real.)
+> La alternativa antigua (pegar un snippet en DevTools → Console y forzar un `.exe` con
+> `DataTransfer`) sigue sirviendo para probar el rechazo por extensión (`archivo_extension`),
+> pero **no** es lo que muestran las capturas ni el vídeo adjuntos.
 
 **Resultado esperado**:
 
@@ -214,47 +223,60 @@ el campo. Es un fichero inerte, no un ejecutable real.)
   «El formato de la solicitud no es válido. Si el problema continúa, escríbenos a
   Safevita.info@mutuasafevita.es.» (mensaje del contrato más el correo de contacto que añade
   el frontend; sin trazas ni detalles internos). Foco en la alerta, `role="alert"`.
-- **El formulario conserva todo lo escrito** y el archivo `cv-malicioso.exe`; el botón vuelve
-  a estar habilitado. La alerta de éxito sigue oculta.
+- **El formulario conserva todo lo escrito** y el archivo `cv-falso.pdf`; el botón vuelve a
+  estar habilitado. La alerta de éxito sigue oculta.
 - En la pestaña de red: **1 CSP**, **0 cabeceras CORS**, sin `X-Api-Key`, `Content-Type:
   application/json; charset=utf-8`. En la consola aparece **1 mensaje esperado**:
   `Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)`.
-- Sin correo nuevo en Mailpit, sin fila nueva en `empleo.csv`, sin archivos `CV-*` ni
-  `*malicioso*` en disco, `storage` de n8n vacío.
-- Log de n8n: `[empleo] WARN solicitud rechazada {"peticion":"<id>","http":415,"campos":["archivo_extension"]}`.
+- Sin correo nuevo en Mailpit, sin fila nueva en `empleo.csv`, sin archivos `CV-*` ni copias
+  de `cv-falso.pdf` en el servidor (el original de `demo-local/` es local), `storage` de n8n
+  vacío.
+- Log de n8n: `[empleo] WARN solicitud rechazada {"peticion":"<id>","http":415,"campos":["archivo_firma"]}`.
 - Access log de Nginx: `"POST /api/empleo HTTP/1.1" 415 66` (el tamaño puede variar si cambia
   el mensaje, pero el estado es 415).
 
-## 4. Guion minuto a minuto
+## 4. Guion del vídeo montado (3:05)
 
-Tiempos orientativos para la **versión principal (3:15)**. Se puede narrar con voz en off o
-solo con subtítulos; el texto sugerido está en la sección 6.
+El vídeo adjunto es un montaje de 17 diapositivas a partir de las 15 capturas reales y de dos
+paneles con salida real del entorno local (la fila enmascarada de `empleo.csv` y los logs del
+`415`). La voz es sintética en español (Microsoft Helena, es-ES), con rótulos de apoyo en
+pantalla; no hay narración humana. Si se regraba con voz humana, se puede seguir esta tabla.
 
-| Momento | Escena | Qué se hace en pantalla | Qué se dice (resumen) | Captura prevista |
-|---|---|---|---|---|
-| 0:00–0:15 | 1. Presentación | Portada de la web en `http://127.0.0.1:8080/`; mover el ratón despacio por la cabecera y bajar un poco. | Qué es Mutua SafeVita (ficticia) y qué se va a enseñar: solicitud de empleo con CV de principio a fin en local. | `01-portada.png` (opcional) |
-| 0:15–0:35 | 2. Entorno | Terminal: `docker compose ps` (tres servicios `running` + `healthy`). | Nginx sirve la web y hace de puerta; n8n orquesta; Mailpit captura el correo. El navegador solo habla con `/api/empleo` del mismo origen. | `02-servicios.png` |
-| 0:35–1:25 | 3. Éxito: rellenar y enviar | Ir a «Trabaja con nosotros» (`/solicitudTrabajo.html`). Rellenar con los datos de Ana (sección 3.1), adjuntar `demo-local/cv-ana-ficticio.pdf`, marcar privacidad, pulsar «Enviar candidatura». | Formulario real con datos ficticios; el navegador valida por comodidad, el servidor validará de verdad. | `03-formulario-relleno.png` |
-| 1:25–1:45 | 3. Éxito: resultado | Mostrar la alerta «Candidatura recibida» y el formulario limpio. Abrir DevTools → Network → `empleo` → Response (se ve `EMP-XXXXXX`); en Headers señalar 1 CSP, 0 CORS y ausencia de `X-Api-Key`. | Respuesta 200 con código; el navegador nunca ve la clave de Nginx; el formulario se limpia. Anota el código. | `04-exito.png`, `09-red-cabeceras.png` |
-| 1:45–2:15 | 3. Éxito: correos y registro | Mailpit: abrir el aviso a RRHH (asunto con el código y las áreas) y su adjunto `CV-<32 hex>.pdf`; volver y abrir el acuse sin adjunto. Terminal: `docker compose exec -T n8n cat /home/node/.n8n/safevita/empleo.csv` y `docker compose logs --tail=8 n8n`. | Dos correos: aviso con el CV adjunto con nombre generado y acuse sin adjunto; CSV enmascarado y logs sin datos personales. | `05-mailpit-aviso.png`, `06-mailpit-acuse.png`, `07-csv.png`, `08-logs-n8n.png` |
-| 2:15–2:55 | 4. Error forzado 415 | Recargar `/solicitudTrabajo.html`. Rellenar con los datos de Elena (sección 3.2) sin adjuntar nada aún. Abrir Console, pegar el snippet de la sección 3.2 (se ve `cv-malicioso.exe` en el campo del CV), pulsar «Enviar candidatura». | La validación del navegador es solo comodidad; forzamos un `.exe` y quien rechaza es el servidor. | `10-consola-error.png` (opcional), `11-error-415.png` |
-| 2:55–3:05 | 4. Error forzado: prueba | Mostrar la alerta de error y que el formulario conserva los datos y el `.exe`. Terminal: `docker compose logs --tail=8 n8n` y `docker compose logs --tail=5 nginx` (se ve el `WARN` 415 y el access log 415). | Error genérico sin detalles internos; no se envía correo ni se escribe fila; el intento queda registrado sin datos personales. | `12-logs-415.png` |
-| 3:05–3:15 | 5. Cierre | Terminal: `python -X utf8 scripts/validar.py` (resumen `8 OK, 0 avisos, 0 fallos`) y, si se quiere, los `curl` de la sección 7. Terminar en la portada o en el README. | Recordatorio honesto: queda producción (#10) y el hallazgo del residuo SQLite documentado en la fase 3; la web es ficticia y no se usan datos reales. | `13-validar.png`, `14-cierre.png` (opcional) |
+| Momento | Diapositiva | Qué se ve | Captura o panel |
+|---|---|---|---|
+| 0:00–0:11 | 01. Solicitud de empleo con CV | Portada del vídeo con la portada real de la web y el aviso de proyecto ficticio; se indica que el montaje usa capturas reales y voz sintética. | `01-portada.png` |
+| 0:11–0:22 | 02. La web: Mutua SafeVita | Portada de la web y rótulo: HTML, CSS y JavaScript propios, sin librerías externas y con datos inventados. | `01-portada.png` |
+| 0:22–0:36 | 03. Entorno local | Tres terminales reales: `docker compose ps` (tres servicios sanos), `scripts/validar.py` (8 OK, 0 avisos, 0 fallos) y `scripts/demo_empleo.py limpiar`. | `02-servicios.png`, `03-validar.png`, `04-limpiar.png` |
+| 0:36–0:44 | 04. Trabaja con nosotros | Página real «Trabaja con nosotros»; rótulo de que la solicitud se envía a `/api/empleo`, en el mismo origen. | `05-trabaja-con-nosotros.png` |
+| 0:44–0:54 | 05. Datos ficticios de Ana | Formulario con los datos inventados de Ana y los puestos Enfermería y Tecnología marcados. | `06-formulario-relleno.png` |
+| 0:54–1:06 | 06. CV ficticio y envío | Formulario con `cv-ana-ficticio.pdf`, enlace profesional, hora, franja, mensaje y privacidad marcada. | `07-cv-adjunto.png` |
+| 1:06–1:16 | 07. Candidatura recibida | Alerta «Candidatura recibida»; se explica que el código no sale en la alerta, sino en la respuesta, los correos y el CSV. | `08-exito.png` |
+| 1:16–1:26 | 08. Mailpit: dos correos | Bandeja de Mailpit con los dos correos de la demo y el código `EMP-ATYQX7` de esta ejecución local. | `09-mailpit-bandeja.png` |
+| 1:26–1:37 | 09. Aviso interno a RRHH | Aviso a RRHH con los datos ficticios, el código y el adjunto renombrado `CV-<32 hex>.pdf`. | `10-mailpit-aviso.png` |
+| 1:37–1:42 | 10. Acuse al candidato | Acuse al candidato sin adjunto y aviso de que no es una oferta ni una contratación. | `11-mailpit-acuse.png` |
+| 1:42–1:57 | 11. Flujo de trabajo en n8n | Workflow de empleo en n8n; se enumeran la validación de campos y CV, los correos, el registro enmascarado y la respuesta. | `12-workflow-empleo.png` |
+| 1:57–2:06 | 12. Registro enmascarado | Panel de código con la salida real de `empleo.csv`: fila `EMP-ATYQX7`, email y teléfono enmascarados, mensaje y URL omitidos, `pdf`, `872`. | Panel con salida real (no es captura) |
+| 2:06–2:19 | 13. Error forzado: Elena | Formulario con los datos ficticios de Elena y los puestos marcados; se explica que se usará un PDF falso con cabecera `MZ`. | `13-error-formulario.png` |
+| 2:19–2:27 | 14. `cv-falso.pdf` listo para enviar | Formulario de Elena con `cv-falso.pdf`, hora, franja, mensaje y privacidad; el navegador solo mira extensión y tamaño. | `14-error-cv-falso.png` |
+| 2:27–2:37 | 15. Respuesta 415 | Alerta de error del contrato; se indica que la web conserva los datos y el archivo, y que no hay correo ni fila nueva. | `15-error-415.png` |
+| 2:37–2:49 | 16. Logs reales del rechazo | Panel de código con la salida real: `[empleo] WARN ... http:415 ... archivo_firma` y `"POST /api/empleo HTTP/1.1" 415 66`. | Panel con salida real (no es captura) |
+| 2:49–3:05 | 17. Probado en local | Cierre con lo probado en local (685 comprobaciones, E2E de éxito y error 415), pendientes (#10 y residuo SQLite) y aviso de proyecto ficticio. | Diapositiva de cierre |
 
-**Versión corta (2:00)**: escena 1 (10 s), escena 3 completa (éxito: 65 s), escena 4 completa
-(error forzado: 35 s) y cierre (10 s con `validar.py` y la frase honesta de pendientes). Sáltate
-`docker compose ps`, la pestaña de red detallada y los `curl`.
+**Versión corta (2:00)**: si se regraba, puede hacerse con presentación (10 s), éxito completo
+(65 s), error forzado completo (35 s) y cierre (10 s). El vídeo adjunto mantiene el recorrido
+completo de 3:05.
 
-**Consejos de ritmo**: una sola toma si es posible; si te equivocas, corta y repite la escena.
-Deja 1–2 s de pausa al final de cada escena para que se lea el texto. El ratón, lento y sin
-movimientos en círculo. Si algo falla (p. ej. 502 porque n8n aún no registró el webhook),
+**Consejos si se regraba**: una sola toma si es posible; si te equivocas, corta y repite la
+escena. Deja 1–2 s de pausa al final de cada escena para que se lea el texto. El ratón, lento
+y sin movimientos en círculo. Si algo falla (p. ej. 502 porque n8n aún no registró el webhook),
 espera 20–35 s, limpia con `scripts/demo_empleo.py limpiar` y repite.
 
 ## 5. Guía muy detallada de capturas (Windows)
 
 Las capturas son ligeras y sirven de apoyo al vídeo y al repositorio. **No las inventes ni
-las simules**: se graban en tu máquina con la demo real. Si una captura no se puede hacer
-con dignidad, sáltala; el vídeo es lo principal.
+las simules**: las 15 incluidas se grabaron en la máquina del autor con la demo real. Esta
+guía queda para rehacerlas o ampliarlas; si una captura no se puede hacer con dignidad,
+sáltala.
 
 ### 5.1. Preparar la sesión de capturas
 
@@ -301,104 +323,140 @@ con dignidad, sáltala; el vídeo es lo principal.
 
 - **Tamaño**: recorta siempre a la zona útil. Ancho recomendado 1200–1600 px como máximo
   (nunca más de 1920 px). Las capturas de terminal, a 1400 px de ancho o menos.
-- **Peso**: cada captura **≤ 250 KB**; el conjunto de la carpeta `docs/demo/` **≤ 3 MB**. Un
-  PNG recortado de interfaz suele pesar 60–200 KB; los PNG de terminal pesan poco.
+- **Peso de las capturas**: cada captura **≤ 250 KB** (250.000 bytes) y el conjunto de
+  capturas PNG de `docs/demo/` **≤ 3 MB** (3.000.000 bytes). El vídeo se mide aparte. Un PNG
+  recortado de interfaz suele pesar 60–200 KB; los PNG de terminal pesan poco.
 - Si una captura supera 250 KB: ábrela en Paint, recorta un poco más o redúcela al 80–90 % y
   guarda como PNG; si sigue grande, guarda como **JPEG** (calidad 85) o **WebP** (calidad 80,
-  por ejemplo desde <https://squoosh.app> en el navegador). Si cambias la extensión, usa el
-  mismo nombre base (p. ej. `05-mailpit-aviso.webp`) y anótalo en `docs/demo/README.md` y en
-  la tabla de la sección 5.4.
-- No subas capturas de pantalla completa en BMP, ni vídeos, ni GIF pesados. El vídeo va
-  **fuera del repositorio** (enlace externo).
+  por ejemplo desde <https://squoosh.app> en el navegador), o cuantiza el PNG a 256 colores.
+  Si cambias la extensión, usa el mismo nombre base (p. ej. `10-mailpit-aviso.webp`) y
+  anótalo en `docs/demo/README.md` y en la tabla de la sección 5.4. Las capturas
+  `01-portada.png` y `05-trabaja-con-nosotros.png` se optimizaron así (PNG de 256 colores).
+- **Vídeo**: se adjunta en `docs/demo/demo-fase-3-safevita.mp4` con **≤ 4 MB** (4.000.000
+  bytes), por decisión del autor y sin alojamiento externo; ver la sección 5.5. No añadas
+  otros vídeos ni GIF pesados, ni capturas de pantalla completa en BMP.
 - Los PNG con transparencia no hacen falta: fondo blanco o el de la app.
 
-### 5.4. Lista de capturas previstas
+### 5.4. Capturas incluidas y capturas no incluidas
 
-Todas son **opcionales pero recomendadas**; con 8–10 bien hechas basta. El nombre del archivo
-es el que se cita en el guion. Estado inicial: `pendiente` (lo marca el autor al añadirlas en
-[`docs/demo/README.md`](demo/README.md)).
+De las 27 capturas PNG originales de la carpeta del autor se incluyeron **15** en `docs/demo/`
+con numeración secuencial `01`–`15`; las otras 12 se descartaron con los motivos de la segunda
+tabla. Los nombres de la tabla son los archivos reales del repositorio y los que cita el vídeo.
 
-| # | Archivo previsto | Qué debe verse | Preparación y encuadre | Qué NO debe verse |
+| # | Archivo en `docs/demo/` | Qué muestra | Origen en `Capturas/` | Peso |
 |---|---|---|---|---|
-| 1 | `01-portada.png` | Portada de Mutua SafeVita con la cabecera y el aviso de que es una mutua ficticia (si cabe). | `F11` o ventana maximizada en `http://127.0.0.1:8080/`; recorta la parte superior con la cabecera o la portada completa a 1600 px de ancho. | Barra de marcadores, pestañas personales, notificaciones, avatar de cuenta. |
-| 2 | `02-servicios.png` | Salida de `docker compose ps` con `nginx`, `n8n` y `mailpit` en `running` y `healthy`. | Terminal a 1400 px o menos, letra grande; ejecuta `cls` y luego `docker compose ps`; recorta desde el título de la ventana hasta la última línea de la tabla. | Prompt con `C:\Users\<tu_usuario>`; comandos anteriores con rutas personales. |
-| 3 | `03-formulario-relleno.png` | Formulario de empleo con los datos de Ana, las dos casillas de puestos marcadas, `cv-ana-ficticio.pdf` en el campo del CV y la privacidad marcada; el botón «Enviar candidatura» visible. | Rellena sin enviar todavía; haz scroll para que se vea el bloque de privacidad y el botón, o captura dos mitades si hace falta (mejor una sola con zoom 80–90 % si el navegador lo permite sin perder legibilidad). | Datos reales, correo personal, notificaciones, DevTools abierto con cookies. |
-| 4 | `04-exito.png` | Alerta «Candidatura recibida» con el texto «Hemos recibido tu candidatura. Te hemos enviado un correo de acuse.» y el formulario ya vacío (se vea que se limpió). | Justo después de enviar, sin tocar nada más; recorta la zona de la alerta y la parte superior del formulario vacío. | El código `EMP-XXXXXX` no está en la alerta: no lo dibujes ni lo pegues; se muestra en `09-red-cabeceras.png`. |
-| 5 | `05-mailpit-aviso.png` | Mailpit con el correo «Nueva candidatura — EMP-XXXXXX — Sanitaria, Tecnológica» abierto: remitente, destinatario, asunto, cuerpo y el adjunto `CV-<32 hex>.pdf` visible. | En `http://127.0.0.1:8025/`, abre el primer correo; si el cuerpo es largo, recorta la cabecera, el inicio del cuerpo y el bloque del adjunto; no hace falta que se lea todo el texto. | Correos personales (Mailpit solo debe tener los 2 de la demo; si hay más, limpia antes con `limpiar`), direcciones reales. |
-| 6 | `06-mailpit-acuse.png` | Mailpit con el acuse «Hemos recibido tu candidatura — EMP-XXXXXX» abierto: destinatario `ana.fernandez@ejemplo.com`, cuerpo de acuse y **sin adjunto**. | Abre el segundo correo; recorta cabecera, cuerpo y la zona donde se vea que no hay adjunto. | Datos personales, correos reales, notificaciones. |
-| 7 | `07-csv.png` | Terminal con la cabecera y la fila de `empleo.csv`: código, fecha, `enfermeria;informatica`, `manana`, `09:30`, `a***@ejemplo.com`, `******098`, `[omitido: ...]`, `pdf`, `872`. | `cls` y luego `docker compose exec -T n8n cat /home/node/.n8n/safevita/empleo.csv`; si la línea es muy larga, usa una ventana ancha o letra algo menor (12–14 pt) para que se lea entera; recorta solo la salida. | Nombre completo, email/teléfono en claro, URL o mensaje completos (no deben estar; si aparecen, algo va mal: para y avisa). |
-| 8 | `08-logs-n8n.png` | Salida de `docker compose logs --tail=8 n8n` con líneas `[empleo] INFO ...` del envío (id corto y código), sin datos personales. | `cls`; ejecuta el comando; recorta las últimas líneas del workflow de empleo. | Valores del formulario, nombres originales de archivo, `.env`, credenciales. |
-| 9 | `09-red-cabeceras.png` | DevTools → Network → `empleo`: cabeceras de respuesta con una sola CSP, sin `Access-Control-Allow-*`, sin `X-Api-Key`; y en Response el JSON con `EMP-XXXXXX`. | Haz la captura justo tras el envío; si hace falta, dos capturas separadas (`09a-red-cabeceras.png` y `09b-red-respuesta.png`) y anótalo en `docs/demo/README.md`. Acopla DevTools a la derecha y recorta solo el panel de la petición. | Cookies del editor de n8n, tokens, pestañas de DevTools distintas de Network/Response, `Proxy-Authorization` si usas un proxy. |
-| 10 | `10-consola-error.png` | Pestaña Console con el snippet de la sección 3.2 ejecutado y el campo del CV mostrando `cv-malicioso.exe` (opcional si ya se explica en el vídeo). | Hazla antes de pulsar «Enviar candidatura»; recorta el panel de Console y, si cabe, el campo del archivo. | Datos reales; mensajes de consola ajenos a la demo. |
-| 11 | `11-error-415.png` | Alerta «No se ha podido enviar la candidatura» con el texto del contrato y el correo de contacto, el formulario conservando los datos de Elena y `cv-malicioso.exe`. | Justo después del 415; recorta la alerta y la zona del formulario con los datos y el archivo. | Datos reales; trazas o detalles internos (no los hay, pero compruébalo). |
-| 12 | `12-logs-415.png` | Terminal con `[empleo] WARN solicitud rechazada {"peticion":"...","http":415,"campos":["archivo_extension"]}` y la línea de access log de Nginx `"POST /api/empleo HTTP/1.1" 415 66`. | `cls`; `docker compose logs --tail=8 n8n`; `docker compose logs --tail=5 nginx`; recorta solo esas líneas (pueden ser dos capturas o una si caben). | Datos personales, `.env`, `X-Api-Key`, query strings o User-Agent (no aparecen en el log propio). |
-| 13 | `13-validar.png` | Salida de `python -X utf8 scripts/validar.py` con `Resultado: 8 OK, 0 avisos, 0 fallos` y la frase final. | `cls`; ejecuta el comando; recorta las 8 líneas `[OK]` y el resultado; evita que se vea el prompt con ruta personal. | Secretos, rutas de usuario, notificaciones. |
-| 14 | `14-cierre.png` | Opcional: portada de cierre o `README.md` en el navegador/editor mostrando la sección «Estado» (sin pestañas personales). | Si no añade valor, sáltala. | Datos personales, notificaciones, correo personal en el editor. |
+| 1 | `01-portada.png` | Portada de la web: cabecera, aviso de mutua ficticia y centros. | `2-Portada-1.png` | 187.557 B (optimizada a PNG de 256 colores; original 696.060 B) |
+| 2 | `02-servicios.png` | `docker compose ps`: `nginx`, `n8n` y `mailpit` en `running` y `healthy`. | `1-Preparacion-1.png` | 13.818 B |
+| 3 | `03-validar.png` | Salida de `scripts/validar.py` en la rama `docs/34-demo`: 8 OK, 0 avisos, 0 fallos. | `1-Preparacion-2.png` | 18.036 B |
+| 4 | `04-limpiar.png` | Salida de `scripts/demo_empleo.py limpiar`: Mailpit vaciado, `empleo.csv` eliminado y aviso de que no se toca `reservas.csv` ni la base de datos. | `1-Preparacion-3.png` | 13.891 B |
+| 5 | `05-trabaja-con-nosotros.png` | Página «Trabaja con nosotros»: cabecera, presentación y tres pasos. | `3-Trabaja con nosotros-1.png` | 67.383 B (optimizada a PNG de 256 colores; original 260.016 B) |
+| 6 | `06-formulario-relleno.png` | Formulario con los datos ficticios de Ana y los puestos Enfermero/a y Técnico/a en Informática y Sistemas marcados. | `4-Trabaja con nosotros-exito-1.png` | 95.401 B |
+| 7 | `07-cv-adjunto.png` | Bloque del CV con `cv-ana-ficticio.pdf`, enlace profesional, hora 09:30, franja Mañanas, mensaje, privacidad marcada y botón «Enviar candidatura». | `4-Trabaja con nosotros-exito-2.png` | 64.903 B |
+| 8 | `08-exito.png` | Alerta «Candidatura recibida» con el texto de acuse; el código no aparece en la alerta. | `4-Trabaja con nosotros-exito-3.png` | 48.891 B |
+| 9 | `09-mailpit-bandeja.png` | Bandeja de Mailpit con los dos correos de la demo y el código `EMP-ATYQX7`. | `5-Trabaja con nosotros-exito mailpit-1.png` | 24.908 B |
+| 10 | `10-mailpit-aviso.png` | Aviso a RRHH abierto: datos ficticios, código, mensaje, CV adjunto renombrado `CV-<32 hex>.pdf`. | `5-Trabaja con nosotros-exito mailpit-3.png` | 78.738 B |
+| 11 | `11-mailpit-acuse.png` | Acuse a Ana abierto: cuerpo del acuse, código y sin adjunto. | `5-Trabaja con nosotros-exito mailpit-2.png` | 62.935 B |
+| 12 | `12-workflow-empleo.png` | Workflow «Mutua SafeVita - Solicitud de empleo» publicado en n8n, con sus 15 nodos. | `8-n8n-Workflows-2.png` | 106.062 B |
+| 13 | `13-error-formulario.png` | Formulario de Elena con datos ficticios y los dos puestos marcados, antes de adjuntar el CV. | `6-Trabaja con nosotros-error-1.png` | 92.337 B |
+| 14 | `14-error-cv-falso.png` | Formulario de Elena con `cv-falso.pdf`, enlace, hora 10:15, franja Tardes, mensaje, privacidad y botón. | `6-Trabaja con nosotros-error-2.png` | 65.954 B |
+| 15 | `15-error-415.png` | Alerta «No se ha podido enviar la candidatura» con el mensaje del contrato y el correo de contacto. | `6-Trabaja con nosotros-error-3.png` | 245.249 B |
 
-### 5.5. Vídeo: cómo grabarlo y dónde publicarlo
+**Total de capturas**: 15 archivos, 1.186.063 bytes (1,19 MB); la mayor es `15-error-415.png`
+con 245.249 bytes. Todas cumplen ≤250 KB y el conjunto ≤3 MB. El desglose y las instrucciones
+para añadir o sustituir capturas están en [`docs/demo/README.md`](demo/README.md).
 
-- **Duración**: 2–4 min (el guion principal son ~3:15). Resolución 1920×1080 o 1280×720,
-  30 fps. Formato MP4 (H.264) o WebM.
-- **Herramienta** (elige una):
-  - **Xbox Game Bar** (ya viene en Windows): `Win+G` → botón *Grabar* o `Win+Alt+R`. Graba
-    la ventana activa (y el micrófono si lo activas en *Configuración de captura*). Los
-    vídeos se guardan en `Vídeos\Capturas`.
-  - **PowerPoint**: *Insertar* → *Grabación de pantalla*; selecciona la zona y graba; luego
-    *Guardar como* → MP4.
-  - **OBS Studio**: si ya lo tienes; fuente *Captura de pantalla* o *Captura de ventana*,
-    30 fps, salida MP4; comprueba que no se graba el escritorio con notificaciones.
-- **Antes de grabar**: ensaya una vez sin grabar; activa *No molestar*; limpia con
-  `scripts/demo_empleo.py limpiar` y prepara de nuevo con `preparar`; comprueba que Mailpit
-  está vacío y que no hay `empleo.csv` de prueba (si lo hay, `limpiar` lo borra); sube el
-  volumen de la terminal y prueba a grabar 15 s y verlos.
-- **Durante**: habla despacio si narras, o deja pausas si añades subtítulos. No enseñes el
-  teclado con contraseñas, ni `.env`, ni la pantalla de credenciales de n8n. Si tienes que
-  mostrar la terminal, recuerda el prompt corto.
-- **Al terminar**: reproduce el vídeo entero antes de subirlo y comprueba que no aparecen
-  notificaciones, tu usuario de Windows, correos personales ni secretos.
-- **Dónde subirlo**: **fuera del repositorio** (no se versiona el vídeo). Por ejemplo YouTube
-  como *no listado*, Google Drive u OneDrive con permiso «cualquiera con el enlace». Copia el
-  enlace y pégalo en el apartado «Vídeo» de este documento (sustituyendo el marcador) y en
-  `docs/demo/README.md`; comprueba que el enlace abre en una ventana de incógnito.
-- **Enlace en este documento** (lo pega el autor):
-  - **Vídeo de la demo**: _(pendiente de grabar por el autor; pegar aquí el enlace externo)_
-- No se sube el archivo de vídeo al repositorio ni a la carpeta `docs/demo/`.
+**Capturas originales no incluidas** (12):
 
-### 5.6. Revisión final antes de commitear las capturas y el enlace
+| Origen no incluido | Motivo |
+|---|---|
+| `1-Preparacion-4.png` | Su salida menciona `cv-malicioso.exe`; la demo final usa `cv-falso.pdf` y no se quiere mezclar. |
+| `2-Portada-2.png` a `2-Portada-5.png` | Otras zonas de la portada; no aportan al recorrido y el vídeo ya usa `01-portada.png`. `2-Portada-3.png` además pesa 422.200 B (>250 KB). |
+| `3-Trabaja con nosotros-2.png` a `3-Trabaja con nosotros-4.png` | Otras zonas de la página de empleo; no se usaron para mantener el vídeo ligero. |
+| `7-Trabaja con nosotros-error en terminal-1.png` | Es `docker compose logs` con un error de certificado autofirmado de n8n; no muestra el `415`. |
+| `7-Trabaja con nosotros-error en terminal-2.png` | Es `GET /index.html` con 200; no muestra el `415`. |
+| `8-n8n-Workflows-1.png` | Lista de ejecuciones/workflows; no aporta al recorrido de empleo. |
+| `8-n8n-Workflows-3.png` | Workflow de reserva (fase 2), fuera del alcance de la demo de empleo. |
 
-1. Revisa **una a una** las imágenes que vas a añadir: ¿aparece algún dato real, secreto,
-   ruta personal, notificación, correo o pestaña ajena? Si sí, bórrala y repítela.
-2. Comprueba los nombres y pesos:
+El vídeo adjunto usa además **dos paneles con salida real** del entorno local (no son capturas
+de pantalla ni imágenes inventadas): la fila enmascarada de `empleo.csv` y los logs del `415`
+(`[empleo] WARN ... archivo_firma` y `"POST /api/empleo HTTP/1.1" 415 66`). Se hicieron así
+porque las capturas `7-*` de terminal no mostraban el rechazo.
+
+### 5.5. Vídeo de la demo: montaje adjunto y cómo rehacerlo
+
+- **Vídeo adjunto en el repositorio**:
+  [`docs/demo/demo-fase-3-safevita.mp4`](demo/demo-fase-3-safevita.mp4)
+  - **Peso**: 2.893.624 bytes (2,76 MiB / 2,89 MB); SHA-256
+    `36DFDE3EB257C029C1D95805FFF89295E8E5DAE7341E256266BD04D6FE128711`.
+  - **Formato**: 3:05.00 de duración, 1920×1080, 15 fps, H.264 High (`yuv420p`) y audio AAC
+    mono a 44,1 kHz.
+  - **Contenido**: 17 diapositivas con las 15 capturas reales y dos paneles con salida real
+    del entorno local (`empleo.csv` y logs del `415`).
+  - **Voz y rótulos**: voz sintética en español (Microsoft Helena, es-ES) y rótulos de apoyo;
+    sin narración humana. El autor lo ha visto y lo ha dado por bueno (la voz es mejorable,
+    pero válida).
+  - **Honestidad**: es un montaje de diapositivas a partir de capturas reales, no una
+    grabación de pantalla con ratón; no se simuló el frontend ni se inventaron imágenes.
+- **Decisión del autor**: el vídeo se adjunta al repositorio, **sin alojamiento externo**.
+  Esta decisión sustituye la regla inicial de la issue #34 («vídeo fuera del repositorio»).
+- **Límite**: el MP4 no debe superar **4 MB** (4.000.000 bytes) y se mide aparte de las
+  capturas (≤250 KB cada una; ≤3 MB en total). No añadas más vídeos ni ficheros pesados.
+- **Si se rehace o se sustituye** (por ejemplo, con voz humana o una grabación real):
+  - Mantén el nombre `docs/demo/demo-fase-3-safevita.mp4` y actualiza todas las referencias,
+    pesos y descripciones de `docs/demo.md`, `docs/demo/README.md`, `README.md` y el ai-log.
+  - Mantén MP4 H.264/AAC, entre 2 y 4 minutos, 1920×1080 o 1280×720, 15–30 fps y ≤4 MB. Si
+    la voz no es sintética, indícalo en `docs/demo/README.md` y en esta sección.
+  - Para regrabar con captura de pantalla: Xbox Game Bar (`Win+G`), PowerPoint (*Insertar* →
+    *Grabación de pantalla*) u OBS; ensaya antes, activa *No molestar*, limpia con
+    `scripts/demo_empleo.py limpiar` y prepara de nuevo con `preparar`; comprueba que Mailpit
+    está vacío y que no hay `empleo.csv` de prueba; no enseñes `.env`, credenciales de n8n
+    ni notificaciones.
+  - Reproduce el vídeo entero y comprueba que no aparecen secretos, datos personales,
+    notificaciones ni ventanas ajenas; después pasa el validador.
+- **Enlace externo**: no hay. El vídeo va adjunto en el repositorio y no se sube a servidores
+  externos.
+
+### 5.6. Revisión final antes de commitear capturas y vídeo
+
+1. Revisa **una a una** las imágenes y el vídeo que vas a añadir o sustituir: ¿aparece algún
+   dato real, secreto, ruta personal, notificación, correo o pestaña ajena? Si sí, bórralo y
+   repítelo.
+2. Comprueba nombres y pesos (las capturas y el vídeo se miden aparte):
    ```powershell
-   Get-ChildItem docs\demo | Select-Object Name,Length | Format-Table -AutoSize
+   $c = Get-ChildItem docs\demo -File -Filter *.png
+   $c | Select-Object Name, Length | Format-Table -AutoSize
+   "Capturas: {0}; maxima: {1} bytes; total: {2} bytes" -f $c.Count, ($c | Measure-Object Length -Maximum).Maximum, ($c | Measure-Object Length -Sum).Sum
+   Get-Item docs\demo\demo-fase-3-safevita.mp4 | Select-Object Name, Length
    ```
-   Cada imagen ≤ 250 KB; suma total ≤ 3 MB; nombres como en la tabla 5.4 (o anotados en
-   `docs/demo/README.md` si cambias la extensión).
-3. Actualiza `docs/demo/README.md`: marca las capturas añadidas, anota las que falten o
-   cambien de nombre y pega el enlace del vídeo.
-4. Actualiza `docs/demo.md` si procede (por ejemplo, sustituir el marcador del vídeo; las
-   capturas se citan por nombre y ya están en la tabla).
+   Cada captura ≤250 KB (250.000 bytes); total de capturas ≤3 MB (3.000.000 bytes); vídeo
+   ≤4 MB (4.000.000 bytes); nombres como en la tabla 5.4 y en `docs/demo/README.md`.
+3. Actualiza `docs/demo/README.md`: capturas incluidas y no incluidas, pesos, vídeo y
+   decisión del autor.
+4. Actualiza `docs/demo.md` si cambian el vídeo, los nombres o las reglas.
 5. Ejecuta el validador y comprueba que solo cambian los archivos previstos:
    ```powershell
    python -X utf8 scripts/validar.py
    git status --short
    git diff --check
    ```
-   No debe aparecer `demo-local/` (está ignorado), ni `.env`, ni vídeos.
-6. Commit y push en la misma rama de la PR de la demo:
+   No debe aparecer `demo-local/` (está ignorado) ni `.env`. Los PNG y el MP4 de `docs/demo/`
+   sí deben estar versionados; el validador no los escanea como texto.
+6. Commit y push en la rama de la issue correspondiente, sin mezclar otros temas. Ejemplo
+   para esta tarea:
    ```powershell
-   git add docs/demo docs/demo.md
-   git commit -m "docs: anadir capturas y enlace del video de la demo (#34)"
+   git add docs/demo docs/demo.md README.md specs/README.md docs/ai-log.md
+   git commit -m "docs: anadir capturas y video de la demo de la fase 3 (#36)"
    git push
    ```
-   Si solo añades capturas pesadas o algo dudoso, mejor no commitearlo: la demo ya es
-   completa con el guion y el vídeo.
+   Si añades capturas pesadas, con datos dudosos o un vídeo que supere el límite, no lo
+   commitees: corrige o recorta antes.
 
-## 6. Texto de narración sugerido
+## 6. Texto de narración sugerido para regrabar
 
-Texto para voz en off o subtítulos (unas 330 palabras; a ritmo tranquilo dura unos 2:30–3:00
-sin contar las pausas de pantalla). Se puede acortar quitando las frases marcadas como
-opcionales.
+Texto base para una narración con voz humana o subtítulos (unas 330 palabras; a ritmo
+tranquilo dura unos 2:30–3:00 sin contar las pausas de pantalla). No es la transcripción
+literal del vídeo adjunto, que usa una versión más corta con voz sintética es-ES y rótulos.
+Si se usa para regrabar, enseña la pestaña de red o quita la frase correspondiente.
 
 > **[Presentación]** Mutua SafeVita es una mutua médica ficticia: no existe y todo lo que
 > vamos a ver usa datos inventados. Este es un proyecto de aprendizaje guiado por
@@ -422,11 +480,13 @@ opcionales.
 > teléfono completos, sin mensaje, sin URL y sin currículum. Los logs tampoco llevan datos
 > personales.
 >
-> **[Error forzado]** La validación del navegador es solo comodidad. La saltamos en la consola
-> y forzamos un archivo `.exe` ficticio. Quien rechaza es el servidor: responde cuatrocientos
-> quince, con un mensaje genérico, sin detalles internos. La web muestra la alerta de error y
-> conserva todo lo escrito. No se envía ningún correo ni se escribe ninguna fila, y el intento
-> queda registrado como aviso en el log, sin datos personales.
+> **[Error forzado]** La validación del navegador es solo comodidad. Usamos un PDF falso:
+> `cv-falso.pdf`, un archivo inerte de veintisiete bytes con cabecera de ejecutable pero
+> extensión `.pdf`. El navegador lo acepta porque solo mira extensión y tamaño; quien rechaza
+> es el servidor, que comprueba la firma mágica: responde cuatrocientos quince con un mensaje
+> genérico, sin detalles internos. La web muestra la alerta de error y conserva todo lo
+> escrito. No se envía ningún correo ni se escribe ninguna fila, y el intento queda
+> registrado como aviso en el log, sin datos personales.
 >
 > **[Cierre]** El validador del repositorio pasa sin fallos. *(Opcional: también podemos
 > comprobar que un `GET` a la API responde 405, que un JSON responde 415 y que el webhook
@@ -483,19 +543,23 @@ git). Si quieres dejar el entorno como estaba antes de la demo, ejecuta también
 
 ## 9. Checklist de aceptación de la demo (opción A)
 
-- [ ] `docs/demo.md` permite grabar sin mirar otras notas: preparación, datos ficticios,
-      guion, capturas una a una y vídeo.
-- [ ] `docs/demo/README.md` explica la carpeta, los nombres y el límite de peso.
-- [ ] `scripts/demo_empleo.py preparar` crea los dos ficheros ficticios en `demo-local/` y
+- [x] `docs/demo.md` permite reproducir la demo sin mirar otras notas: preparación, datos
+      ficticios, guion, capturas una a una y vídeo.
+- [x] `docs/demo/README.md` explica la carpeta, los nombres, los límites de peso y el vídeo
+      adjunto.
+- [x] `scripts/demo_empleo.py preparar` crea los dos ficheros ficticios en `demo-local/` y
       `limpiar` deja Mailpit y `empleo.csv` de prueba limpios sin tocar `reservas.csv` ni la
-      base de datos.
-- [ ] Ninguna instrucción pide enseñar `.env`, claves, credenciales de n8n, notificaciones ni
+      base de datos (comprobado en la issue #34; en la #36 se añadió a mano
+      `cv-falso.pdf` como copia de `cv-malicioso.exe`).
+- [x] Ninguna instrucción pide enseñar `.env`, claves, credenciales de n8n, notificaciones ni
       datos reales; todos los datos son ficticios.
-- [ ] Las capturas y el vídeo los graba el autor en su máquina; el vídeo se enlaza fuera del
-      repositorio y no se versiona.
-- [ ] `python -X utf8 scripts/validar.py` termina sin fallos; `web/` y `legacy/` sin cambios.
-- [ ] Antes de publicar el vídeo: reproducirlo entero y comprobar que no aparece ningún
-      secreto, dato personal ni notificación.
+- [x] Las 15 capturas reales las grabó el autor en su máquina; el vídeo lo montó el agente
+      con esas capturas, voz sintética es-ES y rótulos, está adjunto en `docs/demo/`
+      (2,89 MB; ≤4 MB), sin alojamiento externo, y el autor lo revisó y aceptó.
+- [x] `python -X utf8 scripts/validar.py` termina sin fallos; `web/` y `legacy/` sin cambios.
+- [x] Pesos y contenido revisados: cada captura ≤250 KB (máximo 245.249 B), total de
+      capturas 1.186.063 B (≤3 MB); las 17 diapositivas y los fotogramas del MP4 se
+      revisaron y el autor vio el vídeo completo.
 
 ## 10. Qué NO hacer
 
@@ -504,7 +568,9 @@ git). Si quieres dejar el entorno como estaba antes de la demo, ejecuta también
 - No uses datos, correos, teléfonos, CV ni URLs reales; todo es ficticio.
 - No simules la demo en el frontend ni publiques una demo pública: se graba el entorno real
   en local.
-- No versiones el vídeo ni ficheros pesados; las capturas, ligeras y en `docs/demo/`.
+- No añadas vídeos adicionales ni ficheros pesados ni alojes el vídeo en servidores externos:
+  el vídeo adjunto de la demo (`docs/demo/demo-fase-3-safevita.mp4`, ≤4 MB) y las capturas
+  ligeras (≤250 KB cada una; ≤3 MB en total) son la excepción aprobada por el autor.
 - No conviertas la demo opción A en la opción B («un comando»): eso es fase 4 y va en otra
   issue si el autor la pide.
 - No prometas producción cerrada: HTTPS/HSTS, IP/VPN del editor, SMTP real, Dependabot,
