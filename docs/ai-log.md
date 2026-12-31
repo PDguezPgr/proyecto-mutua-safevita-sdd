@@ -32,9 +32,9 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 3
 - **Issue**: #8
 - **Rama**: `feat/8-empleo-workflow`
-- **PR**: #32 (base `dev`)
-- **Estado**: PR abierta; implementación hecha y probada en local, pendiente de revisión y
-  merge del autor
+- **PR**: #32 (base `dev`; squash `5d2ceba`, `merged_at=2026-12-30T20:16:13Z`)
+- **Estado**: mergeada (actualizado en T-018 según la regla 6); rama `feat/8-empleo-workflow`
+  borrada; issue #8 cerrada
 
 **Objetivo**: implementar el backend de `POST /api/empleo` según la spec 03 aprobada:
 Nginx/Compose con `API_KEY_EMPLEO`, workflow n8n de empleo exportado sin secretos,
@@ -84,7 +84,8 @@ los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
   «Workflow de empleo en n8n», hoja de ruta y decisiones); `specs/README.md` fila de la spec
   03; T-016 actualizada tras el merge de su PR (regla 6 del ai-log).
 - PR #32 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y de las
-  pruebas y `Closes #8` (las PRs a `dev` no cierran la issue solas).
+  pruebas y `Closes #8` (las PRs a `dev` no cierran la issue solas); mergeada después con
+  squash `5d2ceba` (ver Estado).
 
 **Archivos**: `.env.example`, `docker-compose.yml`, `nginx/templates/default.conf.template`,
 `n8n-workflows/solicitud-empleo.json`, `specs/03-solicitud-empleo.md`, `README.md`,
@@ -154,13 +155,150 @@ los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
   JSON de la ejecución (no guardada) y se reconstruye en `Preparar candidatura`.
 
 **Pendiente**:
-- Revisar y mergear la PR #32 (`feat/8-empleo-workflow` → `dev`, Squash and merge); después
-  borrar la rama, cerrar la issue #8 y mover su tarjeta a «Hecho» en el Project.
-- Issue #9: prueba de extremo a extremo en navegador real, error forzado desde la web,
-  repetir las pruebas 6.1–6.3 y la rotación dentro del informe, crear
-  `docs/informe-seguridad-fase-3.md`, actualizar la tabla de 27 puntos de
-  `specs/00-seguridad.md` solo con lo probado y marcar 6.4.
-- Issue #10: producción y revisión final de seguridad.
+- Issue #10: producción y revisión final de seguridad (incluye el residuo SQLite detectado
+  en la issue #9, ver T-018).
+
+---
+
+## T-018 · Pruebas de la fase 3, E2E real en navegador, informe de seguridad y tabla de 27 puntos
+
+- **Fecha**: 2026-12-30
+- **Fase**: 3
+- **Issue**: #9
+- **Rama**: `test/9-pruebas-fase-3`
+- **PR**: #33 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/33)
+- **Estado**: PR abierta; pruebas, informe y documentación hechos y probados en local,
+  pendiente de revisión y merge del autor
+
+**Objetivo**: cerrar la fase 3 según la spec 03 (criterios 6.4): repetir con datos ficticios
+las pruebas de servidor de la fase 3, hacer la prueba de extremo a extremo en navegador real
+de éxito y de error forzado, revisar secretos, limpiar el entorno, crear
+`docs/informe-seguridad-fase-3.md` y actualizar `specs/00-seguridad.md` y el resto de
+documentación solo con lo probado, sin tocar `web/` ni `legacy/`.
+
+**Hecho**:
+- Se reutilizaron las suites temporales de la #8 (en `%TEMP%`, fuera del repositorio) para
+  repetir las seis baterías de servidor de la fase 3 (detalle en el informe F3, sección 2):
+  `pruebas_http_empleo.py` (114/0), `pruebas_validacion_empleo.py` (329/0),
+  `pruebas_exito_empleo.py` (165/0), `probar_import_limpio.py` (30/0),
+  `probar_readme_import.py` (15/0) y `pruebas_rotacion_empleo.py` (32/0).
+- E2E real de éxito con un navegador Chromium 152 real automatizado sobre
+  `http://127.0.0.1:8080/solicitudTrabajo.html` (frontend real, sin modificar `web/`):
+  formulario relleno con datos ficticios, PDF ficticio de 146 bytes inyectado en el `input`
+  con `DataTransfer`/`File`, envío con clic real; `POST /api/empleo` → 200 en 580,3 ms
+  (`EMP-BFEWDG`), alerta de éxito accesible con foco, formulario limpio, 2 correos en Mailpit
+  (aviso a RRHH con adjunto `CV-5efe81ddec03633893ea5f00ad74ba21.pdf`, 146 bytes y marca;
+  acuse sin adjunto), fila enmascarada en `empleo.csv`, 1 CSP, 0 CORS, sin `X-Api-Key`,
+  consola vacía; BD `(0,0)`, `storage` vacío, sin marca del PDF en disco; verificado con
+  `verificar_e2e_empleo.py`: 52 PASS / 0 FAIL / 5 HALLAZGO.
+- E2E real de error forzado (415): tras recargar, formulario con otros datos ficticios,
+  `window.validarEmpleo = () => []` sobrescrito solo en el DOM de la pestaña y
+  `cv-malicioso.exe` (26 bytes) adjuntado con `DataTransfer`/`File`; `POST /api/empleo` →
+  415 en 271,1 ms con `{"ok":false,"mensaje":"El formato de la solicitud no es válido."}`,
+  `#empleo-error` visible con `role="alert"`, foco y texto del contrato más el correo de
+  contacto, `#empleo-exito` oculta, formulario conservando todo lo escrito y el archivo,
+  1 CSP, 0 CORS, sin `X-Api-Key`, 1 mensaje de consola esperado (415); sin correo a la
+  candidata del error, sin fila nueva, sin `CV-*`/`*malicioso*`, `storage` vacío, BD `(0,0)`,
+  `[empleo] WARN solicitud rechazada {"peticion":"c90085c5","http":415,"campos":["archivo_extension"]}`
+  y access log de Nginx `"POST /api/empleo HTTP/1.1" 415 66`; verificado con
+  `verificar_e2e_error.py`: 44 PASS / 0 FAIL.
+- **Hallazgo real de la #9 (documentado y abierto, no oculto)**: tras el éxito, los campos de
+  texto del formulario (email, nombre/apellidos, teléfono, perfil, mensaje y nombre original
+  del CV) aparecen en páginas libres y en el WAL de `database.sqlite` de n8n aunque
+  `execution_entity`/`execution_data` estén en `(0,0)` y `EXECUTIONS_DATA_PRUNE=false`;
+  la marca/binario del PDF no aparece, 0 coincidencias en filas vivas (211 tablas),
+  `freelist_count=1804`, `page_count=3065`, `page_size=4096`, y `VACUUM` en una copia lo deja
+  en 0. No es fallo del contrato 6.3 (no hay copia del CV ni filas vivas), pero es un riesgo
+  para producción (#10); no se hizo `VACUUM` en la BD real. Reflejado en el informe F3
+  (sección 4.1), en las filas 3 y 27 de la tabla de 27 puntos, en `specs/03-solicitud-empleo.md`
+  (sección 4.7), en `README.md` y en los riesgos.
+- Rotación de `API_KEY_EMPLEO` repetida el 30-dic-2026 (32/0): clave antigua directa → 403,
+  sin clave → 403, nueva directa con email inválido → 400, nueva por Nginx con
+  `X-Api-Key: falsa` → 200 `EMP-RNTG29`, CSV 4→5, +2 correos, adjunto exacto, BD `(0,0)`,
+  `storage` vacío, sin `CV-*`, logs sin claves; `.env`, credencial de n8n y Nginx quedaron con
+  la clave nueva (no impresa). Se anotó la candidatura válida ajena `EMP-DNTJPT` que apareció
+  en Mailpit/CSV sin generarla ningún script (solo email enmascarado en la documentación) y se
+  limpió con el resto.
+- `docs/informe-seguridad-fase-3.md` creado: resumen honesto; tabla de estado de los 27
+  requisitos; tabla de las 6 baterías con fechas, resultados y duraciones (incluye la
+  interrupción por infraestructura del primer intento de 6.3 y su repetición completa);
+  aclaraciones de resultados; E2E de éxito y error forzado; fallos (ninguno nuevo de contrato)
+  y hallazgo SQLite; rotación; 13 riesgos abiertos; cómo reproducir.
+- `specs/00-seguridad.md` actualizada solo con lo probado: leyenda con `Hecho F3`/`Parcial F3`
+  (ya no queda `Pendiente F3`), sección 2 con `empleo.csv` y el matiz del SQLite, filas de la
+  tabla de 27 puntos puestas al día (1, 2, 3, 4, 6–9, 11–14, 16, 18, 20–27; las no aplicables
+  sin cambios), bloque de honestidad con F3, párrafo de la fase 3 en la sección 5, frase de la
+  fila de archivos de F2 actualizada y nota de rotación con `API_KEY_EMPLEO` en la sección 6.
+  Se mantienen como parciales/pendientes de producción (#10) los puntos 1, 4, 21, 24, 26 y
+  parte de 3, 8 y 20.
+- `specs/03-solicitud-empleo.md`: cabecera y bloques de estado actualizados (#8 PR #32
+  mergeada y #9 hecha en local pendiente de revisión), tabla de seguridad (fila #25 con la
+  rotación repetida y #27 con el informe), nota del hallazgo SQLite en la retención del CV,
+  criterios 6.4 marcados `[x]` con párrafo de resultado real y enlace al informe F3.
+- `README.md`, `specs/README.md` y `docs/ai-log.md` actualizados (estado, árbol, rotación,
+  retención del CV, notas y limitaciones de empleo, hoja de ruta, decisiones, índice de
+  specs e informes; T-017 actualizada tras el merge de su PR y T-018 nueva).
+- PR #33 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y de las
+  pruebas y `Closes #9`.
+
+**Archivos**: `docs/informe-seguridad-fase-3.md` (nuevo), `specs/00-seguridad.md`,
+`specs/03-solicitud-empleo.md`, `README.md`, `specs/README.md`, `docs/ai-log.md`. `web/` y
+`legacy/` sin cambios; sin cambios en `nginx/`, `docker-compose.yml` ni
+`n8n-workflows/solicitud-empleo.json`.
+
+**Comprobado** (todo en local, con datos ficticios y sin imprimir secretos; detalle en el
+informe F3, secciones 2 y 3):
+- Suites de servidor: 114/0 (`pruebas_http_empleo.py`, 30,9 s), 329/0
+  (`pruebas_validacion_empleo.py`, 397,6 s; 165 peticiones por Nginx y 41 reinicios de Nginx
+  por cupo), 165/0 (`pruebas_exito_empleo.py`, 358,0 s), 30/0 (`probar_import_limpio.py`,
+  185,9 s), 15/0 (`probar_readme_import.py`, 224,0 s) y 32/0 (`pruebas_rotacion_empleo.py`,
+  107,8 s). Total: **685 comprobaciones, 0 fallos**. Primer intento de 6.3 interrumpido por
+  infraestructura (un `grep` dentro de n8n agotó el tiempo límite y el daemon de Docker dejó
+  de responder; se relanzó Docker Desktop y la suite completa pasó); no fue fallo de código.
+- E2E real de éxito: 52 PASS / 0 FAIL / 5 HALLAZGO (residuo SQLite); `EMP-BFEWDG`; Mailpit
+  2 correos; CSV de 1 fila enmascarada; BD `(0,0)`; `storage` vacío; `/tmp` de n8n solo con
+  el directorio vacío `n8nDataTableUploads`; sin marca del PDF en `/home/node/.n8n`, `/tmp`,
+  `/var/cache/nginx` ni `n8nEventLog.log` (82.381 bytes); `GET /` 200 y webhook directo 403.
+- E2E real de error forzado: 44 PASS / 0 FAIL; 415 en 271,1 ms; alerta accesible y
+  formulario conservado; sin correo a la candidata del error; sin fila nueva ni archivos
+  `CV-*`/`*malicioso*`; `storage` vacío; BD `(0,0)`; logs de n8n y Nginx con el rechazo 415
+  sin PII ni secretos.
+- Hallazgo SQLite analizado en copia con `analizar_residuo_db.py`: bytes crudos tras WAL
+  (email ×16, nombre del CV ×7, teléfono ×18, perfil ×13, mensaje ×1, apellidos ×16, marca
+  del PDF ×0, `luis.ficticio@ejemplo.com` ×0), 0 coincidencias en filas vivas,
+  `freelist_count=1804`, `page_count=3065`, `page_size=4096`, `VACUUM` en la copia → todo 0;
+  copias locales borradas.
+- Revisión de secretos (`revisar_secretos_9.py`): 8/0; los valores actuales de
+  `API_KEY_EMPLEO`, `API_KEY_RESERVA`, `N8N_ENCRYPTION_KEY` y
+  `N8N_USER_MANAGEMENT_JWT_SECRET` no están en el árbol versionado ni en el historial
+  (`git log --all -S`, sin `legacy/`); `.env` no versionado e ignorado; `solicitud-empleo.json`
+  sin `credentials`/`webhookId` ni valores de `.env`; sin CSV versionados; `web/` sin
+  CSV/PDF/DOC/DOCX.
+- Limpieza final (`limpieza_final_9.py`): 20/0; Mailpit vaciado (0 mensajes), `empleo.csv`
+  eliminado, `reservas.csv` restaurado byte a byte desde la copia previa a 6.3 (3.987 bytes,
+  28 líneas, `node:node 644`), `/tmp/n8nDataTableUploads` borrado, `/tmp` de n8n vacío,
+  `storage` sin archivos, BD `(0,0)`, sin `CV-*`/`*malicioso*`/temporales, solo
+  `reservas.csv` en `safevita/`, copias locales de BD borradas, tres servicios `running` +
+  `healthy`, `GET /` 200 con CSP, `GET /api/empleo` 405 y webhooks directos sin clave 403.
+- `python -X utf8 scripts/validar.py` sin fallos (salida en la PR) y `git diff --check` sin
+  errores; `git status` solo con los archivos de documentación de esta tarea.
+
+**Decisiones**:
+- No se hace `VACUUM` en la base real de n8n: el hallazgo se documenta como limitación
+  abierta y se traslada a producción (#10) junto con el acceso al volumen y los backups.
+- La candidatura ajena `EMP-DNTJPT` se documenta como ajena (solo email enmascarado) y no se
+  cuenta en los resultados; se limpia con el resto de datos ficticios.
+- El E2E real se hizo con un Chromium 152 real automatizado (no Edge); se corrige en el
+  informe F3 para no atribuirlo a Edge. Para forzar el 415 se manipuló solo el DOM de la
+  pestaña (`window.validarEmpleo = () => []` y `DataTransfer`/`File`), sin tocar `web/`.
+- `T-017` se actualiza aquí tras el merge de la PR #32, cumpliendo la regla 6 del ai-log.
+
+**Pendiente**:
+- Revisar y mergear esta PR (`test/9-pruebas-fase-3` → `dev`, Squash and merge); después
+  borrar la rama, cerrar la issue #9 y mover su tarjeta a «Hecho» en el Project.
+- Issue #10: producción y revisión final de seguridad, incluidos el residuo SQLite de n8n,
+  HTTPS/HSTS, editor tras IP/VPN, SMTP real, Dependabot/escaneo y `gitleaks`.
+- Demo de la fase 3 (opción A: guion y guía de capturas): issue de documentación aparte.
 
 ---
 

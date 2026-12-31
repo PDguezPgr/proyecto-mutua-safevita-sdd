@@ -1,8 +1,9 @@
 # Spec 03 — Solicitud de empleo con CV (fase 3)
 
 - **Estado**: aprobada (PR #31). Implementación de Nginx/Compose y workflow de la issue #8
-  hecha y probada en local (pendiente de revisión en su PR); pruebas de fase 3 e informe
-  pendientes (issue #9)
+  hecha y probada en local (PR #32 mergeada, squash `5d2ceba`) y pruebas de fase 3 e informe
+  de la issue #9 hechos y probados en local (pendientes de revisión en su PR). Producción
+  pendiente (issue #10)
 - **Fase**: 3
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md), [`01-ui-ux.md`](01-ui-ux.md) y
   [`02-reserva-cita.md`](02-reserva-cita.md)
@@ -21,8 +22,9 @@ Para quién: personas que rellenan el formulario "Trabaja con nosotros" de la we
 el autor, que quiere demostrar con pruebas cada afirmación de seguridad.
 
 > La implementación se reparte en las issues #8 y #9. Los criterios de la sección 6 solo se
-> marcan `[x]` cuando se han probado de verdad: en la #8 se han probado y marcado los de 6.1,
-> 6.2 y 6.3; los de 6.4 siguen `[ ]` hasta la issue #9.
+> marcan `[x]` cuando se han probado de verdad: en la #8 se probaron y marcaron los de 6.1,
+> 6.2 y 6.3, y en la #9 se repitieron esas pruebas y se marcaron los de 6.4 (E2E real,
+> informe y actualización de `specs/00-seguridad.md`).
 
 ## 2. Contexto y alcance
 
@@ -98,9 +100,10 @@ el autor, que quiere demostrar con pruebas cada afirmación de seguridad.
 
 La tabla cubre los requisitos mínimos del issue #7 (6, 7, 8, 12, 13, 16, 18, 23 y 27) y los
 heredados de la fase 2 que la fase 3 debe mantener. Describe cómo se cumple y dónde se prueba.
-La #8 ha probado en local la parte de servidor (tabla de la sección 6.1–6.3); la prueba de
-extremo a extremo en navegador, el informe de seguridad y la actualización de la tabla de 27
-puntos de `specs/00-seguridad.md` quedan para la issue #9.
+La #8 probó en local la parte de servidor (sección 6.1–6.3). La #9 repitió esas seis baterías
+de servidor (685 comprobaciones, 0 fallos), hizo el E2E real de éxito y el error forzado 415
+en navegador, redactó `docs/informe-seguridad-fase-3.md` y actualizó la tabla de 27 puntos de
+`specs/00-seguridad.md` con lo probado (sección 6.4).
 
 | Requisito de `00-seguridad.md` | Cómo se cumple en la fase 3 | Dónde se prueba |
 |---|---|---|
@@ -119,8 +122,8 @@ puntos de `specs/00-seguridad.md` quedan para la issue #9.
 | #21 Dependencias | Se mantienen las imágenes fijadas por versión y n8n Community sin nodos de terceros; no se añaden librerías a `web/`. Dependabot y escaneo siguen pendientes (se arrastran de F2). | Revisión de Compose y del diff |
 | #23 Buscar archivos expuestos | Solo `web/` se copia en la imagen de Nginx; `empleo.csv` vive en `n8n_data` y el CV no se escribe en disco. Bloqueo de dotfiles y `*.md`; `legacy/`, `specs/`, `docs/`, `nginx/`, `n8n-workflows/` y `.env` fuera de la raíz de Nginx. | `curl` a rutas internas; 0 CSV/PDF/CV en la imagen y en `web/`; revisión tras las pruebas |
 | #24 Secretos en git | `API_KEY_EMPLEO` solo en `.env` local (ignorado) y en la credencial cifrada de n8n; `.env.example` lleva marcador; el JSON exportado no lleva credenciales. Revisión del diff y del historial; `gitleaks` sigue pendiente. | `git diff`, `git log -p`, búsqueda de secretos, revisión del JSON exportado |
-| #25 Rotación de claves | Mismo procedimiento de la spec 00, sección 6, para `API_KEY_EMPLEO`: cambiar en `.env` y en la credencial Header Auth de n8n, reiniciar n8n, recrear Nginx; la clave antigua deja de valer y la nueva funciona por Nginx. | Prueba de rotación hecha en la #8 (directo con la antigua → 403; por Nginx con la nueva → 200); se repite dentro del informe de la #9 |
-| #27 Probar protecciones e informe | Pruebas negativas y de éxito de la fase 3 anotadas en `docs/informe-seguridad-fase-3.md`; actualización de la tabla de 27 puntos en `specs/00-seguridad.md` solo con lo probado. | Issue #9 y sección 6.4 |
+| #25 Rotación de claves | Mismo procedimiento de la spec 00, sección 6, para `API_KEY_EMPLEO`: cambiar en `.env` y en la credencial Header Auth de n8n, reiniciar n8n, recrear Nginx; la clave antigua deja de valer y la nueva funciona por Nginx. | Rotación probada en la #8 y repetida en la #9 (32/0: antigua directa → 403, sin clave → 403, nueva directa con cuerpo inválido → 400, nueva por Nginx con `X-Api-Key: falsa` → 200, CSV +1, +2 correos, BD `(0,0)`, `storage` vacío, logs sin claves); detalle en el informe F3, sección 5 |
+| #27 Probar protecciones e informe | Pruebas negativas y de éxito de la fase 3 anotadas en `docs/informe-seguridad-fase-3.md`; actualización de la tabla de 27 puntos en `specs/00-seguridad.md` solo con lo probado. | Issue #9, sección 6.4 e informe F3 |
 
 ## 4. Diseño
 
@@ -204,8 +207,8 @@ Se añade `location = /api/empleo` como única ruta nueva proxificada, con estas
   cabeceras `Host`, `X-Real-IP`, `X-Forwarded-For` (con `$remote_addr`), `X-Forwarded-Proto`,
   `X-Api-Key: "${API_KEY_EMPLEO}"` (sobrescribe la del cliente) y `Cookie ""`.
   `proxy_connect_timeout 5s;`, `proxy_send_timeout 60s;`, `proxy_read_timeout 60s;`
-  (margen para un CV de hasta 5 MiB y dos correos; se ajustará si las pruebas de la #9 lo
-  indican).
+  (margen para un CV de hasta 5 MiB y dos correos; las pruebas de la #9 lo mantuvieron sin
+  cambios).
 - **Cabeceras de n8n ocultas**: `proxy_hide_header Content-Security-Policy;` y todas las
   `Access-Control-Allow-*` (igual que en `/api/reserva`), para que el navegador reciba solo
   la CSP de Nginx y ninguna cabecera CORS en los 200, errores y honeypot.
@@ -375,10 +378,10 @@ n8n 3.7.6 sí escribe el binario de forma temporal en su almacenamiento de ejecu
   `application/msword` se rechaza por la incoherencia de la terna.
 - **Límites honestos**: esto **no es un antivirus** ni valida la estructura completa de un
   PDF, DOC u OOXML. Un archivo que empiece por `%PDF-` y esté corrupto o contenga código
-  pasaría la firma (aunque nunca se abre ni se ejecuta en el servidor). Si en las pruebas
-  reales de la #9 con Edge/Chrome algún navegador declara otro MIME para `.doc` o `.docx`,
-  se anotará y se ajustará la tabla y esta spec en la misma rama antes de aprobar; no se
-  ampliará la lista blanca sin comprobarlo.
+  pasaría la firma (aunque nunca se abre ni se ejecuta en el servidor). Las pruebas reales
+  de la #9 en Chromium 152 (E2E con PDF; los `.doc` y `.docx` ficticios se probaron por
+  servidor) no cambiaron la lista blanca de MIME; si otro navegador declara otro MIME para
+  `.doc` o `.docx`, se anotará y se ajustará la tabla y esta spec antes de ampliarla.
 - **Nombre del adjunto**: antes de enviar el aviso a RRHH, el archivo se renombra a
   `CV-<32 hex>.<ext>` (16 bytes aleatorios criptográficos en hexadecimal; extensión `pdf`,
   `doc` o `docx` en minúsculas). Ese nombre no depende del nombre original ni de ningún dato
@@ -530,9 +533,17 @@ n8n 3.7.6 sí escribe el binario de forma temporal en su almacenamiento de ejecu
     Mailpit (`mailpit_data`) hasta que se vacíe con `docker compose down -v` o desde la
     interfaz de Mailpit; en producción la retención la define el buzón de RRHH (issue #10).
   - CSV: permanece en `n8n_data` hasta su borrado manual (o `docker compose down -v`).
+  - **Hallazgo de la #9 (limitación abierta)**: aunque no queden filas vivas en
+    `execution_entity`/`execution_data` (`(0,0)`) ni copia del CV, los campos de texto del
+    formulario (nombre, apellidos, población, teléfono, email, perfil, mensaje y nombre
+    original del CV) pueden quedar en páginas libres y en el WAL del `database.sqlite`
+    interno de n8n 3.7.6 hasta que se reutilicen o se compacte la base; un `VACUUM` en una
+    copia los elimina. El binario y la marca del PDF no aparecen. Es un riesgo para
+    producción (issue #10), no un fallo del criterio 6.3; detalle en
+    [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md), sección 4.1.
   - Al terminar las pruebas se vacían Mailpit y los CSV de prueba; no se usan currículums ni
     datos reales.
-- **Comprobado en la #8** (se repetirá en el informe de la #9): antes y después de una
+- **Comprobado en la #8 y repetido en la #9** (informe F3, secciones 2 y 3): antes y después de una
   solicitud válida (y también tras fallos controlados: Mailpit parado, CSV en solo lectura,
   n8n parado y recuperación) con un PDF ficticio que lleva una marca única, se busca esa marca
   y cualquier archivo nuevo en `/home/node/.n8n` y `/tmp` de n8n, `/var/cache/nginx` y `/tmp`
@@ -672,13 +683,16 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 
 ## 6. Criterios de aceptación
 
-> Los criterios de 6.1, 6.2 y 6.3 están `[x]` porque se han ejecutado y probado en local en
-> la issue #8 (evidencia en su PR y en el `docs/ai-log.md`, T-017). Los de 6.4 siguen `[ ]`
-> hasta la issue #9. En cada PR se marca solo lo probado; lo que no se pruebe queda
-> pendiente. Dos criterios de 6.2 se han corregido al implementar para reflejar el
-> comportamiento real comprobado: `hora` es opcional si va vacía u omitida (como ya decía la
-> sección 4.4) y los nombres con ruta se valoran después del saneado previo que hace n8n
-> (sección 4.4.1).
+> Los criterios de 6.1, 6.2 y 6.3 están `[x]` porque se ejecutaron y probaron en local en la
+> issue #8 y se repitieron en la #9 (evidencia en sus PR, en `docs/ai-log.md` T-017/T-018 y
+> en [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md)). Los de 6.4
+> están `[x]` porque se probaron en local en la issue #9. En cada PR se marca solo lo probado;
+> lo que no se pruebe queda pendiente (producción, issue #10). Dos criterios de 6.2 se
+> corrigieron al implementar para reflejar el comportamiento real comprobado: `hora` es
+> opcional si va vacía u omitida (como ya decía la sección 4.4) y los nombres con ruta se
+> valoran después del saneado previo que hace n8n (sección 4.4.1). En la #9 no apareció
+> ningún fallo nuevo del contrato; sí el hallazgo abierto del residuo SQLite (sección 4.7 e
+> informe F3, sección 4.1).
 
 ### 6.1 Nginx, Compose y clave (issue #8)
 
@@ -802,23 +816,39 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 
 ### 6.4 Pruebas de la fase 3 e informe (issue #9)
 
-- [ ] Se ejecutan y anotan todas las pruebas anteriores y las de la tabla de
+- [x] Se ejecutan y anotan todas las pruebas anteriores y las de la tabla de
       `specs/00-seguridad.md` aplicables a la fase 3 (incluida la fila de archivos: `.exe`,
       PDF falso, 6 MB, `../` en el nombre).
-- [ ] Prueba de extremo a extremo en navegador real (Edge/Chrome) con
+- [x] Prueba de extremo a extremo en navegador real (Edge/Chrome) con
       `web/solicitudTrabajo.html` a través de Nginx y un PDF ficticio: alerta de éxito
       accesible, formulario limpio, 2 correos en Mailpit, fila enmascarada en `empleo.csv`,
       una sola CSP, sin CORS, sin `X-Api-Key` en cabeceras del navegador y consola sin
       errores propios.
-- [ ] Error forzado (por ejemplo CV `.exe` o campo inválido enviado con `curl`/DOM) → la
+- [x] Error forzado (por ejemplo CV `.exe` o campo inválido enviado con `curl`/DOM) → la
       alerta de error de la web muestra el mensaje del contrato sin detalles internos y el
       formulario conserva lo escrito.
-- [ ] `docs/informe-seguridad-fase-3.md` creado con resultados reales, fallos encontrados y
+- [x] `docs/informe-seguridad-fase-3.md` creado con resultados reales, fallos encontrados y
       corregidos, riesgos abiertos y pendientes; `specs/00-seguridad.md` actualizada solo con
       lo probado (requisitos 6, 7, 8, 12, 13, 16, 18, 23, 27 y heredados).
-- [ ] Sin secretos ni datos personales reales en el informe, las capturas, los commits ni el
+- [x] Sin secretos ni datos personales reales en el informe, las capturas, los commits ni el
       JSON exportado; Mailpit y los CSV de prueba vaciados al terminar; `legacy/` y `web/` sin
       cambios; `python -X utf8 scripts/validar.py` sin fallos.
+
+**Resultado (30-dic-2026, en local y con datos ficticios)**: repetidas las seis baterías de
+servidor de la fase 3 (**685 comprobaciones, 0 fallos**: 114 de HTTP, 329 de validación y CV,
+165 de éxito y fallos, 30 de importación limpia, 15 del one-liner del README y 32 de
+rotación de `API_KEY_EMPLEO`); E2E real de éxito en Chromium 152 (**52 PASS / 0 FAIL / 5
+hallazgos** del residuo SQLite) con `POST /api/empleo` 200 en 580,3 ms (`EMP-BFEWDG`), 2
+correos en Mailpit con adjunto exacto, fila enmascarada en `empleo.csv`, una sola CSP, sin
+CORS, sin `X-Api-Key` y consola vacía; E2E real de error forzado 415 (**44 PASS / 0 FAIL**)
+con la alerta de error accesible, el formulario conservando lo escrito y `cv-malicioso.exe`,
+sin correos ni fila nueva; comprobación de secretos (8/0); limpieza final (20/0); `python -X
+utf8 scripts/validar.py` sin fallos y `git diff --check` sin errores. **Hallazgo abierto**: tras
+un envío válido, los campos de texto pueden quedar en páginas libres/WAL del
+`database.sqlite` interno de n8n aunque no haya filas vivas y la marca del PDF no aparezca
+(0 coincidencias en filas vivas; `VACUUM` en copia lo elimina); no es fallo del criterio 6.3
+y pasa a producción (#10). El detalle completo está en
+[`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md).
 
 ## 7. Fuera de alcance
 
