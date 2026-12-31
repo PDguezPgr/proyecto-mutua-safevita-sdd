@@ -2,7 +2,7 @@
 
 - **Estado**: aprobada (PR #31). Implementación de Nginx/Compose y workflow de la issue #8
   hecha y probada en local (PR #32 mergeada, squash `5d2ceba`) y pruebas de fase 3 e informe
-  de la issue #9 hechos y probados en local (pendientes de revisión en su PR). Producción
+  de la issue #9 hechos y probados en local (PR #33 mergeada, squash `a848eac`). Producción
   pendiente (issue #10)
 - **Fase**: 3
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md), [`01-ui-ux.md`](01-ui-ux.md) y

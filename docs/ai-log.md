@@ -49,9 +49,9 @@ tocar `web/`, `legacy/`, Nginx, Compose ni workflows, y sin simular una demo en 
   minuto a minuto de 3:15 y versión corta de 2:00; guía paso a paso de capturas en Windows con
   Recortes (14 capturas previstas, reglas de tamaño y formato); guía del vídeo
   (Game Bar/PowerPoint/OBS, enlace externo, fuera del repo); texto de narración; comandos
-  `curl` de seguridad opcionales; limpieza y checklist. Menciona
-  `docs/informe-seguridad-fase-3.md` como texto, no como enlace, mientras la PR #33 no esté
-  mergeada.
+  `curl` de seguridad opcionales; limpieza y checklist. Enlaza
+  [`docs/informe-seguridad-fase-3.md`](informe-seguridad-fase-3.md), que ya está en `dev` tras
+  mergear la PR #33.
 - `docs/demo/README.md` (nuevo): propósito de la carpeta, estado (0 capturas y vídeo
   pendiente), reglas de datos ficticios, formato y peso (≤250 KB por captura y ≤3 MB en
   total), tabla de las 14 capturas previstas con estado `Pendiente`, apartado de vídeo con
@@ -68,15 +68,20 @@ tocar `web/`, `legacy/`, Nginx, Compose ni workflows, y sin simular una demo en 
   `docs/demo/README.md` y `scripts/demo_empleo.py` en el árbol, filas de `docs/` y `scripts/`
   de la tabla y sección «Demo de la fase 3 (opcional)» con `preparar` y `limpiar`.
 - `specs/README.md`: bullet de `docs/demo.md` y `docs/demo/` en «Informes y seguimiento».
-- `docs/ai-log.md`: esta entrada T-019 (sobre `dev`; T-017 y T-018 se actualizan en la
-  PR #33).
+- `docs/ai-log.md`: esta entrada T-019 y actualización de T-018 tras el merge de la PR #33
+  (squash `a848eac`), según la regla 6; T-017 ya se actualizó en la PR #33.
+- Rama `docs/34-demo` rebasada sobre `dev` tras mergear la PR #33 (`a848eac`); conflicto de
+  `specs/README.md` resuelto conservando los bullets de F2, F3 y demo. `README.md` y
+  `docs/ai-log.md` se fusionaron solos.
+- `specs/README.md`, `specs/03-solicitud-empleo.md` y `README.md`: actualizadas las
+  referencias a la issue #9 como PR #33 mergeada (antes «pendiente de revisión»).
 - PR #35 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y del
-  script, `Closes #34` y la nota del posible conflicto con la PR #33.
+  script y `Closes #34`.
 
 **Archivos**: `.gitignore`, `scripts/demo_empleo.py` (nuevo), `docs/demo.md` (nuevo),
-`docs/demo/README.md` (nuevo), `README.md`, `specs/README.md`, `docs/ai-log.md`. `web/` y
-`legacy/` sin cambios; sin cambios en `nginx/`, `docker-compose.yml` ni
-`n8n-workflows/`.
+`docs/demo/README.md` (nuevo), `README.md`, `specs/README.md`,
+`specs/03-solicitud-empleo.md`, `docs/ai-log.md`. `web/` y `legacy/` sin cambios; sin cambios
+en `nginx/`, `docker-compose.yml` ni `n8n-workflows/`.
 
 **Comprobado** (en local, sin imprimir secretos):
 - `python -X utf8 scripts/demo_empleo.py preparar` → `demo-local/cv-ana-ficticio.pdf`
@@ -86,9 +91,12 @@ tocar `web/`, `legacy/`, Nginx, Compose ni workflows, y sin simular una demo en 
 - `python -X utf8 scripts/demo_empleo.py limpiar` → exit 0; Mailpit vaciado (0 mensajes),
   `empleo.csv` de prueba eliminado y `/tmp/n8nDataTableUploads` eliminado; `reservas.csv` y
   la base de datos de n8n sin tocar (sin `VACUUM`); `demo-local/` conservado.
-- `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos (66 enlaces locales
-  revisados, 33 archivos de texto sin secretos evidentes, `legacy/` sin cambios frente a
-  `dev`, `node --check web/js/app.js` correcto).
+- `git rebase origin/dev` tras mergear la PR #33 (`a848eac`): los dos commits de la demo
+  reaplicados sobre `dev`; conflicto en `specs/README.md` resuelto conservando los bullets de
+  F2, F3 y demo; `README.md` y `docs/ai-log.md` se fusionaron solos.
+- `python -X utf8 scripts/validar.py` (tras el rebase) → 8 OK, 0 avisos, 0 fallos (87 enlaces
+  locales revisados, 34 archivos de texto sin secretos evidentes, `legacy/` sin cambios frente
+  a `dev`, `node --check web/js/app.js` correcto).
 - `git diff --check` sin errores; `git status --short` solo muestra los archivos previstos de
   esta tarea y no muestra `demo-local/`.
 
@@ -96,17 +104,19 @@ tocar `web/`, `legacy/`, Nginx, Compose ni workflows, y sin simular una demo en 
 - La demo es la opción A (guion + capturas/vídeo que graba el autor); no se simula en el
   frontend ni se publica demo pública. La opción B («un comando») es fase 4 y queda para otra
   issue si el autor la pide.
-- La rama `docs/34-demo` sale de `dev` (`5d2ceba`). Para no romper enlaces mientras la PR #33
-  no esté mergeada, `docs/demo.md` no enlaza `docs/informe-seguridad-fase-3.md` (lo cita como
-  texto) y `docs/informe-seguridad-fase-2.md` es el antecedente enlazado.
+- La rama `docs/34-demo` se creó desde `dev` (`5d2ceba`) y se rebasó sobre `dev` tras mergear
+  la PR #33 (squash `a848eac`); el conflicto de `specs/README.md` se resolvió conservando los
+  bullets de los informes F2 y F3 y el de la demo. `docs/demo.md` ya enlaza
+  [`docs/informe-seguridad-fase-3.md`](informe-seguridad-fase-3.md), que está en `dev`.
 - Las capturas y el vídeo los graba el autor en su máquina con el entorno real; el agente
   solo prepara guion, documentación, script de apoyo y guía. El vídeo no se versiona: enlace
   externo.
 - Los resultados esperados de la demo se tomaron del E2E real de la issue #9 (Chromium 152,
   `web/` sin cambios): la alerta de éxito muestra «Candidatura recibida» y el texto de acuse,
   sin el código `EMP-XXXXXX`.
-- Al tocar `README.md`, `specs/README.md` y `docs/ai-log.md`, que la PR #33 también modifica,
-  esta PR se rebasa sobre `dev` después de mergear la PR #33 (sin mergear #33 desde aquí).
+- `T-018` se actualiza aquí tras el merge de la PR #33 (squash `a848eac`, rama
+  `test/9-pruebas-fase-3` borrada, issue #9 cerrada y tarjeta en «Hecho»), cumpliendo la regla
+  6 del ai-log; T-017 ya se actualizó en la PR #33.
 
 **Pendiente**:
 - Revisar y mergear esta PR (`docs/34-demo` → `dev`, Squash and merge); después borrar la rama
@@ -258,9 +268,9 @@ los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
 - **Fase**: 3
 - **Issue**: #9
 - **Rama**: `test/9-pruebas-fase-3`
-- **PR**: #33 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/33)
-- **Estado**: PR abierta; pruebas, informe y documentación hechos y probados en local,
-  pendiente de revisión y merge del autor
+- **PR**: #33 (base `dev`; squash `a848eac`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/33)
+- **Estado**: mergeada (actualizado en T-019 según la regla 6); rama `test/9-pruebas-fase-3`
+  borrada; issue #9 cerrada; tarjeta en «Hecho»
 
 **Objetivo**: cerrar la fase 3 según la spec 03 (criterios 6.4): repetir con datos ficticios
 las pruebas de servidor de la fase 3, hacer la prueba de extremo a extremo en navegador real
@@ -386,11 +396,10 @@ informe F3, secciones 2 y 3):
 - `T-017` se actualiza aquí tras el merge de la PR #32, cumpliendo la regla 6 del ai-log.
 
 **Pendiente**:
-- Revisar y mergear esta PR (`test/9-pruebas-fase-3` → `dev`, Squash and merge); después
-  borrar la rama, cerrar la issue #9 y mover su tarjeta a «Hecho» en el Project.
 - Issue #10: producción y revisión final de seguridad, incluidos el residuo SQLite de n8n,
   HTTPS/HSTS, editor tras IP/VPN, SMTP real, Dependabot/escaneo y `gitleaks`.
-- Demo de la fase 3 (opción A: guion y guía de capturas): issue de documentación aparte.
+- Demo de la fase 3 (opción A: guion y guía de capturas): issue #34, PR #35 abierta (ver
+  T-019).
 
 ---
 

@@ -46,9 +46,9 @@ entorno local, con los servicios de verdad (Nginx + n8n + Mailpit) y el frontend
   error forzado llega al servidor y lo rechaza él.
 - En la issue #9 se documentó un **hallazgo abierto** (residuo de campos de texto en páginas
   libres/WAL del `database.sqlite` interno de n8n, sin copia del CV ni filas vivas). Está en
-  `docs/informe-seguridad-fase-3.md`, sección 4.1 (en la rama de la PR #33). Si se menciona en
-  el vídeo, hacerlo con honestidad: es una limitación conocida que pasa a producción (#10), no
-  algo resuelto.
+  [`docs/informe-seguridad-fase-3.md`](informe-seguridad-fase-3.md), sección 4.1. Si se
+  menciona en el vídeo, hacerlo con honestidad: es una limitación conocida que pasa a
+  producción (#10), no algo resuelto.
 
 ## 2. Antes de grabar: preparación
 
@@ -478,8 +478,8 @@ git). Si quieres dejar el entorno como estaba antes de la demo, ejecuta también
 > Nota de honestidad: la limpieza borra los datos de prueba de Mailpit y del CSV, pero los
 > campos de texto ficticios de la demo pueden permanecer en páginas libres/WAL del
 > `database.sqlite` interno de n8n, igual que en las pruebas de la fase 3 (ver
-> `docs/informe-seguridad-fase-3.md`, sección 4.1). Son datos inventados y en local; no se
-> hace `VACUUM` de la base real.
+> [`docs/informe-seguridad-fase-3.md`](informe-seguridad-fase-3.md), sección 4.1). Son datos
+> inventados y en local; no se hace `VACUUM` de la base real.
 
 ## 9. Checklist de aceptación de la demo (opción A)
 
