@@ -16,6 +16,7 @@ La **solicitud de empleo** también funciona de principio a fin en local (issue 
 - Seguridad (clasificación de los 27 requisitos): [`specs/00-seguridad.md`](specs/00-seguridad.md).
 - Registro de tareas realizadas: [`docs/ai-log.md`](docs/ai-log.md).
 - Cómo se trabaja (ramas, issues, PR, GitHub Projects): [`docs/flujo-de-trabajo.md`](docs/flujo-de-trabajo.md) y [`AGENTS.md`](AGENTS.md).
+- Demo de la fase 3 (guion, datos ficticios, capturas y vídeo): [`docs/demo.md`](docs/demo.md) y [`docs/demo/`](docs/demo/README.md).
 
 ## Esquema de carpetas
 
@@ -29,6 +30,9 @@ proyecto-mutua-safevita-sdd/
 │   └── pull_request_template.md      # checklist que se rellena en cada PR
 ├── docs/                             # documentación de proceso (no se publica)
 │   ├── ai-log.md                     # registro cronológico de cada tarea realizada
+│   ├── demo.md                       # demo de la fase 3: guion, datos ficticios y guía de capturas (issue #34)
+│   ├── demo/                         # capturas ligeras de la demo (las añade el autor)
+│   │   └── README.md                 # reglas, nombres y estado de las capturas
 │   ├── flujo-de-trabajo.md           # ramas, issues, PR, GitHub Projects y Git Bash
 │   ├── informe-seguridad-fase-1.md   # comprobaciones, fallos y pendientes de la fase 1
 │   ├── informe-seguridad-fase-2.md   # pruebas, fallos corregidos y riesgos de la fase 2
@@ -49,6 +53,7 @@ proyecto-mutua-safevita-sdd/
 │   └── templates/
 │       └── default.conf.template     # configuración completa; API_KEY_RESERVA y API_KEY_EMPLEO vía envsubst
 ├── scripts/                          # utilidades de desarrollo
+│   ├── demo_empleo.py                # apoyo para la demo: ficheros ficticios y limpieza local (issue #34)
 │   ├── prueba_reserva.sh             # prueba manual de la reserva desde Git Bash (issue #5)
 │   └── validar.py                    # validador automático previo a cada PR (Python estándar)
 ├── specs/                            # fuente de la verdad (SDD)
@@ -80,10 +85,10 @@ proyecto-mutua-safevita-sdd/
 |---|---|---|
 | `web/` | Frontend nuevo (HTML, CSS, JS, imágenes) | **Sí**, es lo único que se sirve |
 | `specs/` | Especificaciones y reglas del proyecto | No |
-| `docs/` | Ai-log, guía de flujo de trabajo e informes | No |
+| `docs/` | Ai-log, guía de flujo de trabajo, informes y demo (guion y capturas) | No |
 | `legacy/` | Versión original con Bootstrap, como referencia | No |
 | `nginx/`, `.dockerignore` | Configuración de Nginx (plantilla y cabeceras) e imagen local construida con `Dockerfile` | No (se copia a la imagen) |
-| `scripts/` | Utilidades de desarrollo: `validar.py` (antes de cada PR) y `prueba_reserva.sh` (prueba manual en Git Bash) | No |
+| `scripts/` | Utilidades de desarrollo: `validar.py` (antes de cada PR), `prueba_reserva.sh` (prueba manual en Git Bash) y `demo_empleo.py` (apoyo para la demo) | No |
 | `n8n-workflows/` | Flujos de n8n exportados en JSON, sin credenciales (`reserva-cita.json`, `solicitud-empleo.json`) | No |
 | `docker-compose.yml`, `.env.example` | Infraestructura local (Nginx + n8n + Mailpit); el `.env` real no se versiona | No |
 | `.github/` | Plantillas de issues y PR | No |
@@ -136,6 +141,19 @@ python -m http.server 8080 --bind 127.0.0.1
 No sirvas nunca la carpeta raíz del proyecto: `legacy/`, `specs/`, `docs/` y el `.env` no deben ser accesibles desde el navegador.
 
 Los formularios de **reserva** y de **empleo** ya completan el envío en local: el navegador llama a `POST /api/reserva` o `POST /api/empleo`, Nginx lo reenvía a n8n con la cabecera secreta correspondiente, el workflow valida, responde con el código (`SV-XXXXXX` o `EMP-XXXXXX`) o con el error en español, y los dos correos quedan en Mailpit. El workflow de empleo tiene que estar importado, con sus credenciales y publicado (sección «Workflow de empleo en n8n»); si no, `/api/empleo` responde 502 JSON.
+
+## Demo de la fase 3 (opcional)
+
+La demo de la solicitud de empleo con CV (opción A) está preparada como documentación aparte en [`docs/demo.md`](docs/demo.md) (guion de 2–4 minutos, datos ficticios fijos, guía paso a paso de capturas y de vídeo) y [`docs/demo/`](docs/demo/README.md) (reglas y lista de capturas ligeras). Las capturas y el vídeo los graba el autor en su máquina con el entorno real; no hay demo simulada en el frontend ni vídeo versionado.
+
+Para preparar los ficheros ficticios (un PDF válido y un `.exe` inerte) y limpiar el entorno de prueba (Mailpit, `empleo.csv` y el temporal de n8n; sin tocar `reservas.csv` ni la base de datos), desde la raíz del repositorio:
+
+```powershell
+python -X utf8 scripts/demo_empleo.py preparar
+python -X utf8 scripts/demo_empleo.py limpiar
+```
+
+`demo-local/` está ignorado por git. Sigue el guion de [`docs/demo.md`](docs/demo.md) para grabar las capturas y el vídeo.
 
 ## Cómo levantar el entorno con Docker (fases 2 y 3)
 

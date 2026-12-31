@@ -7,6 +7,9 @@
 n8n_data/
 data/
 
+# Ficheros ficticios generados para la demo (scripts/demo_empleo.py preparar)
+demo-local/
+
 # Sistema operativo y editores
 Thumbs.db
 Desktop.ini

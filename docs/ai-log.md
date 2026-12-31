@@ -26,6 +26,96 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-019 · Demo de la fase 3 (opción A): guion, guía de capturas y script de apoyo
+
+- **Fecha**: 2026-12-31
+- **Fase**: 3 (documentación)
+- **Issue**: #34
+- **Rama**: `docs/34-demo`
+- **PR**: #N (base `dev`; número pendiente de anotar al abrirla)
+- **Estado**: PR abierta; documentación y script de apoyo hechos y probados en local,
+  pendiente de revisión y merge del autor. Las capturas y el vídeo los graba el autor.
+
+**Objetivo**: preparar la demo de la fase 3 (opción A) como issue de documentación aparte:
+guion de 2–4 minutos, datos ficticios fijos, guía muy detallada de capturas y de vídeo,
+carpeta `docs/demo/` para capturas ligeras y script de apoyo `scripts/demo_empleo.py`, sin
+tocar `web/`, `legacy/`, Nginx, Compose ni workflows, y sin simular una demo en el frontend.
+
+**Hecho**:
+- `docs/demo.md`: qué enseña y qué no la demo; preparación (checklist, escritorio, navegador,
+  terminal, qué no enseñar); datos ficticios fijos para la escena de éxito (Ana) y de error
+  forzado 415 (Elena); resultados esperados (alerta de éxito sin código, `EMP-XXXXXX` en
+  red/Mailpit/CSV, correos, CSV enmascarado, logs, 1 CSP, 0 CORS, sin `X-Api-Key`); guion
+  minuto a minuto de 3:15 y versión corta de 2:00; guía paso a paso de capturas en Windows con
+  Recortes (14 capturas previstas, reglas de tamaño y formato); guía del vídeo
+  (Game Bar/PowerPoint/OBS, enlace externo, fuera del repo); texto de narración; comandos
+  `curl` de seguridad opcionales; limpieza y checklist. Menciona
+  `docs/informe-seguridad-fase-3.md` como texto, no como enlace, mientras la PR #33 no esté
+  mergeada.
+- `docs/demo/README.md` (nuevo): propósito de la carpeta, estado (0 capturas y vídeo
+  pendiente), reglas de datos ficticios, formato y peso (≤250 KB por captura y ≤3 MB en
+  total), tabla de las 14 capturas previstas con estado `Pendiente`, apartado de vídeo con
+  marcador de enlace y comando de comprobación de pesos. Sin imágenes falsas ni pesadas.
+- `scripts/demo_empleo.py` (nuevo): `preparar` crea en `demo-local/` (ignorado por git) un PDF
+  válido de 872 bytes con la marca `MARCA-FICTICIA-DEMO-SAFEVITA-2026`
+  (`cv-ana-ficticio.pdf`) y un `.exe` inerte de 27 bytes con cabecera `MZ` y texto ficticio
+  (`cv-malicioso.exe`); `limpiar` vacía Mailpit (`DELETE /api/v1/messages`), borra
+  `empleo.csv` de prueba y `/tmp/n8nDataTableUploads` de n8n; no toca `reservas.csv`, no hace
+  `VACUUM` de la base real ni borra `demo-local/`. Solo biblioteca estándar; no lee ni imprime
+  `.env` ni claves.
+- `.gitignore`: añadido `demo-local/`.
+- `README.md`: demo en la lista de documentación del Estado, `docs/demo.md`,
+  `docs/demo/README.md` y `scripts/demo_empleo.py` en el árbol, filas de `docs/` y `scripts/`
+  de la tabla y sección «Demo de la fase 3 (opcional)» con `preparar` y `limpiar`.
+- `specs/README.md`: bullet de `docs/demo.md` y `docs/demo/` en «Informes y seguimiento».
+- `docs/ai-log.md`: esta entrada T-019 (sobre `dev`; T-017 y T-018 se actualizan en la
+  PR #33).
+
+**Archivos**: `.gitignore`, `scripts/demo_empleo.py` (nuevo), `docs/demo.md` (nuevo),
+`docs/demo/README.md` (nuevo), `README.md`, `specs/README.md`, `docs/ai-log.md`. `web/` y
+`legacy/` sin cambios; sin cambios en `nginx/`, `docker-compose.yml` ni
+`n8n-workflows/`.
+
+**Comprobado** (en local, sin imprimir secretos):
+- `python -X utf8 scripts/demo_empleo.py preparar` → `demo-local/cv-ana-ficticio.pdf`
+  (872 bytes, `%PDF-1.4`, `startxref` válido, marca ficticia presente) y
+  `demo-local/cv-malicioso.exe` (27 bytes, `MZ` + texto ficticio). `git status` no muestra
+  `demo-local/` (ignorado).
+- `python -X utf8 scripts/demo_empleo.py limpiar` → exit 0; Mailpit vaciado (0 mensajes),
+  `empleo.csv` de prueba eliminado y `/tmp/n8nDataTableUploads` eliminado; `reservas.csv` y
+  la base de datos de n8n sin tocar (sin `VACUUM`); `demo-local/` conservado.
+- `python -X utf8 scripts/validar.py` → 8 OK, 0 avisos, 0 fallos (66 enlaces locales
+  revisados, 33 archivos de texto sin secretos evidentes, `legacy/` sin cambios frente a
+  `dev`, `node --check web/js/app.js` correcto).
+- `git diff --check` sin errores; `git status --short` solo muestra los archivos previstos de
+  esta tarea y no muestra `demo-local/`.
+
+**Decisiones**:
+- La demo es la opción A (guion + capturas/vídeo que graba el autor); no se simula en el
+  frontend ni se publica demo pública. La opción B («un comando») es fase 4 y queda para otra
+  issue si el autor la pide.
+- La rama `docs/34-demo` sale de `dev` (`5d2ceba`). Para no romper enlaces mientras la PR #33
+  no esté mergeada, `docs/demo.md` no enlaza `docs/informe-seguridad-fase-3.md` (lo cita como
+  texto) y `docs/informe-seguridad-fase-2.md` es el antecedente enlazado.
+- Las capturas y el vídeo los graba el autor en su máquina con el entorno real; el agente
+  solo prepara guion, documentación, script de apoyo y guía. El vídeo no se versiona: enlace
+  externo.
+- Los resultados esperados de la demo se tomaron del E2E real de la issue #9 (Chromium 152,
+  `web/` sin cambios): la alerta de éxito muestra «Candidatura recibida» y el texto de acuse,
+  sin el código `EMP-XXXXXX`.
+- Al tocar `README.md`, `specs/README.md` y `docs/ai-log.md`, que la PR #33 también modifica,
+  esta PR se rebasa sobre `dev` después de mergear la PR #33 (sin mergear #33 desde aquí).
+
+**Pendiente**:
+- Revisar y mergear esta PR (`docs/34-demo` → `dev`, Squash and merge); después borrar la rama
+  y cerrar la issue #34.
+- Grabar y añadir las capturas ligeras en `docs/demo/`, pegar el enlace externo del vídeo en
+  `docs/demo.md` y `docs/demo/README.md`, y actualizar estados (lo hace el autor).
+- Issue #10: producción y revisión final de seguridad.
+- Opción B de la demo («un comando»): fase 4, solo si el autor la pide en otra issue.
+
+---
+
 ## T-017 · Backend de solicitud de empleo: Nginx/Compose, workflow n8n y pruebas 6.1–6.3
 
 - **Fecha**: 2026-12-30
