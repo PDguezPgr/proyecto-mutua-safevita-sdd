@@ -32,7 +32,7 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: 3 (documentación)
 - **Issue**: #34
 - **Rama**: `docs/34-demo`
-- **PR**: #N (base `dev`; número pendiente de anotar al abrirla)
+- **PR**: #35 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/35)
 - **Estado**: PR abierta; documentación y script de apoyo hechos y probados en local,
   pendiente de revisión y merge del autor. Las capturas y el vídeo los graba el autor.
 
@@ -70,6 +70,8 @@ tocar `web/`, `legacy/`, Nginx, Compose ni workflows, y sin simular una demo en 
 - `specs/README.md`: bullet de `docs/demo.md` y `docs/demo/` en «Informes y seguimiento».
 - `docs/ai-log.md`: esta entrada T-019 (sobre `dev`; T-017 y T-018 se actualizan en la
   PR #33).
+- PR #35 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y del
+  script, `Closes #34` y la nota del posible conflicto con la PR #33.
 
 **Archivos**: `.gitignore`, `scripts/demo_empleo.py` (nuevo), `docs/demo.md` (nuevo),
 `docs/demo/README.md` (nuevo), `README.md`, `specs/README.md`, `docs/ai-log.md`. `web/` y
