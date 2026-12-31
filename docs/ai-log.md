@@ -166,7 +166,7 @@ los criterios 6.1, 6.2 y 6.3, sin tocar `web/` ni `legacy/`.
 - **Fase**: 3
 - **Issue**: #9
 - **Rama**: `test/9-pruebas-fase-3`
-- **PR**: #N (base `dev`; número pendiente de anotar al abrirla)
+- **PR**: #33 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/33)
 - **Estado**: PR abierta; pruebas, informe y documentación hechos y probados en local,
   pendiente de revisión y merge del autor
 
@@ -238,6 +238,8 @@ documentación solo con lo probado, sin tocar `web/` ni `legacy/`.
 - `README.md`, `specs/README.md` y `docs/ai-log.md` actualizados (estado, árbol, rotación,
   retención del CV, notas y limitaciones de empleo, hoja de ruta, decisiones, índice de
   specs e informes; T-017 actualizada tras el merge de su PR y T-018 nueva).
+- PR #33 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y de las
+  pruebas y `Closes #9`.
 
 **Archivos**: `docs/informe-seguridad-fase-3.md` (nuevo), `specs/00-seguridad.md`,
 `specs/03-solicitud-empleo.md`, `README.md`, `specs/README.md`, `docs/ai-log.md`. `web/` y
