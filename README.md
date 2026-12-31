@@ -16,7 +16,7 @@ La **solicitud de empleo** también funciona de principio a fin en local (issue 
 - Seguridad (clasificación de los 27 requisitos): [`specs/00-seguridad.md`](specs/00-seguridad.md).
 - Registro de tareas realizadas: [`docs/ai-log.md`](docs/ai-log.md).
 - Cómo se trabaja (ramas, issues, PR, GitHub Projects): [`docs/flujo-de-trabajo.md`](docs/flujo-de-trabajo.md) y [`AGENTS.md`](AGENTS.md).
-- Demo de la fase 3 (guion, datos ficticios, capturas y vídeo): [`docs/demo.md`](docs/demo.md) y [`docs/demo/`](docs/demo/README.md).
+- Demo de la fase 3 (opción A): [`docs/demo.md`](docs/demo.md) (guion y datos ficticios), [`docs/demo/`](docs/demo/README.md) (15 capturas reales y reglas) y [`demo-fase-3-safevita.mp4`](docs/demo/demo-fase-3-safevita.mp4) (vídeo adjunto, 3:05).
 
 ## Esquema de carpetas
 
@@ -30,9 +30,11 @@ proyecto-mutua-safevita-sdd/
 │   └── pull_request_template.md      # checklist que se rellena en cada PR
 ├── docs/                             # documentación de proceso (no se publica)
 │   ├── ai-log.md                     # registro cronológico de cada tarea realizada
-│   ├── demo.md                       # demo de la fase 3: guion, datos ficticios y guía de capturas (issue #34)
-│   ├── demo/                         # capturas ligeras de la demo (las añade el autor)
-│   │   └── README.md                 # reglas, nombres y estado de las capturas
+│   ├── demo.md                       # demo de la fase 3: guion, datos ficticios, capturas y vídeo (issues #34 y #36)
+│   ├── demo/                         # capturas reales y vídeo adjunto de la demo (issue #36)
+│   │   ├── README.md                 # reglas, tabla de capturas incluidas/no incluidas y pesos
+│   │   ├── 01-portada.png ... 15-error-415.png  # 15 capturas reales (≤250 KB cada una)
+│   │   └── demo-fase-3-safevita.mp4  # vídeo de 3:05 (2,89 MB; voz sintética es-ES, sin narración humana)
 │   ├── flujo-de-trabajo.md           # ramas, issues, PR, GitHub Projects y Git Bash
 │   ├── informe-seguridad-fase-1.md   # comprobaciones, fallos y pendientes de la fase 1
 │   ├── informe-seguridad-fase-2.md   # pruebas, fallos corregidos y riesgos de la fase 2
@@ -85,7 +87,7 @@ proyecto-mutua-safevita-sdd/
 |---|---|---|
 | `web/` | Frontend nuevo (HTML, CSS, JS, imágenes) | **Sí**, es lo único que se sirve |
 | `specs/` | Especificaciones y reglas del proyecto | No |
-| `docs/` | Ai-log, guía de flujo de trabajo, informes y demo (guion y capturas) | No |
+| `docs/` | Ai-log, guía de flujo de trabajo, informes y demo (guion, capturas y vídeo) | No |
 | `legacy/` | Versión original con Bootstrap, como referencia | No |
 | `nginx/`, `.dockerignore` | Configuración de Nginx (plantilla y cabeceras) e imagen local construida con `Dockerfile` | No (se copia a la imagen) |
 | `scripts/` | Utilidades de desarrollo: `validar.py` (antes de cada PR), `prueba_reserva.sh` (prueba manual en Git Bash) y `demo_empleo.py` (apoyo para la demo) | No |
@@ -144,16 +146,18 @@ Los formularios de **reserva** y de **empleo** ya completan el envío en local: 
 
 ## Demo de la fase 3 (opcional)
 
-La demo de la solicitud de empleo con CV (opción A) está preparada como documentación aparte en [`docs/demo.md`](docs/demo.md) (guion de 2–4 minutos, datos ficticios fijos, guía paso a paso de capturas y de vídeo) y [`docs/demo/`](docs/demo/README.md) (reglas y lista de capturas ligeras). Las capturas y el vídeo los graba el autor en su máquina con el entorno real; no hay demo simulada en el frontend ni vídeo versionado.
+La demo de la solicitud de empleo con CV (opción A) está documentada en [`docs/demo.md`](docs/demo.md) (guion de 3:05, datos ficticios fijos y guía) y [`docs/demo/`](docs/demo/README.md):
 
-Para preparar los ficheros ficticios (un PDF válido y un `.exe` inerte) y limpiar el entorno de prueba (Mailpit, `empleo.csv` y el temporal de n8n; sin tocar `reservas.csv` ni la base de datos), desde la raíz del repositorio:
+- **15 capturas reales** (≤250 KB cada una; 1,19 MB en total) y el **vídeo adjunto** [`demo-fase-3-safevita.mp4`](docs/demo/demo-fase-3-safevita.mp4) (3:05; 2,89 MB; 1920×1080; voz sintética es-ES y rótulos; sin narración humana). Las capturas las grabó el autor en local; el vídeo es un montaje con esas capturas y dos paneles de salida real (`empleo.csv` y logs del 415). Está dentro del repositorio, sin alojamiento externo y sin demo simulada en el frontend.
+- Para preparar los ficheros ficticios (un PDF válido y un `.exe` inerte) y limpiar el entorno de prueba (Mailpit, `empleo.csv` y el temporal de n8n; sin tocar `reservas.csv` ni la base de datos), desde la raíz del repositorio:
 
-```powershell
-python -X utf8 scripts/demo_empleo.py preparar
-python -X utf8 scripts/demo_empleo.py limpiar
-```
+  ```powershell
+  python -X utf8 scripts/demo_empleo.py preparar
+  python -X utf8 scripts/demo_empleo.py limpiar
+  ```
 
-`demo-local/` está ignorado por git. Sigue el guion de [`docs/demo.md`](docs/demo.md) para grabar las capturas y el vídeo.
+- Para el error 415 de las capturas y el vídeo se usó `demo-local/cv-falso.pdf`, una copia de `cv-malicioso.exe` con extensión `.pdf` (cabecera `MZ`, 27 bytes): el navegador la acepta y el servidor la rechaza por firma (`archivo_firma`). Se crea con `Copy-Item demo-local\cv-malicioso.exe demo-local\cv-falso.pdf` después de `preparar`.
+- `demo-local/` está ignorado por git. El guion de [`docs/demo.md`](docs/demo.md) explica cómo reproducir la demo o rehacer capturas y vídeo.
 
 ## Cómo levantar el entorno con Docker (fases 2 y 3)
 
@@ -283,7 +287,7 @@ En PowerShell, `bash` abre WSL (no Git Bash); usa la ventana de Git Bash o llama
 | 0 | Estructura, README y versión original archivada | — | Hecho |
 | 1 | Frontend nuevo: 3 páginas, CSS con variables, accesibilidad y validación en JS | [`00-seguridad.md`](specs/00-seguridad.md), [`01-ui-ux.md`](specs/01-ui-ux.md) | Hecho |
 | 2 | Docker Compose (Nginx + n8n + Mailpit) y automatización de la reserva de cita | [`00-seguridad.md`](specs/00-seguridad.md), [`02-reserva-cita.md`](specs/02-reserva-cita.md) | Hecho en local: Docker Compose (#3), Nginx seguro (#4), workflow de reserva (#5) y pruebas globales e informe (#6, PR #20 mergeada). Pendiente la puesta en producción (issue #10) |
-| 3 | Automatización de recepción de CV | [`00-seguridad.md`](specs/00-seguridad.md), [`03-solicitud-empleo.md`](specs/03-solicitud-empleo.md) | Spec 03 aprobada (PR #31). Backend de empleo hecho y probado en local (issue #8, PR #32 mergeada, criterios 6.1–6.3). Pruebas de la fase 3 e informe hechos en local (issue #9, PR #33 mergeada, criterios 6.4): 685 comprobaciones, E2E real de éxito y error forzado, limpieza. Pendiente: producción y revisión final (issue #10), incluido el residuo SQLite |
+| 3 | Automatización de recepción de CV | [`00-seguridad.md`](specs/00-seguridad.md), [`03-solicitud-empleo.md`](specs/03-solicitud-empleo.md) | Spec 03 aprobada (PR #31). Backend de empleo hecho y probado en local (issue #8, PR #32 mergeada, criterios 6.1–6.3). Pruebas de la fase 3 e informe hechos en local (issue #9, PR #33 mergeada, criterios 6.4): 685 comprobaciones, E2E real de éxito y error forzado, limpieza. Pendiente: producción y revisión final (issue #10), incluido el residuo SQLite. Demo de la fase 3 (opción A) con guion, 15 capturas reales y vídeo adjunto en `docs/demo/` (issues #34 y #36) |
 | 4 | Extras, de uno en uno: instrucciones de preparación para pruebas, consulta/cancelación por código, encuesta de satisfacción | — | Idea |
 
 ## Decisiones
@@ -295,6 +299,7 @@ En PowerShell, `bash` abre WSL (no Git Bash); usa la ventana de Git Bash o llama
 - Los flujos de n8n se guardan como JSON en `n8n-workflows/`, sin credenciales. Los secretos van en `.env` (ignorado por git).
 - El CSV de reservas vive en el volumen privado `n8n_data` con email, teléfono y mensaje enmascarados (sin nombre ni apellidos), y n8n no guarda ejecuciones ni en éxito ni con errores para no almacenar datos personales; con `EXECUTIONS_DATA_PRUNE=false` las ejecuciones no guardadas se borran físicamente al terminar. Se mantiene dentro de `n8n_data` por decisión del autor (es más ordenado); la spec 00 (requisito 3 y sección 2) se actualizó para reflejarlo.
 - La solicitud de empleo sigue el mismo patrón: CSV enmascarado `empleo.csv` en `n8n_data` (sin nombre, apellidos, población, email/teléfono completos, mensaje, URL, nombre original del CV ni contenido), honeypot `website`, lista blanca de 14 puestos y `privacidad=acepto` (en multipart no hay booleanos). El CV no se archiva: solo se adjunta al aviso interno a RRHH con nombre generado `CV-<32 hex>.<ext>`; n8n 3.7.6 lo escribe de forma temporal en su `storage` y en `/tmp` y lo borra al terminar (comprobado en la #8 y repetido en la #9; la spec 03 se actualizó para ser honesta con este matiz). Matiz de la #9: los campos de texto del formulario pueden quedar en páginas libres/WAL del `database.sqlite` de n8n aunque no haya filas vivas ni copia del CV; es un riesgo abierto para producción (issue #10), detalle en [`docs/informe-seguridad-fase-3.md`](docs/informe-seguridad-fase-3.md), sección 4.1. `hora` es opcional porque el campo del formulario no es obligatorio. Los nombres con ruta (`../`, `..\`, `carpeta/`) los reduce n8n a su nombre base antes del workflow; el validador mantiene defensa en profundidad y el nombre original nunca se usa como ruta ni adjunto.
+- La demo de la fase 3 es la opción A (guion, capturas reales y vídeo montado). Por decisión del autor, el vídeo se adjunta al repositorio en `docs/demo/demo-fase-3-safevita.mp4` (2,89 MB; ≤4 MB), sin alojamiento externo; las capturas son ligeras (≤250 KB cada una; ≤3 MB en total) y el vídeo lleva voz sintética es-ES y rótulos. No es una grabación de pantalla ni una demo simulada.
 - `web/` es la única carpeta que se publica.
 
 ## Créditos
