@@ -136,9 +136,9 @@ en `nginx/`, `docker-compose.yml` ni `n8n-workflows/`.
 - **Fase**: 3 (documentación y demo)
 - **Issue**: #36
 - **Rama**: `docs/36-capturas-video-demo`
-- **PR**: por abrir; base `dev`
-- **Estado**: en curso; capturas y vídeo añadidos y comprobados en local, pendiente de revisión
-  y merge del autor.
+- **PR**: #37 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/37)
+- **Estado**: PR abierta; capturas y vídeo añadidos y comprobados en local, pendiente de
+  revisión y merge del autor.
 
 **Objetivo**: añadir a `docs/demo/` las 15 capturas reales seleccionadas del autor y el vídeo
 montado de la demo de la fase 3 (opción A), y actualizar la documentación para reflejar que el
@@ -227,7 +227,7 @@ y la PR #35 ya estaban mergeadas (squash `68029f0`) con el guion, la guía y el 
   borrada, issue #34 cerrada), cumpliendo la regla 6 del ai-log.
 
 **Pendiente**:
-- Revisar y mergear esta PR (`docs/36-capturas-video-demo` → `dev`, Squash and merge);
+- Revisar y mergear la PR #37 (`docs/36-capturas-video-demo` → `dev`, Squash and merge);
   después borrar la rama y cerrar la issue #36.
 - Issue #10: producción y revisión final de seguridad.
 - Opción B de la demo («un comando»): fase 4, solo si el autor la pide en otra issue.

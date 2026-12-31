@@ -5,7 +5,7 @@ Esta carpeta guarda las **15 capturas reales** y el **vídeo adjunto** de la dem
 capturas y el guion del vídeo están en [`docs/demo.md`](../demo.md).
 
 - **Issues**: #34 (guion y guía; PR #35 mergeada) y #36 (capturas y vídeo; rama
-  `docs/36-capturas-video-demo`)
+  `docs/36-capturas-video-demo`, PR #37)
 - **Estado**: **15 capturas añadidas** y **vídeo adjunto**. Las capturas reales las grabó el
   autor en su máquina con la demo local; el vídeo es un montaje del agente con esas capturas,
   voz sintética es-ES y rótulos, revisado y aceptado por el autor. No hay demo simulada.

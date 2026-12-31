@@ -2,7 +2,7 @@
 
 - **Fecha**: 31 de diciembre de 2026
 - **Issues**: #34 (guion, guía y script; PR #35 mergeada) y #36 (capturas y vídeo; rama
-  `docs/36-capturas-video-demo`)
+  `docs/36-capturas-video-demo`, PR #37)
 - **Specs relacionadas**: [`03-solicitud-empleo.md`](../specs/03-solicitud-empleo.md) (fase 3) y
   [`00-seguridad.md`](../specs/00-seguridad.md); antecedente:
   [`informe-seguridad-fase-2.md`](informe-seguridad-fase-2.md)
