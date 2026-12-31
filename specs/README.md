@@ -22,11 +22,13 @@ Usar [`000-plantilla-spec.md`](000-plantilla-spec.md).
 | [`00-seguridad.md`](00-seguridad.md) | Clasificación de los 27 requisitos de seguridad, reglas permanentes y verificación por fases | Aprobada (transversal) |
 | [`01-ui-ux.md`](01-ui-ux.md) | Frontend nuevo: 3 páginas, CSS propio, accesibilidad, validación en JS y contrato con `/api/` | Implementada (fase 1); pendientes los criterios que dependen de F2/F3 |
 | [`02-reserva-cita.md`](02-reserva-cita.md) | Docker Compose (Nginx + n8n + Mailpit) y formulario de reserva → webhook n8n → acuse + aviso interno + registro | Propuesta para revisión; implementación pendiente (fase 2) |
-| [`03-solicitud-empleo.md`](03-solicitud-empleo.md) | Formulario de empleo con CV → webhook n8n → acuse + reenvío a RRHH + registro | Aprobada (PR #31). Issue #8 (Nginx/Compose, workflow y criterios 6.1–6.3) hecha y probada en local, pendiente de revisión; pruebas de fase 3 e informe pendientes (issue #9) |
+| [`03-solicitud-empleo.md`](03-solicitud-empleo.md) | Formulario de empleo con CV → webhook n8n → acuse + reenvío a RRHH + registro | Aprobada (PR #31). Issue #8 (Nginx/Compose, workflow y criterios 6.1–6.3) hecha y probada en local (PR #32 mergeada); issue #9 (repetición de pruebas de servidor, E2E real de éxito y error forzado, informe de seguridad, criterios 6.4 marcados) hecha y probada en local, pendiente de revisión en su PR. Producción pendiente (issue #10) |
 | `04-...` | Ideas para más adelante: preparación de pruebas diagnósticas, consulta/cancelación por código, encuesta de satisfacción | Idea |
 
 ## Informes y seguimiento
 
 - [`docs/informe-seguridad-fase-1.md`](../docs/informe-seguridad-fase-1.md): qué se comprobó en el frontend, fallos encontrados y corregidos, riesgos abiertos y compromisos de las siguientes fases.
+- [`docs/informe-seguridad-fase-2.md`](../docs/informe-seguridad-fase-2.md): pruebas, fallos corregidos y riesgos de la fase 2 (Docker Compose y reserva de cita).
+- [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md): pruebas de la fase 3 (solicitud de empleo con CV), E2E real de éxito y error forzado, hallazgo abierto del residuo SQLite, riesgos y cómo reproducir.
 - [`docs/ai-log.md`](../docs/ai-log.md): registro cronológico de las tareas realizadas.
 - [`docs/flujo-de-trabajo.md`](../docs/flujo-de-trabajo.md) y [`AGENTS.md`](../AGENTS.md): ramas, issues, PR, GitHub Projects y reglas para agentes.
