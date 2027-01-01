@@ -20,7 +20,8 @@
 
 > Resumen honesto: `gitleaks` no encontró secretos reales en el historial (4 falsos positivos
 > de `.env.example`, justificados en `.gitleaksignore`); Dependabot quedó configurado para
-> Docker/Compose; Trivy encontró vulnerabilidades en paquetes del **sistema base** de las
+> Docker/Compose y, tras probar y cerrar la PR #40, se desactivaron sus PRs de versión al
+> acabar el proyecto (issue #41); Trivy encontró vulnerabilidades en paquetes del **sistema base** de las
 > imágenes (paquetes del sistema base y, en n8n, dependencias Node.js empaquetadas en la
 > imagen oficial; casi todas con actualización disponible), ninguna en `web/`, en la
 > configuración de Nginx ni en los workflows; el residuo SQLite de n8n se **acepta y documenta** como
@@ -94,6 +95,16 @@ reescribió como **«Revisión final de seguridad en local (sin publicación)»*
   revisarlas, probarlas y mergearlas a mano (normalmente en una tarea de mantenimiento).
 - **Límite**: Dependabot avisa de versiones nuevas; no sustituye al escaneo de
   vulnerabilidades de las imágenes (sección 4) ni actualiza nada solo.
+- **Actualización posterior (1-ene-2027, issues #40 y #41)**: al llegar la configuración a
+  `main`, Dependabot abrió la PR #40 (`nginx:1.30.9-alpine` → `1.31.0-alpine`). Se probó en
+  local: construía, el contenedor quedaba sano y pasaba el validador y las comprobaciones de
+  cabeceras, CSP, MIME y rutas bloqueadas, pero Trivy (misma base de datos) empeoraba de 19
+  hallazgos y 0 CRITICAL (Alpine 3.24.4) a 281 y 1 CRITICAL (Alpine 3.23.4; `CVE-2026-111497`
+  en `brotli-libs`). Se cerró sin mergear y se borró su rama. Después se desactivaron las PRs
+  de versión con `open-pull-requests-limit: 0` en ambos ecosistemas: la idea inicial era
+  mantener un seguimiento continuado, pero no aporta una vez acabado el proyecto formativo y
+  una lista de PRs automáticas sin atender daría una imagen de dejadez. El archivo se conserva
+  con la nota explicativa para poder reactivarlo si el proyecto se retoma.
 
 ## 4. Escaneo local de imágenes (Trivy)
 
@@ -210,7 +221,7 @@ Estados finales tras la revisión (el detalle de cada punto está en la tabla de
 | 18 | Limitar tipo y tamaño de archivos | Hecho F3 (local) |
 | 19 | Verificar precios y pagos en el servidor | No aplica hoy |
 | 20 | Apagar el modo depuración en producción | Parcial F3 (local); producción no prevista (Mailpit solo local) |
-| 21 | Actualizar dependencias vulnerables | Hecho F3 + revisión local #10 (imágenes fijadas, Dependabot configurado y Trivy pasado; ver secciones 3 y 4) |
+| 21 | Actualizar dependencias vulnerables | Hecho F3 + revisión local #10 (imágenes fijadas, Trivy pasado; Dependabot configurado y sus PRs de versión desactivadas al cerrar el proyecto, #41; ver secciones 3 y 4) |
 | 22 | Quitar paquetes que no se usan | Hecho F1 |
 | 23 | Buscar archivos expuestos | Hecho F3 (local) |
 | 24 | Buscar secretos en el historial de git | Hecho F3 + revisión local #10 (`gitleaks` sin hallazgos tras justificar 4 falsos positivos) |
@@ -277,8 +288,9 @@ Estados finales tras la revisión (el detalle de cada punto está en la tabla de
 - **Sin transacción** entre correos y CSV; sin garantía de simultaneidad en el CSV.
 - **Sin cumplimiento legal real** (RGPD, ENS, ISO 27001): la política de privacidad es una
   demo honesta.
-- **Dependabot** no actúa hasta que `.github/dependabot.yml` llegue a `main` y no sustituye a
-  un escaneo continuo de vulnerabilidades.
+- **Dependabot**: sus PRs de versión quedaron desactivadas al cerrar el proyecto (issue #41);
+  no sustituye a un escaneo continuo de vulnerabilidades, así que cualquier actualización
+  futura debe ser una tarea de mantenimiento con pruebas y Trivy.
 - **Criterios de frontend no probados** (spec 01): Firefox/Safari reales, lector de pantalla,
   móvil a 390 px, `prefers-reduced-motion` y zoom al 200 %.
 
@@ -318,7 +330,7 @@ curl.exe -sI http://127.0.0.1:8080/js/app.js
   found` (0 hallazgos, 24 commits). Valores de `.env` frente al árbol y al historial: 0
   coincidencias.
 - Dependabot: YAML validado con PyYAML 6.0.3 (`version: 2`; `docker-compose` en `/` y `docker`
-  en `/nginx`).
+  en `/nginx`; `open-pull-requests-limit: 0` en ambos tras la issue #41).
 - Trivy: `safevita-nginx:local` 19 (9 HIGH, 7 MEDIUM, 3 LOW; 19 con solución),
   `axllent/mailpit:v1.35.1` 12 (3 HIGH, 6 MEDIUM, 3 LOW; 12 con solución) y
   `n8nio/n8n:3.7.6` 50 (13 HIGH, 28 MEDIUM, 9 LOW; 49 con solución); 0 CRITICAL en las tres.
@@ -332,11 +344,13 @@ curl.exe -sI http://127.0.0.1:8080/js/app.js
 ## 10. Conclusión
 
 La revisión final de seguridad **en local** queda hecha: no hay secretos en el historial
-(`gitleaks`), las dependencias Docker tienen aviso semanal con Dependabot, las imágenes se
-escanearon con Trivy y sus hallazgos (paquetes del sistema base y dependencias Node.js de
-la imagen oficial de n8n; casi todos con solución disponible) se documentan para
-mantenimiento, y el residuo SQLite de n8n se acepta y documenta como
-limitación conocida para este alcance. Los 27 requisitos están repasados y solo figura como
-hecho lo probado en local; lo que depende de publicar en producción queda **no previsto**. No
-se ha desplegado nada y no se va a publicar la web. Queda pendiente la revisión y el merge de
-la PR de la issue #10 y, después, actualizar `main` con `dev` mediante otra PR.
+(`gitleaks`), Dependabot se configuró para avisar semanalmente aunque sus PRs de versión
+quedaron desactivadas al cerrar el proyecto formativo (issue #41) tras comprobar que la
+primera propuesta empeoraba el escaneo, las imágenes se escanearon con Trivy y sus hallazgos
+(paquetes del sistema base y dependencias Node.js de la imagen oficial de n8n; casi todos con
+solución disponible) se documentan para mantenimiento, y el residuo SQLite de n8n se acepta y
+documenta como limitación conocida para este alcance. Los 27 requisitos están repasados y solo
+figura como hecho lo probado en local; lo que depende de publicar en producción queda **no
+previsto**. No se ha desplegado nada y no se va a publicar la web. La PR de la issue #10 se
+mergeó en `dev` (squash `8609e0e`) y `main` se actualizó con `dev` mediante la PR #39; después
+se cerró la PR #40 de Dependabot sin mergear y se desactivaron sus PRs de versión (issue #41).
