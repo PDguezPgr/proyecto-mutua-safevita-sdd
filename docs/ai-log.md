@@ -34,8 +34,9 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Issue**: #10 (reescrita como «Revisión final de seguridad en local (sin publicación)»,
   etiqueta `prioridad-baja` mantenida)
 - **Rama**: `chore/10-revision-final-seguridad`
-- **PR**: por abrir hacia `dev` (se anotará aquí el número y la URL al crearla)
-- **Estado**: en curso; pendiente de revisión y Squash and merge por el autor. Después habrá
+- **PR**: #38 (base `dev`; abierta;
+  https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/38)
+- **Estado**: abierta y pendiente de revisión y Squash and merge por el autor. Después habrá
   que borrar la rama, cerrar la issue #10 a mano y abrir una PR `dev` → `main` para
   actualizar `main`.
 
@@ -99,6 +100,8 @@ documentación.
 - `docs/ai-log.md`: esta entrada T-021 y actualización de T-020 tras mergear la PR #37 (squash
   `f56d36a`, `merged_at=2026-12-31T16:09:13Z`, rama `docs/36-capturas-video-demo` borrada e
   issue #36 cerrada el 2026-12-31T16:13:16Z) según la regla 6.
+- PR #38 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y
+  `Closes #10`, sin marcar la revisión del autor.
 
 **Archivos**: `.github/dependabot.yml` (nuevo), `.gitleaksignore` (nuevo),
 `docs/informe-revision-final.md` (nuevo), `README.md`, `docs/ai-log.md`,
