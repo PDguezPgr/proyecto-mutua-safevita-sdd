@@ -1,6 +1,6 @@
 # Spec 01 — UI/UX del frontend (fase 1)
 
-- **Estado**: implementada (fase 1); quedan pendientes los criterios que dependen de fases posteriores
+- **Estado**: implementada (fase 1); los criterios que dependían de las fases 2 y 3 se comprobaron en local en esas fases (ver más abajo)
 - **Fase**: 1
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md)
 
@@ -272,13 +272,13 @@ muestra correctamente; el camino de éxito no se puede probar hasta la fase 2.
 
 ### Pendientes (no se marcan hasta probarlos)
 
-- [ ] Envío real con éxito contra los webhooks de n8n (fase 2 y 3), incluida la recepción del correo de acuse y la visualización del código de referencia.
-- [ ] Peticiones limitadas, CSP y cabeceras de seguridad en Nginx (fase 2): la CSP puede romper algo no detectado con el servidor estático.
+- [x] Envío real con éxito contra los webhooks de n8n (fases 2 y 3), incluida la recepción del correo de acuse y la visualización del código de referencia. *Probado en local en la fase 2 (reserva, E2E real) y en la fase 3 (empleo, E2E real con 52 PASS / 0 FAIL; en empleo el frontend oculta la línea de código, que sí aparece en Mailpit y en el CSV); detalle en [`docs/informe-seguridad-fase-2.md`](../docs/informe-seguridad-fase-2.md) y [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md).*
+- [x] Peticiones limitadas, CSP y cabeceras de seguridad en Nginx (fases 2 y 3): la CSP no rompe nada en el navegador real (consola vacía en el E2E de éxito de la fase 3, una sola CSP, sin CORS y con el resto de cabeceras de Nginx). *Probado en local; detalle en [`docs/informe-seguridad-fase-2.md`](../docs/informe-seguridad-fase-2.md) y [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md).*
 - [ ] Prueba en Firefox y Safari reales (solo se ha usado Edge/Chromium).
 - [ ] Prueba con lector de pantalla (NVDA/VoiceOver) y navegación completa por teclado en móvil.
 - [ ] Vista a 390 px y en móvil físico (la captura de Edge headless se recorta por debajo de ~500 px).
 - [ ] Prueba de `prefers-reduced-motion` y de zoom al 200 %.
-- [ ] Confirmación de tipos MIME en Nginx (`image/webp`), ya que `python -m http.server` sirve `.webp` como `application/octet-stream`.
+- [x] Confirmación de tipos MIME en Nginx: `curl -I http://127.0.0.1:8080/assets/centro-barcelona.webp` → `Content-Type: image/webp` y `curl -I http://127.0.0.1:8080/js/app.js` → `text/javascript` (comprobado en la revisión final, issue #10, con el entorno local arrancado).
 
 ## 7. Observaciones de contenido
 

@@ -1,11 +1,12 @@
 # Spec 02 — Reserva de cita (fase 2)
 
 - **Estado**: aprobada (PR #12 mergeada); fase 2 implementada y probada en local (issues #3,
-  #4 y #5 mergeadas; #6 con PR #20 abierta pendiente de revisión y merge)
+  #4, #5 y #6 mergeadas; PR #20 mergeada, squash `1cf8754`). Revisión final de seguridad en
+  local hecha (issue #10); sin despliegue en producción previsto
 - **Fase**: 2
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md) y [`01-ui-ux.md`](01-ui-ux.md)
 - **Issues relacionadas**: #2 (esta spec), #3 (Docker Compose), #4 (Nginx), #5 (workflow n8n),
-  #6 (pruebas de F2 e informe)
+  #6 (pruebas de F2 e informe), #10 (revisión final de seguridad en local)
 
 ## 1. Objetivo
 
@@ -49,8 +50,9 @@ demostrar cada afirmación con una prueba.
 - Confirmación real de cita, agenda, calendario, base de datos, login de usuarios, pagos,
   consulta o cancelación por código y encuesta de satisfacción (fase 4 o ideas).
 - Envío de correo a direcciones reales: en local todo pasa por Mailpit.
-- Producción real (HTTPS, HSTS, proveedor, secretos de producción, revisión final): issue #10.
-  Lo que la spec 00 exige para producción queda como compromiso para esa fase.
+- Despliegue en producción real (proveedor, dominio, HTTPS/HSTS real, SMTP real, secretos de
+  producción): no previsto. La revisión final de seguridad se hace en local (issue #10); lo
+  que la spec 00 exige para producción solo aplicaría si algún día se decide publicar.
 
 ## 3. Requisitos
 
@@ -90,7 +92,7 @@ demostrar cada afirmación con una prueba.
 
 | Requisito de `00-seguridad.md` | Cómo se cumple en la fase 2 | Dónde se prueba |
 |---|---|---|
-| #1 Autenticación del editor de n8n | Editor solo en `127.0.0.1:${N8N_ADMIN_PORT}` en local (no publicado en Nginx); cuenta propietaria con contraseña larga creada a mano; `N8N_USER_MANAGEMENT_JWT_SECRET` propio; `N8N_SECURE_COOKIE=false` en local y `true` en producción. | Revisión de Compose y `curl` a `/n8n/`, `/rest/` por Nginx → 404 |
+| #1 Autenticación del editor de n8n | Editor solo en `127.0.0.1:${N8N_ADMIN_PORT}` en local (no publicado en Nginx); cuenta propietaria con contraseña larga creada a mano; `N8N_USER_MANAGEMENT_JWT_SECRET` propio; `N8N_SECURE_COOKIE=false` en local; `true` solo si algún día se publica (no previsto). | Revisión de Compose y `curl` a `/n8n/`, `/rest/` por Nginx → 404 |
 | #2 Claves fuera del navegador | `web/` no contiene secretos; el navegador solo llama a `/api/reserva`; los secretos viven en `.env` y en credenciales cifradas de n8n. | `scripts/validar.py`, revisión del diff, búsqueda de secretos |
 | #6 Validación en servidor | Nodo Code de n8n con todas las reglas de la sección 4.4; Nginx valida método y `Content-Type`. | Casos de la tabla de la sección 6.3 |
 | #7 XSS | CSP estricta en Nginx; emails construidos escapando HTML; el frontend ya usa `textContent`; el mensaje se guarda enmascarado/omitido en CSV y se escapa en el correo interno. | Prueba con `<script>` en `mensaje` y revisión del HTML en Mailpit |
@@ -99,10 +101,10 @@ demostrar cada afirmación con una prueba.
 | #11 Variables de entorno | `.env` en `.gitignore`, `.env.example` documentado; `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`, `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`, `N8N_DIAGNOSTICS_ENABLED=false`, `N8N_HIRING_BANNER_ENABLED=false`, `N8N_LOG_LEVEL=info`. | `git status`, `docker compose config`, revisión |
 | #12 Límite de peticiones | `limit_req` y `limit_conn` por IP en `/api/` con los valores de la sección 4.2; 429 + `Retry-After: 60`. | Ráfaga con `curl` → 429 |
 | #13 CORS | Ninguna cabecera `Access-Control-Allow-*`; `OPTIONS` → 405. | `curl -i -H "Origin: https://ejemplo.com"` y `OPTIONS` |
-| #14 Cabeceras de seguridad | CSP y cabeceras de la sección 4.2 en todas las respuestas (salvo HSTS, que es de producción). | `curl -I` |
+| #14 Cabeceras de seguridad | CSP y cabeceras de la sección 4.2 en todas las respuestas (salvo HSTS, que no está previsto al no haber HTTPS real). | `curl -I` |
 | #16 CSRF / secreto entre Nginx y n8n | El navegador no conoce `X-Api-Key`; Nginx sobrescribe esa cabecera con `API_KEY_RESERVA`; n8n exige Header Auth con el mismo valor. | `curl` directo a n8n sin cabecera → 403; enviando una falsa por Nginx no llega a n8n |
 | #20 Modo depuración | Sin `NODE_ENV=development`; errores genéricos; Mailpit solo en local; `server_tokens off`. | Revisión y respuestas de error |
-| #21 Dependencias | Imágenes Docker fijadas por versión (no `latest`); n8n Community sin nodos de terceros; dependabot/revisión de CVEs cuando exista Compose. | Revisión de `docker-compose.yml` |
+| #21 Dependencias | Imágenes Docker fijadas por versión (no `latest`); n8n Community sin nodos de terceros; Dependabot configurado en `.github/dependabot.yml` y escaneo local con Trivy en la revisión final (issue #10). | Revisión de `docker-compose.yml` y del informe final |
 | #23 Archivos expuestos | Solo se monta `web/` en Nginx en modo lectura; `autoindex off`; bloqueo de dotfiles y `*.md`; `specs/`, `docs/`, `legacy/`, `nginx/`, `n8n-workflows/` y `.env` no están dentro del contenedor de Nginx. | `curl` a `/.env`, `/.git/config`, `/legacy/`, `/specs/`, `/docs/` |
 | #24 Secretos en git | Antes del primer commit con Docker: revisar el diff, `.gitignore` y el historial; ningún secreto en `.env.example` ni en el JSON exportado. | `grep`, `git log -p`, `scripts/validar.py` |
 | #25 Rotación de claves | Procedimiento de la spec 00, sección 6: cambiar `API_KEY_RESERVA` en `.env` y en la credencial de n8n, reiniciar Nginx y n8n, y anotar la fecha. | Probado en local el 29-dic-2026 (informe F2, sección 5) |
@@ -131,7 +133,7 @@ Servicios de `docker-compose.yml`:
 | Servicio | Imagen | Puertos publicados (solo local) | Volúmenes / montajes | Para qué |
 |---|---|---|---|---|
 | `nginx` | `safevita-nginx:local`, construida con `nginx/Dockerfile` sobre `nginx:1.30.9-alpine` (versión fija; nunca `latest`) | `127.0.0.1:${WEB_PORT:-8080}:80` | Sin volúmenes: `web/`, `nginx/templates/default.conf.template` y `nginx/security-headers.conf` se copian en la imagen con `COPY` | Única puerta de entrada |
-| `n8n` | `n8nio/n8n:3.7.6` | `127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678` solo para el editor en local (no se publica en producción) | `n8n_data:/home/node/.n8n` | Backend de la reserva |
+| `n8n` | `n8nio/n8n:3.7.6` | `127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678` solo para el editor en local (si algún día se publica, iría tras IP permitida/VPN) | `n8n_data:/home/node/.n8n` | Backend de la reserva |
 | `mailpit` | `axllent/mailpit:v1.35.1` | `127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025` (UI); SMTP 1025 solo en la red interna | `mailpit_data:/data` (`MP_DATABASE=/data/mailpit.db`) | Buzón falso de desarrollo |
 
 - Todos los servicios están en una red de Compose dedicada (`safevita`); nginx llega a n8n por
@@ -149,7 +151,9 @@ Servicios de `docker-compose.yml`:
 - Healthchecks en los tres servicios (nginx: `GET /` → 200; n8n: `GET /healthz` → 200;
   Mailpit: `GET /livez` → 200) y `depends_on` para arrancar en orden: Mailpit → n8n → nginx.
 - Versiones fijadas en la issue #3: `nginx:1.30.9-alpine` (base del Dockerfile),
-  `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`; una actualización es una tarea aparte.
+  `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`. Dependabot (`.github/dependabot.yml`) avisa
+  semanalmente si hay versiones nuevas (revisión final, issue #10); actualizarlas y revisar
+  los avisos es una tarea aparte.
 - **No hay base de datos propia.** El registro es un CSV en el volumen de n8n. Al ser un
   proyecto personal sin concurrencia alta, el workflow lee el CSV si existe, añade la fila y lo
   reescribe; esta limitación (dos solicitudes simultáneas podrían pisarse) se documenta como
@@ -169,7 +173,7 @@ Variables de `.env` (`.env.example` versionado con valores de ejemplo; `.env` re
 Variables fijas de n8n en el Compose (no secretas): `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`,
 `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`, `N8N_DIAGNOSTICS_ENABLED=false`,
 `N8N_HIRING_BANNER_ENABLED=false`, `N8N_LOG_LEVEL=info`, `N8N_PORT=5678`,
-`N8N_SECURE_COOKIE=false` (local; en producción `true`), `GENERIC_TIMEZONE=Europe/Madrid`,
+`N8N_SECURE_COOKIE=false` (local; `true` solo si algún día se publica), `GENERIC_TIMEZONE=Europe/Madrid`,
 `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none`, `EXECUTIONS_DATA_PRUNE=false` (ver 4.6).
 
 Variables añadidas en la issue #5 (todas fijas, no secretas):
@@ -208,7 +212,7 @@ no en el repositorio; n8n las guarda cifradas en el volumen `n8n_data`.
   - `Cross-Origin-Opener-Policy: same-origin`
   - `Cross-Origin-Resource-Policy: same-origin`
   - `server_tokens off`
-  - HSTS **no** se envía en local; en producción será `Strict-Transport-Security: max-age=31536000; includeSubDomains` (issue #10).
+  - HSTS **no** se envía: no hay HTTPS real previsto; si algún día se publica, se añadirá `Strict-Transport-Security: max-age=31536000; includeSubDomains` (issue #10).
 - **Tipos MIME**: incluir `mime.types`; comprobar que `.webp` se sirve como `image/webp`,
   `.css` como `text/css`, `.js` como `text/javascript` y `.html` como `text/html; charset=utf-8`.
   La imagen `nginx:1.30.9-alpine` sirve `.js` como `application/javascript`; en la #4 se
@@ -387,8 +391,9 @@ Todas las reglas se aplican en n8n; la validación del navegador es solo comodid
 - Se envían versión de texto plano y HTML. En HTML, **todos** los valores que provienen del
   formulario se escapan (`&`, `<`, `>`, `"`, `'`); no se inserta HTML sin escapar en ningún
   caso.
-- Transporte local: Mailpit (`mailpit:1025`, sin autenticación ni TLS). En producción se
-  usará un SMTP real con credenciales guardadas en n8n (no en el repo).
+- Transporte local: Mailpit (`mailpit:1025`, sin autenticación ni TLS). Si algún día se
+  publica se usaría un SMTP real con credenciales guardadas en n8n (no en el repo); no está
+  previsto.
 - Si falla cualquiera de los dos envíos → **502** con el mensaje genérico de error; no se
   responde éxito. En el informe F2 se documenta esta limitación (no hay transacción con el CSV).
 - **Comprobado en la #5**: los nodos `Enviar acuse`, `Enviar aviso interno`, `Preparar
@@ -643,14 +648,16 @@ Las pruebas manuales están en `scripts/prueba_reserva.sh` (modos `test`, `produ
   (`SV-379TXS`), CSV 26→27, Mailpit 36→38 y ejecuciones `(0,0)→(0,0)`.*
 - [x] Sin secretos ni datos personales reales en capturas, informes, commits o JSON exportados.
   *Comprobado con búsqueda propia e historial git; no se han hecho capturas y todos los datos
-  de prueba son ficticios; `gitleaks` no está instalado y queda pendiente antes de publicar.*
+  de prueba son ficticios; `gitleaks` se pasó en la revisión final (issue #10): 0 hallazgos
+  tras justificar los falsos positivos de `.env.example` en `.gitleaksignore`.*
 
 ## 7. Fuera de alcance
 
 - Cambios de frontend, de la spec 01 o de `legacy/`.
 - Automatización de empleo y CV (spec 03) y su clave `X-Api-Key`, que se concretará allí.
-- Producción real: HTTPS, redirección 301, HSTS, proveedor, correo real, secretos de
-  producción y acceso restringido al editor de n8n fuera de localhost (issue #10).
+- Despliegue en producción real: proveedor, dominio, HTTPS, redirección 301, HSTS, correo
+  real, secretos de producción y acceso restringido al editor de n8n fuera de localhost. No
+  previsto; la revisión final de seguridad se hace en local (issue #10).
 - Base de datos, colas, transacciones, antivirus de correo, autenticación de pacientes,
   confirmación automática de citas, consulta o cancelación por código y encuesta.
 - Garantizar simultaneidad en la escritura del CSV (limitación aceptada y documentada).

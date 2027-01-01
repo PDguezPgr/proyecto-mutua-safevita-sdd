@@ -19,6 +19,12 @@
   temporales, viven fuera del repositorio (`%TEMP%`) y no se versionan; el repositorio conserva
   `scripts/validar.py` y `scripts/prueba_reserva.sh`.
 
+> **Nota de la revisión final (issue #10, 31-dic-2026)**: informe histórico, se conserva tal
+> cual. La issue #10 se reenfocó como revisión final de seguridad en local, sin despliegue en
+> producción; el resultado está en [`informe-revision-final.md`](informe-revision-final.md),
+> que incluye la decisión sobre el residuo SQLite de la sección 4.1 (aceptado y documentado
+> como limitación conocida de n8n 3.7.6, con recomendación de mantenimiento).
+
 > Resumen honesto: la fase 3 funciona de principio a fin en local. Se repitieron las seis
 > baterías de servidor de la fase 3 (**685 comprobaciones, 0 fallos**) y se hicieron dos
 > pruebas reales en navegador (éxito y error forzado 415) más la limpieza final. No aparecieron

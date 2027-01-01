@@ -132,7 +132,7 @@ backlog en un documento.
 | Spec 03 — empleo con CV | Requisitos, contrato multipart, validación de archivo, criterios | Fase 3 |
 | Workflow n8n de empleo y CV | Validación de campos y archivo (extensión, MIME, firma, 5 MB), acuse y reenvío a RRHH, registro | Fase 3 |
 | Pruebas de F3 e informe | `.exe`, PDF falso, 6 MB, nombres raros, prueba de éxito | Fase 3 |
-| Publicación y producción | HTTPS, HSTS, secretos, revisión de historial git, checklist de los 27 puntos, informe final | Producción |
+| Revisión final de seguridad en local | `gitleaks`, Dependabot/escaneo de imágenes, decisión sobre el residuo SQLite, checklist de los 27 puntos, informe final (sin despliegue en producción previsto) | Transversal (cierre) |
 
 ## 4. Flujo de una tarea paso a paso (Git Bash)
 

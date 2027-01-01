@@ -1,14 +1,14 @@
 # Spec 03 — Solicitud de empleo con CV (fase 3)
 
 - **Estado**: aprobada (PR #31). Implementación de Nginx/Compose y workflow de la issue #8
-  hecha y probada en local (PR #32 mergeada, squash `5d2ceba`) y pruebas de fase 3 e informe
-  de la issue #9 hechos y probados en local (PR #33 mergeada, squash `a848eac`). Producción
-  pendiente (issue #10)
+  hecha y probada en local (PR #32 mergeada, squash `5d2ceba`), pruebas de fase 3 e informe
+  de la issue #9 hechos y probados en local (PR #33 mergeada, squash `a848eac`) y revisión
+  final de seguridad en local hecha (issue #10). Sin despliegue en producción previsto
 - **Fase**: 3
 - **Depende de**: [`00-seguridad.md`](00-seguridad.md), [`01-ui-ux.md`](01-ui-ux.md) y
   [`02-reserva-cita.md`](02-reserva-cita.md)
 - **Issues relacionadas**: #7 (esta spec), #8 (Nginx/Compose y workflow n8n de empleo),
-  #9 (pruebas de fase 3 e informe), #10 (producción)
+  #9 (pruebas de fase 3 e informe), #10 (revisión final de seguridad en local)
 
 ## 1. Objetivo
 
@@ -59,7 +59,8 @@ el autor, que quiere demostrar con pruebas cada afirmación de seguridad.
   DOCX; extracción de texto del CV.
 - Base de datos, almacenamiento de candidaturas, ATS, gestión de procesos, entrevistas o
   respuestas de selección; cola de correo o garantía de transaccionalidad perfecta.
-- Producción real (HTTPS, HSTS, SMTP real, revisión final): issue #10.
+- Despliegue en producción real (proveedor, dominio, HTTPS/HSTS real, SMTP real, secretos):
+  no previsto. La revisión final de seguridad se hace en local (issue #10).
 
 ## 3. Requisitos
 
@@ -420,7 +421,8 @@ n8n 3.7.6 sí escribe el binario de forma temporal en su almacenamiento de ejecu
 - El asunto solo usa el código y nombres de área fijos de la lista blanca; no incluye datos
   del candidato ni el nombre del archivo.
 - Transporte local: Mailpit (`mailpit:1025`, sin autenticación ni TLS), con la credencial
-  `SafeVita - Mailpit local` de la fase 2. En producción será un SMTP real (issue #10).
+  `SafeVita - Mailpit local` de la fase 2. Si algún día se publica se usaría un SMTP real
+  (issue #10); no está previsto.
 - **Orden y fallos**: primero se envía el aviso a RRHH (con el CV) y después el acuse. Si
   falla el aviso a RRHH → `502` genérico, sin acuse y sin fila en el CSV. Si falla el acuse →
   `502`, el aviso a RRHH ya salió con el CV y no se escribe fila en el CSV. Si falla la
@@ -531,7 +533,8 @@ n8n 3.7.6 sí escribe el binario de forma temporal en su almacenamiento de ejecu
     queda sin archivos temporales.
   - En correo: la única copia persistente es el adjunto del aviso a RRHH. En local queda en
     Mailpit (`mailpit_data`) hasta que se vacíe con `docker compose down -v` o desde la
-    interfaz de Mailpit; en producción la retención la define el buzón de RRHH (issue #10).
+    interfaz de Mailpit; en producción real (no prevista) la retención la definiría el buzón
+    de RRHH (issue #10).
   - CSV: permanece en `n8n_data` hasta su borrado manual (o `docker compose down -v`).
   - **Hallazgo de la #9 (limitación abierta)**: aunque no queden filas vivas en
     `execution_entity`/`execution_data` (`(0,0)`) ni copia del CV, los campos de texto del
@@ -539,8 +542,10 @@ n8n 3.7.6 sí escribe el binario de forma temporal en su almacenamiento de ejecu
     original del CV) pueden quedar en páginas libres y en el WAL del `database.sqlite`
     interno de n8n 3.7.6 hasta que se reutilicen o se compacte la base; un `VACUUM` en una
     copia los elimina. El binario y la marca del PDF no aparecen. Es un riesgo para
-    producción (issue #10), no un fallo del criterio 6.3; detalle en
-    [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md), sección 4.1.
+    producción (issue #10), no un fallo del criterio 6.3; la revisión final en local lo acepta
+    y documenta como limitación conocida de n8n 3.7.6 (con datos ficticios y sin despliegue).
+    Detalle en [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md),
+    sección 4.1, y en [`docs/informe-revision-final.md`](../docs/informe-revision-final.md).
   - Al terminar las pruebas se vacían Mailpit y los CSV de prueba; no se usan currículums ni
     datos reales.
 - **Comprobado en la #8 y repetido en la #9** (informe F3, secciones 2 y 3): antes y después de una
@@ -687,7 +692,8 @@ Todas las respuestas son JSON UTF-8 con `Content-Type: application/json; charset
 > issue #8 y se repitieron en la #9 (evidencia en sus PR, en `docs/ai-log.md` T-017/T-018 y
 > en [`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md)). Los de 6.4
 > están `[x]` porque se probaron en local en la issue #9. En cada PR se marca solo lo probado;
-> lo que no se pruebe queda pendiente (producción, issue #10). Dos criterios de 6.2 se
+> lo que no se pruebe queda pendiente; producción real no está prevista (issue #10: revisión
+> final en local). Dos criterios de 6.2 se
 > corrigieron al implementar para reflejar el comportamiento real comprobado: `hora` es
 > opcional si va vacía u omitida (como ya decía la sección 4.4) y los nombres con ruta se
 > valoran después del saneado previo que hace n8n (sección 4.4.1). En la #9 no apareció
@@ -846,9 +852,11 @@ sin correos ni fila nueva; comprobación de secretos (8/0); limpieza final (20/0
 utf8 scripts/validar.py` sin fallos y `git diff --check` sin errores. **Hallazgo abierto**: tras
 un envío válido, los campos de texto pueden quedar en páginas libres/WAL del
 `database.sqlite` interno de n8n aunque no haya filas vivas y la marca del PDF no aparezca
-(0 coincidencias en filas vivas; `VACUUM` en copia lo elimina); no es fallo del criterio 6.3
-y pasa a producción (#10). El detalle completo está en
-[`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md).
+(0 coincidencias en filas vivas; `VACUUM` en copia lo elimina); no es fallo del criterio 6.3;
+la revisión final en local (issue #10) lo acepta y documenta como limitación conocida de n8n
+3.7.6, sin despliegue en producción. El detalle completo está en
+[`docs/informe-seguridad-fase-3.md`](../docs/informe-seguridad-fase-3.md) y en
+[`docs/informe-revision-final.md`](../docs/informe-revision-final.md).
 
 ## 7. Fuera de alcance
 
@@ -859,8 +867,9 @@ y pasa a producción (#10). El detalle completo está en
   mínimas del DOCX y nombre.
 - Guardar los CV para consultarlos después, gestión de candidaturas, ATS, entrevistas,
   respuestas de selección o bolsa de empleo.
-- Firma de correo (SPF/DKIM/DMARC), SMTP real, proveedor de correo, HTTPS, HSTS, secretos de
-  producción y revisión final (issue #10).
+- Firma de correo (SPF/DKIM/DMARC), SMTP real, proveedor de correo, HTTPS, HSTS y secretos
+  de producción: no previsto (sin despliegue). La revisión final de seguridad se hace en
+  local (issue #10).
 - Transaccionalidad entre correos y CSV, garantía de simultaneidad en el CSV o alta
   disponibilidad; se aceptan y documentan las limitaciones.
 - Cumplimiento legal real (RGPD, LOPDGDD, ENS, ISO 27001): la política de privacidad es una

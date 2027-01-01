@@ -9,6 +9,10 @@
   --directory web`), Microsoft Edge en modo headless (Chromium) y la auditoría Lighthouse
   integrada en el navegador de pruebas.
 
+> **Nota de la revisión final (issue #10, 31-dic-2026)**: informe histórico, se conserva tal
+> cual. La issue #10 se reenfocó como revisión final de seguridad en local, sin despliegue en
+> producción; el resultado está en [`informe-revision-final.md`](informe-revision-final.md).
+
 > Resumen honesto: la fase 1 deja un frontend estático **sin deuda evidente de XSS, sin
 > secretos, sin dependencias externas y sin recursos de terceros**, con validación de cliente
 > y accesibilidad comprobada. **Todavía no hay ninguna protección de servidor** (CSP, límite
