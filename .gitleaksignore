@@ -1,0 +1,7 @@
+# Falsos positivos revisados de gitleaks (issue #10, 31-dic-2026).
+# Son los marcadores de ejemplo "cambia-por-..." de .env.example, no secretos reales.
+# Regenerar la revisión: gitleaks git . --log-opts="--all" --redact
+5d2cebab48e0aeab6ea57dfb99801061c422eb1c:.env.example:generic-api-key:27
+055729fb5ce4fd45fe1631d066e8287fccd0b31f:.env.example:generic-api-key:15
+055729fb5ce4fd45fe1631d066e8287fccd0b31f:.env.example:generic-api-key:16
+055729fb5ce4fd45fe1631d066e8287fccd0b31f:.env.example:generic-api-key:20

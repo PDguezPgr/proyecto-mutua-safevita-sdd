@@ -26,6 +26,140 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-021 · Revisión final de seguridad en local (sin publicación)
+
+- **Fecha**: 2026-12-31 (revisión, documentación y `gitleaks`) y 2027-01-01 (escaneo de
+  imágenes con Trivy)
+- **Fase**: 3 (revisión final de seguridad en local y documentación)
+- **Issue**: #10 (reescrita como «Revisión final de seguridad en local (sin publicación)»,
+  etiqueta `prioridad-baja` mantenida)
+- **Rama**: `chore/10-revision-final-seguridad`
+- **PR**: #38 (base `dev`; abierta;
+  https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/38)
+- **Estado**: abierta y pendiente de revisión y Squash and merge por el autor. Después habrá
+  que borrar la rama, cerrar la issue #10 a mano y abrir una PR `dev` → `main` para
+  actualizar `main`.
+
+**Objetivo**: revisar la seguridad del proyecto **en local** (sin publicar la web, por
+decisión del autor: es una mutua ficticia y no hay proveedor), con `gitleaks` sobre el
+historial, Dependabot, escaneo local de imágenes con Trivy, decisión sobre el residuo SQLite
+de n8n, repaso de los 27 requisitos de `specs/00-seguridad.md` y actualización de la
+documentación.
+
+**Hecho**:
+- Issue #10 reescrita vía API con el título y el cuerpo aprobados por el autor; el alcance
+  anterior de «Publicación y producción» pasa a **no previsto / fuera de alcance** (proveedor,
+  dominio, HTTPS/HSTS real, certificado, IP/VPN del editor de n8n, SMTP real y secretos de
+  producción). La rama se creó desde `dev` en `f56d36a`.
+- `gitleaks 8.30.1` (binario temporal fuera del repositorio, no versionado) sobre todo el
+  historial con `--all` (24 commits): primera pasada con 4 hallazgos, todos `generic-api-key`
+  en `.env.example` y falsos positivos (marcadores `cambia-por-...`); se añadió
+  `.gitleaksignore` con sus 4 huellas y su justificación. Segunda pasada: `no leaks found`
+  (0 hallazgos, exit 0). Comprobación independiente con Python (sin imprimir valores): los 4
+  valores actuales de `.env` tienen 0 coincidencias en el árbol versionado y 0 en
+  `git log --all -p --binary`.
+- `.github/dependabot.yml` (nuevo): `docker-compose` en `/` y `docker` en `/nginx`, semanal,
+  límite de 5 PRs abiertas, sin `github-actions` ni etiquetas; validado con PyYAML 6.0.3 y
+  contrastado con la documentación oficial. Matiz honesto: Dependabot lee la configuración de
+  la rama por defecto (`main`, 23 commits por detrás de `dev`), así que no actuará hasta que
+  la PR `dev` → `main` lleve el archivo a `main`.
+- `docker scout` v1.25.0 descartado porque exige iniciar sesión con Docker ID/PAT (no se usaron
+  credenciales). Como alternativa se usó `trivy 0.77.0` (release oficial, binario temporal;
+  caché y temporales en `F:` porque `C:` se quedó sin espacio; n8n necesitó `--timeout 40m`):
+  - `safevita-nginx:local`: 19 hallazgos (9 HIGH, 7 MEDIUM, 3 LOW; 19 con solución; SO Alpine
+    3.24.4, `busybox`/`busybox-binsh`/`ssl_client` 1.37.0-r31 y `zlib` 1.3.2-r1).
+  - `axllent/mailpit:v1.35.1`: 12 (3 HIGH, 6 MEDIUM, 3 LOW; 12 con solución; SO Alpine 3.25.0,
+    `busybox` 1.38.0-r9; binario Go 0).
+  - `n8nio/n8n:3.7.6`: 50 (13 HIGH, 28 MEDIUM, 9 LOW; 49 con solución; 23 CVE únicos; 12 del
+    SO Alpine 3.25.0 y 38 de dependencias Node.js empaquetadas en la imagen oficial; único
+    HIGH sin versión corregida: `promzard` 3.0.1, `CVE-2026-127109`).
+  - Total: 81 hallazgos (25 HIGH, 41 MEDIUM, 15 LOW), 80 con solución y 0 CRITICAL.
+- Residuo SQLite de n8n (informe F3, sección 4.1): **aceptado y documentado** como limitación
+  conocida de n8n 3.7.6 para este alcance (datos ficticios, solo local, sin filas vivas ni
+  copia del CV); no se tocó la base real ni los CSV. Recomendación: compactar/`VACUUM` con n8n
+  parado o recrear el volumen si se acepta perder los datos locales de prueba, y revisarlo si
+  algún día se publica.
+- `specs/00-seguridad.md`: leyenda con `Revisión local #10` y `No previsto`; filas 1, 3, 4, 9,
+  11, 14, 15, 20, 21, 24, 25, 26 y 27; resumen, regla 9, sección 5 (nueva subsección de la
+  revisión final y tabla de pruebas), sección 6 y sección 7 actualizadas.
+- Estados desactualizados corregidos: `specs/README.md` (fila 02 —PR #20 mergeada, squash
+  `1cf8754`, issue #6 cerrada—, filas 00, 01 y 03, y bullet del informe final),
+  `specs/02-reserva-cita.md` (PR #20 mergeada; producción en condicional/no previsto),
+  `specs/01-ui-ux.md` (criterios de F2/F3 marcados con evidencia; MIME comprobados con
+  `curl -I`: `image/webp` y `text/javascript`, con CSP y sin HSTS) y
+  `specs/03-solicitud-empleo.md` (cabecera, issues relacionadas, fuera de alcance y menciones
+  de producción/SMTP real).
+- `README.md` actualizado (árbol, tabla de rutas, versiones/Dependabot, nota del residuo
+  SQLite, estado, hoja de ruta y decisiones sin publicación prevista);
+  `docs/flujo-de-trabajo.md` (la tarea de cierre pasa a «Revisión final de seguridad en
+  local»); nota histórica al inicio de `docs/informe-seguridad-fase-1.md`, `-2.md` y `-3.md`
+  (contenido histórico intacto).
+- `docs/informe-revision-final.md` (nuevo): resumen, decisión de no publicar, `gitleaks`,
+  Dependabot, Trivy, decisión y recomendación sobre el SQLite, tabla de los 27 requisitos,
+  documentación actualizada, riesgos abiertos/no previstos, cómo reproducir y conclusión.
+- `docs/ai-log.md`: esta entrada T-021 y actualización de T-020 tras mergear la PR #37 (squash
+  `f56d36a`, `merged_at=2026-12-31T16:09:13Z`, rama `docs/36-capturas-video-demo` borrada e
+  issue #36 cerrada el 2026-12-31T16:13:16Z) según la regla 6.
+- PR #38 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y
+  `Closes #10`, sin marcar la revisión del autor.
+
+**Archivos**: `.github/dependabot.yml` (nuevo), `.gitleaksignore` (nuevo),
+`docs/informe-revision-final.md` (nuevo), `README.md`, `docs/ai-log.md`,
+`docs/flujo-de-trabajo.md`, `docs/informe-seguridad-fase-1.md`,
+`docs/informe-seguridad-fase-2.md`, `docs/informe-seguridad-fase-3.md`,
+`specs/README.md`, `specs/00-seguridad.md`, `specs/01-ui-ux.md`,
+`specs/02-reserva-cita.md`, `specs/03-solicitud-empleo.md`. `web/`, `legacy/`, `nginx/`,
+`docker-compose.yml` y `n8n-workflows/` sin cambios; `.env` no aparece en git y los binarios
+de `gitleaks`/`trivy` y sus informes JSON quedan fuera del repositorio.
+
+**Comprobado** (en local, con datos ficticios y sin imprimir secretos):
+- `python -X utf8 scripts/validar.py`: 8 OK, 0 avisos, 0 fallos (123 enlaces locales
+  revisados, 36 archivos de texto sin secretos evidentes, `legacy/` sin cambios frente a
+  `dev`, `node --check web/js/app.js` correcto).
+- `gitleaks`: primera pasada 4 falsos positivos en `.env.example` (justificados en
+  `.gitleaksignore`); segunda pasada `no leaks found` (0 hallazgos, 24 commits). Valores de
+  `.env` frente al árbol y al historial: 0 coincidencias.
+- Dependabot: YAML válido con PyYAML 6.0.3 (`version: 2`; `docker-compose` en `/` y `docker`
+  en `/nginx`).
+- Trivy: resultados de la sección «Hecho» (3 imágenes, 81 hallazgos, 0 CRITICAL; el primer
+  intento de n8n agotó 15 min y se repitió con `--timeout 40m`).
+- `curl -I http://127.0.0.1:8080/assets/centro-barcelona.webp`: 200, `Content-Type:
+  image/webp`; `curl -I http://127.0.0.1:8080/js/app.js`: `Content-Type: text/javascript`;
+  ambos con CSP, `X-Content-Type-Options: nosniff` y sin HSTS.
+- `git diff --check` sin errores; `git status --short` solo muestra los archivos previstos de
+  la issue #10; `web/`, `legacy/`, `nginx/`, `docker-compose.yml` y `n8n-workflows/` sin
+  cambios.
+
+**Decisiones**:
+- No se publica la web: la revisión se cierra en local y todo lo que depende de producción
+  real queda «no previsto / fuera de alcance». Si algún día se decide publicar, se abrirá una
+  issue nueva con ese alcance.
+- No se actualizan las imágenes en #10 para no cambiar el stack ya probado en las fases 2 y 3;
+  los hallazgos de Trivy se documentan y se recomienda una tarea de mantenimiento (o revisar
+  las PRs de Dependabot) para actualizar imágenes, reconstruir y repetir las pruebas.
+- El residuo SQLite de n8n se acepta y documenta como limitación conocida de n8n 3.7.6 para
+  este alcance, con recomendación de mantenimiento; no se hace `VACUUM` de la base real ni se
+  tocan los CSV.
+- Dependabot para `docker-compose` y `docker` (lo más conveniente para un repositorio público
+  sin workflows); sin Docker Scout por exigir credenciales.
+- `main` se actualizará con `dev` mediante una PR `dev` → `main` cuando el autor mergee la PR
+  de #10 (no se mergea sin el autor). La PR de #10 se abrirá hacia `dev` con la plantilla y
+  sin marcar la revisión del autor.
+
+**Pendiente**:
+- Revisión y Squash and merge de la PR de #10 por el autor; después borrar la rama
+  `chore/10-revision-final-seguridad`, cerrar la issue #10 a mano y abrir la PR
+  `dev` → `main` para actualizar `main` (el autor la revisa y mergea).
+- Mantenimiento de imágenes: actualizar `nginx`, Mailpit y n8n (incluida la dependencia
+  `promzard` 3.0.1 sin versión corregida) y repetir las pruebas de las fases 2 y 3; revisar
+  las PRs que abra Dependabot cuando el archivo llegue a `main`.
+- Publicación en producción: no prevista; solo si el autor la pide en una issue nueva (con
+  proveedor, HTTPS/HSTS real, IP/VPN, SMTP real, secretos de producción y revisión del
+  residuo SQLite).
+- Opción B de la demo («un comando»): fase 4, solo si el autor la pide en otra issue.
+
+---
+
 ## T-019 · Demo de la fase 3 (opción A): guion, guía de capturas y script de apoyo
 
 - **Fecha**: 2026-12-31
@@ -136,9 +270,11 @@ en `nginx/`, `docker-compose.yml` ni `n8n-workflows/`.
 - **Fase**: 3 (documentación y demo)
 - **Issue**: #36
 - **Rama**: `docs/36-capturas-video-demo`
-- **PR**: #37 (base `dev`; https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/37)
-- **Estado**: PR abierta; capturas y vídeo añadidos y comprobados en local, pendiente de
-  revisión y merge del autor.
+- **PR**: #37 (base `dev`; squash `f56d36a`, `merged_at=2026-12-31T16:09:13Z`;
+  https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/37)
+- **Estado**: mergeada (squash `f56d36a`); rama `docs/36-capturas-video-demo` borrada en
+  remoto automáticamente e issue #36 cerrada con comentario (2026-12-31T16:13:16Z).
+  Actualizado en T-021 según la regla 6.
 
 **Objetivo**: añadir a `docs/demo/` las 15 capturas reales seleccionadas del autor y el vídeo
 montado de la demo de la fase 3 (opción A), y actualizar la documentación para reflejar que el
@@ -227,10 +363,13 @@ y la PR #35 ya estaban mergeadas (squash `68029f0`) con el guion, la guía y el 
   borrada, issue #34 cerrada), cumpliendo la regla 6 del ai-log.
 
 **Pendiente**:
-- Revisar y mergear la PR #37 (`docs/36-capturas-video-demo` → `dev`, Squash and merge);
-  después borrar la rama y cerrar la issue #36.
-- Issue #10: producción y revisión final de seguridad.
+- Issue #10: revisión final de seguridad en local (en curso en T-021).
 - Opción B de la demo («un comando»): fase 4, solo si el autor la pide en otra issue.
+
+**Actualización tras merge (regla 6, en T-021)**: PR #37 mergeada con squash `f56d36a`
+(`merged_at=2026-12-31T16:09:13Z`); la rama remota `docs/36-capturas-video-demo` ya no existe
+(GitHub la borró al mergear) e issue #36 cerrada con comentario
+(`issues/36#issuecomment-8259772434`, `state_reason=completed`, 2026-12-31T16:13:16Z).
 
 ---
 

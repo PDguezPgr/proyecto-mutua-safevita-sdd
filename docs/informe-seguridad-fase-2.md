@@ -13,6 +13,10 @@
   Los servicios se publican solo en `127.0.0.1` (`8080` Nginx, `5678` editor de n8n, `8025`
   Mailpit).
 
+> **Nota de la revisión final (issue #10, 31-dic-2026)**: informe histórico, se conserva tal
+> cual. La issue #10 se reenfocó como revisión final de seguridad en local, sin despliegue en
+> producción; el resultado está en [`informe-revision-final.md`](informe-revision-final.md).
+
 > Resumen honesto: la fase 2 funciona de principio a fin en local y las pruebas negativas y de
 > éxito han pasado después de corregir **tres fallos reales** que no se veían en las pruebas
 > de las issues anteriores: una **CSP duplicada** y un **CORS `*`** que añadía n8n en las
