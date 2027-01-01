@@ -32,10 +32,11 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Fase**: mantenimiento / cierre (proyecto formativo, sin publicación)
 - **Issue**: #41 (etiquetas `documentation` y `prioridad-baja`)
 - **Rama**: `chore/41-desactivar-dependabot` (creada desde `dev` en `8609e0e`)
-- **PR**: por abrir al crear esta entrada (se anota al abrirla)
-- **Estado**: pendiente de abrir la PR hacia `dev`. Después, revisión y Squash and merge por
-  el autor, borrar la rama, cerrar la issue #41 a mano y abrir la PR `dev` → `main` para que
-  el límite 0 llegue a `main`.
+- **PR**: #42 (base `dev`; abierta;
+  https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/42)
+- **Estado**: abierta y pendiente de revisión y Squash and merge por el autor. Después habrá
+  que borrar la rama `chore/41-desactivar-dependabot`, cerrar la issue #41 a mano y abrir la
+  PR `dev` → `main` para que el límite 0 llegue a `main`.
 
 **Objetivo**: evitar que Dependabot siga abriendo PRs de versiones nuevas ahora que el
 proyecto formativo está acabado, dejando una nota que explique la idea inicial y el motivo
@@ -69,6 +70,8 @@ contradictorios.
   nota de versiones), `specs/03-solicitud-empleo.md` (fila 123 y corrección de la fila 125:
   `gitleaks` ya se pasó en la revisión final de #10) y `specs/README.md` (filas 00 y bullet
   del informe final).
+- PR #42 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes
+  #41`, sin marcar la revisión del autor. El primer commit de la rama es `26e1d0d`.
 
 **Archivos**: `.github/dependabot.yml`, `README.md`, `docs/informe-revision-final.md`,
 `docs/ai-log.md`, `specs/00-seguridad.md`, `specs/02-reserva-cita.md`,
