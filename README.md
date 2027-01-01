@@ -27,7 +27,7 @@ proyecto-mutua-safevita-sdd/
 │   │   ├── tarea.md                  # plantilla para nuevas tareas
 │   │   ├── bug.md                    # plantilla para errores
 │   │   └── config.yml                # permite crear issues en blanco
-│   ├── dependabot.yml                # avisos semanales de imágenes Docker/Compose (issue #10)
+│   ├── dependabot.yml                # configuración de Dependabot (PRs de versión desactivadas; issues #10 y #41)
 │   └── pull_request_template.md      # checklist que se rellena en cada PR
 ├── docs/                             # documentación de proceso (no se publica)
 │   ├── ai-log.md                     # registro cronológico de cada tarea realizada
@@ -196,7 +196,7 @@ Requisitos: **Docker Desktop** arrancado (con Docker Compose v2) y Python solo p
 Notas:
 
 - Todos los puertos se publican solo en `127.0.0.1`; el SMTP de Mailpit (1025) no se publica y solo es accesible dentro de la red interna `safevita`.
-- Versiones fijadas: `nginx:1.30.9-alpine` (base de `nginx/Dockerfile`), `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`. Dependabot (`.github/dependabot.yml`) avisa semanalmente si hay versiones nuevas; revisar los avisos y actualizarlas es una tarea aparte (issue #10).
+- Versiones fijadas: `nginx:1.30.9-alpine` (base de `nginx/Dockerfile`), `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`. Dependabot (`.github/dependabot.yml`) se configuró en la issue #10 para avisar semanalmente de versiones nuevas, pero sus PRs de versión quedaron desactivadas al cerrar el proyecto formativo (issue #41); el archivo conserva la configuración y la nota explicativa por si se retoma.
 - Nginx ya aplica la CSP y las cabeceras de seguridad, sirve los tipos MIME correctos, hace de proxy de `POST /api/reserva` y `POST /api/empleo` con su `X-Api-Key`, limita tamaño y peticiones (`/api/empleo` tiene zona propia, 6 MiB y solo POST multipart con boundary) y bloquea rutas internas (issues #4 y #8). Las claves `API_KEY_RESERVA` y `API_KEY_EMPLEO` no se copian en la imagen: se inyectan al arrancar con `envsubst` desde `.env` (`NGINX_ENVSUBST_FILTER` cubre las dos). En las respuestas 200 oculta la CSP propia de n8n y sus cabeceras CORS `*` para que el navegador reciba solo las de Nginx (issue #6).
 - Los workflows de reserva (`n8n-workflows/reserva-cita.json`) y de empleo (`n8n-workflows/solicitud-empleo.json`) se importan en n8n y se les reasignan las credenciales (secciones siguientes). En esta instalación local ya están creados y publicados.
 - Los CSV se crean solo en `/home/node/.n8n/safevita/` (`reservas.csv` y `empleo.csv`, volumen `n8n_data`, nunca dentro de `web/`): `docker compose exec -T n8n cat /home/node/.n8n/safevita/reservas.csv` (o `empleo.csv`). Los correos se ven en Mailpit (<http://127.0.0.1:8025/>).
@@ -306,6 +306,7 @@ En PowerShell, `bash` abre WSL (no Git Bash); usa la ventana de Git Bash o llama
 - La demo de la fase 3 es la opción A (guion, capturas reales y vídeo montado). Por decisión del autor, el vídeo se adjunta al repositorio en `docs/demo/demo-fase-3-safevita.mp4` (2,89 MB; ≤4 MB), sin alojamiento externo; las capturas son ligeras (≤250 KB cada una; ≤3 MB en total) y el vídeo lleva voz sintética es-ES y rótulos. No es una grabación de pantalla ni una demo simulada.
 - `web/` es la única carpeta que se sirve en la web; sería la única que se publicaría si algún día se decide publicar (no hay despliegue en producción previsto).
 - No hay despliegue en producción previsto: Mutua SafeVita es ficticia y publicarla añadiría riesgos innecesarios (formulario con CV y datos personales). La issue #10 pasó a ser la revisión final de seguridad en local (`gitleaks`, Dependabot, Trivy, decisión sobre el residuo SQLite, repaso de los 27 requisitos e informe final en [`docs/informe-revision-final.md`](docs/informe-revision-final.md)). Si algún día se decide publicar, se abrirá otra issue con proveedor, dominio, HTTPS/HSTS real, SMTP real e IP/VPN del editor.
+- Dependabot quedó desactivado para PRs de versión al cerrar el proyecto formativo (issue #41). La idea inicial era mantener un seguimiento continuado de las imágenes fijadas, pero una vez terminado el proyecto no aporta y una lista de PRs automáticas sin atender daría una imagen de dejadez. La PR #40 (`nginx:1.31.0-alpine`) se cerró sin mergear tras comprobar que empeoraba el escaneo de Trivy (281 hallazgos y 1 CRITICAL frente a 19 y 0 CRITICAL de `nginx:1.30.9-alpine`).
 
 ## Créditos
 
