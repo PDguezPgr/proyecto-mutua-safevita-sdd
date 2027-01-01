@@ -26,6 +26,89 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 
 ---
 
+## T-022 · Desactivar las PRs de versión de Dependabot al cerrar el proyecto formativo
+
+- **Fecha**: 2027-01-01
+- **Fase**: mantenimiento / cierre (proyecto formativo, sin publicación)
+- **Issue**: #41 (etiquetas `documentation` y `prioridad-baja`)
+- **Rama**: `chore/41-desactivar-dependabot` (creada desde `dev` en `8609e0e`)
+- **PR**: #42 (base `dev`; abierta;
+  https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/42)
+- **Estado**: abierta y pendiente de revisión y Squash and merge por el autor. Después habrá
+  que borrar la rama `chore/41-desactivar-dependabot`, cerrar la issue #41 a mano y abrir la
+  PR `dev` → `main` para que el límite 0 llegue a `main`.
+
+**Objetivo**: evitar que Dependabot siga abriendo PRs de versiones nuevas ahora que el
+proyecto formativo está acabado, dejando una nota que explique la idea inicial y el motivo
+de la desactivación, y actualizar la documentación para que no queden estados
+contradictorios.
+
+**Hecho**:
+- PR #40 de Dependabot (`nginx:1.30.9-alpine` → `1.31.0-alpine`, rama
+  `dependabot/docker/nginx/nginx-1.31.0-alpine`) probada en local: la imagen construía, el
+  contenedor quedaba sano (`nginx/1.31.0`), el validador daba 8 OK / 0 avisos / 0 fallos y se
+  mantenían CSP, cabeceras, `image/webp`, `text/javascript`, rutas bloqueadas 404 y
+  `OPTIONS`/`GET /api/reserva` → 405. Trivy con la misma base de datos: la imagen nueva usa
+  Alpine 3.23.4 y empeora de 19 hallazgos y 0 CRITICAL (Alpine 3.24.4) a 281 hallazgos
+  (1 CRITICAL, 76 HIGH, 94 MEDIUM, 108 LOW, 2 UNKNOWN; 281 con solución), con
+  `CVE-2026-111497` en `brotli-libs 1.2.0-r0` → `1.2.1-r0`. Se cerró sin mergear con un
+  comentario explicativo
+  (https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/40#issuecomment-8287110468)
+  y se borró la rama remota. El entorno local se restauró en `dev` con
+  `nginx:1.30.9-alpine` reconstruido y los tres servicios sanos en `127.0.0.1`.
+- Issue #41 creada con el contexto, alcance y criterios de aceptación.
+- `.github/dependabot.yml`: nota explicativa (la idea inicial era un seguimiento continuado,
+  pero una vez acabado el proyecto formativo no aporta y una lista de PRs automáticas sin
+  atender daría una imagen de dejadez; se conserva el archivo para poder reactivarlo) y
+  `open-pull-requests-limit: 0` en los dos ecosistemas (`docker-compose` en `/` y `docker`
+  en `/nginx`).
+- Documentación actualizada: `README.md` (árbol, nota de versiones/Dependabot y nueva
+  decisión con el cierre de la PR #40), `docs/informe-revision-final.md` (resumen,
+  «Actualización posterior (1-ene-2027, issues #40 y #41)» en la sección 3, fila 21, riesgo
+  de Dependabot, comprobación del YAML y conclusión), `specs/00-seguridad.md` (leyenda,
+  filas 21 y 26, resumen de honestidad y secciones 5), `specs/02-reserva-cita.md` (fila 107 y
+  nota de versiones), `specs/03-solicitud-empleo.md` (fila 123 y corrección de la fila 125:
+  `gitleaks` ya se pasó en la revisión final de #10) y `specs/README.md` (filas 00 y bullet
+  del informe final).
+- PR #42 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y `Closes
+  #41`, sin marcar la revisión del autor. El primer commit de la rama es `26e1d0d`.
+
+**Archivos**: `.github/dependabot.yml`, `README.md`, `docs/informe-revision-final.md`,
+`docs/ai-log.md`, `specs/00-seguridad.md`, `specs/02-reserva-cita.md`,
+`specs/03-solicitud-empleo.md` y `specs/README.md`. Sin cambios en `web/`, `legacy/`,
+`nginx/`, `docker-compose.yml` ni `n8n-workflows/`; `.env` no aparece en git.
+
+**Comprobado** (en local, sin imprimir secretos):
+- `.github/dependabot.yml`: YAML válido con PyYAML (`version: 2`; `docker-compose` en `/` y
+  `docker` en `/nginx`; `open-pull-requests-limit: 0` en ambos).
+- `python -X utf8 scripts/validar.py`: 8 OK, 0 avisos, 0 fallos (123 enlaces locales
+  revisados, 36 archivos de texto revisados, `legacy/` sin cambios frente a `dev`,
+  `node --check web/js/app.js` correcto).
+- `git diff --check` sin errores; `git status --short` solo muestra los archivos previstos.
+- Trivy: resultados de las dos imágenes con la misma base de datos (ver «Hecho»); la caché
+  temporal en `F:` se borró al terminar.
+
+**Decisiones**:
+- Mantener `.github/dependabot.yml` con una nota y `open-pull-requests-limit: 0` en lugar de
+  borrarlo, para conservar la intención y permitir reactivarlo si el proyecto se retoma.
+- Cerrar la PR #40 sin mergear y mantener `nginx:1.30.9-alpine`, que tiene un escaneo mucho
+  mejor que la versión propuesta. Cualquier actualización futura de imágenes será una tarea
+  de mantenimiento aparte, con pruebas y Trivy.
+- El cambio de Dependabot solo surte efecto en la rama por defecto (`main`): tras mergear la
+  PR de #41 en `dev`, hace falta la PR `dev` → `main` y que el autor la mergee.
+- No se publica la web: el proyecto formativo se queda en local.
+
+**Pendiente**:
+- Revisión y Squash and merge de la PR de #41 por el autor; después borrar la rama
+  `chore/41-desactivar-dependabot`, cerrar la issue #41 a mano y abrir la PR `dev` → `main`
+  para que el límite 0 llegue a `main` (el autor la revisa y mergea).
+- Mantenimiento futuro de imágenes solo si se retoma el proyecto: actualizar `nginx`,
+  Mailpit y n8n y repetir pruebas y Trivy; Dependabot se reactivaría cambiando
+  `open-pull-requests-limit` a 5.
+- Publicación en producción: no prevista; solo si el autor la pide en una issue nueva.
+
+---
+
 ## T-021 · Revisión final de seguridad en local (sin publicación)
 
 - **Fecha**: 2026-12-31 (revisión, documentación y `gitleaks`) y 2027-01-01 (escaneo de
@@ -34,11 +117,12 @@ Sustituye a cualquier documento de progreso separado y se complementa con:
 - **Issue**: #10 (reescrita como «Revisión final de seguridad en local (sin publicación)»,
   etiqueta `prioridad-baja` mantenida)
 - **Rama**: `chore/10-revision-final-seguridad`
-- **PR**: #38 (base `dev`; abierta;
+- **PR**: #38 (base `dev`; squash `8609e0e`, `merged_at=2027-01-01T17:05:34Z`;
   https://github.com/PDguezPgr/proyecto-mutua-safevita-sdd/pull/38)
-- **Estado**: abierta y pendiente de revisión y Squash and merge por el autor. Después habrá
-  que borrar la rama, cerrar la issue #10 a mano y abrir una PR `dev` → `main` para
-  actualizar `main`.
+- **Estado**: mergeada (squash `8609e0e`); rama `chore/10-revision-final-seguridad` borrada e
+  issue #10 cerrada a mano (`closed_at=2027-01-01T17:07:36Z`). `main` se actualizó con la PR
+  #39 `dev` → `main` (merge commit `ec80935`, `merged_at=2027-01-01T17:13:35Z`). Actualizado
+  en T-022 según la regla 6.
 
 **Objetivo**: revisar la seguridad del proyecto **en local** (sin publicar la web, por
 decisión del autor: es una mutua ficticia y no hay proveedor), con `gitleaks` sobre el
@@ -102,6 +186,11 @@ documentación.
   issue #36 cerrada el 2026-12-31T16:13:16Z) según la regla 6.
 - PR #38 abierta hacia `dev` con la plantilla de PR, la evidencia del validador y
   `Closes #10`, sin marcar la revisión del autor.
+- **Cierre (anotado en T-022 según la regla 6)**: PR #38 mergeada con squash `8609e0e`
+  (`merged_at=2027-01-01T17:05:34Z`), rama borrada e issue #10 cerrada a mano
+  (`closed_at=2027-01-01T17:07:36Z`); PR #39 `dev` → `main` mergeada con merge commit
+  `ec80935` (`merged_at=2027-01-01T17:13:35Z`). Después, Dependabot abrió la PR #40, que se
+  cerró sin mergear, y sus PRs de versión se desactivaron en la issue #41 (T-022).
 
 **Archivos**: `.github/dependabot.yml` (nuevo), `.gitleaksignore` (nuevo),
 `docs/informe-revision-final.md` (nuevo), `README.md`, `docs/ai-log.md`,
@@ -147,12 +236,10 @@ de `gitleaks`/`trivy` y sus informes JSON quedan fuera del repositorio.
   sin marcar la revisión del autor.
 
 **Pendiente**:
-- Revisión y Squash and merge de la PR de #10 por el autor; después borrar la rama
-  `chore/10-revision-final-seguridad`, cerrar la issue #10 a mano y abrir la PR
-  `dev` → `main` para actualizar `main` (el autor la revisa y mergea).
 - Mantenimiento de imágenes: actualizar `nginx`, Mailpit y n8n (incluida la dependencia
-  `promzard` 3.0.1 sin versión corregida) y repetir las pruebas de las fases 2 y 3; revisar
-  las PRs que abra Dependabot cuando el archivo llegue a `main`.
+  `promzard` 3.0.1 sin versión corregida) y repetir las pruebas de las fases 2 y 3. Las PRs
+  de versión de Dependabot se desactivaron en la issue #41 tras cerrar la PR #40 sin mergear
+  (ver T-022).
 - Publicación en producción: no prevista; solo si el autor la pide en una issue nueva (con
   proveedor, HTTPS/HSTS real, IP/VPN, SMTP real, secretos de producción y revisión del
   residuo SQLite).

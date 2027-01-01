@@ -1,18 +1,25 @@
-# Dependabot (issue #10): avisos semanales si hay versiones nuevas de las imágenes fijadas.
+# Dependabot (issue #10): seguimiento continuado de versiones de las imágenes fijadas.
 # - docker-compose: imágenes de docker-compose.yml (n8nio/n8n:3.7.6, axllent/mailpit:v1.35.1)
 # - docker: imagen base de nginx/Dockerfile (nginx:1.30.9-alpine)
 # No se añade github-actions porque el repositorio no tiene workflows.
 # Sin etiquetas personalizadas ni secretos: Dependabot solo abre PRs en el repositorio.
+#
+# DESACTIVADO al cerrar el proyecto formativo (issue #41):
+# La idea inicial era mantener este seguimiento continuado con avisos semanales, pero una vez
+# acabado el proyecto no aporta y una lista de PRs automáticas sin atender da una imagen de
+# dejadez. Se conserva el archivo para documentar la intención y poder reactivarlo si el
+# proyecto se retoma (cambiar open-pull-requests-limit a 5 en los ecosistemas que se quieran).
+# open-pull-requests-limit: 0 desactiva las PRs de versión de cada ecosistema.
 version: 2
 updates:
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
 
   - package-ecosystem: "docker"
     directory: "/nginx"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0

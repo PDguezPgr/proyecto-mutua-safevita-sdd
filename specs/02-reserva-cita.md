@@ -104,7 +104,7 @@ demostrar cada afirmación con una prueba.
 | #14 Cabeceras de seguridad | CSP y cabeceras de la sección 4.2 en todas las respuestas (salvo HSTS, que no está previsto al no haber HTTPS real). | `curl -I` |
 | #16 CSRF / secreto entre Nginx y n8n | El navegador no conoce `X-Api-Key`; Nginx sobrescribe esa cabecera con `API_KEY_RESERVA`; n8n exige Header Auth con el mismo valor. | `curl` directo a n8n sin cabecera → 403; enviando una falsa por Nginx no llega a n8n |
 | #20 Modo depuración | Sin `NODE_ENV=development`; errores genéricos; Mailpit solo en local; `server_tokens off`. | Revisión y respuestas de error |
-| #21 Dependencias | Imágenes Docker fijadas por versión (no `latest`); n8n Community sin nodos de terceros; Dependabot configurado en `.github/dependabot.yml` y escaneo local con Trivy en la revisión final (issue #10). | Revisión de `docker-compose.yml` y del informe final |
+| #21 Dependencias | Imágenes Docker fijadas por versión (no `latest`); n8n Community sin nodos de terceros; Dependabot configurado en `.github/dependabot.yml` y escaneo local con Trivy en la revisión final (issue #10); PRs de versión de Dependabot desactivadas al cerrar el proyecto (issue #41, tras cerrar sin mergear la PR #40). | Revisión de `docker-compose.yml` y del informe final |
 | #23 Archivos expuestos | Solo se monta `web/` en Nginx en modo lectura; `autoindex off`; bloqueo de dotfiles y `*.md`; `specs/`, `docs/`, `legacy/`, `nginx/`, `n8n-workflows/` y `.env` no están dentro del contenedor de Nginx. | `curl` a `/.env`, `/.git/config`, `/legacy/`, `/specs/`, `/docs/` |
 | #24 Secretos en git | Antes del primer commit con Docker: revisar el diff, `.gitignore` y el historial; ningún secreto en `.env.example` ni en el JSON exportado. | `grep`, `git log -p`, `scripts/validar.py` |
 | #25 Rotación de claves | Procedimiento de la spec 00, sección 6: cambiar `API_KEY_RESERVA` en `.env` y en la credencial de n8n, reiniciar Nginx y n8n, y anotar la fecha. | Probado en local el 29-dic-2026 (informe F2, sección 5) |
@@ -151,9 +151,12 @@ Servicios de `docker-compose.yml`:
 - Healthchecks en los tres servicios (nginx: `GET /` → 200; n8n: `GET /healthz` → 200;
   Mailpit: `GET /livez` → 200) y `depends_on` para arrancar en orden: Mailpit → n8n → nginx.
 - Versiones fijadas en la issue #3: `nginx:1.30.9-alpine` (base del Dockerfile),
-  `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`. Dependabot (`.github/dependabot.yml`) avisa
-  semanalmente si hay versiones nuevas (revisión final, issue #10); actualizarlas y revisar
-  los avisos es una tarea aparte.
+  `n8nio/n8n:3.7.6` y `axllent/mailpit:v1.35.1`. Dependabot (`.github/dependabot.yml`) se
+  configuró en la revisión final (issue #10), pero sus PRs de versión se desactivaron con
+  `open-pull-requests-limit: 0` al cerrar el proyecto formativo (issue #41), tras probar y
+  cerrar sin mergear la PR #40 (`nginx:1.31.0-alpine`) porque empeoraba Trivy. El archivo se
+  conserva con una nota explicativa para poder reactivarlo; cualquier actualización de
+  imágenes es una tarea de mantenimiento aparte.
 - **No hay base de datos propia.** El registro es un CSV en el volumen de n8n. Al ser un
   proyecto personal sin concurrencia alta, el workflow lee el CSV si existe, añade la fila y lo
   reescribe; esta limitación (dos solicitudes simultáneas podrían pisarse) se documenta como
