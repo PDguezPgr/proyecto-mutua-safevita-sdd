@@ -12,7 +12,7 @@
 # Tras cambiar web/ o nginx/, reconstruir con:
 #   docker compose up -d --build nginx
 
-FROM nginx:1.30.9-alpine
+FROM nginx:1.31.0-alpine
 
 COPY web/ /usr/share/nginx/html/
 COPY nginx/templates/ /etc/nginx/templates/
