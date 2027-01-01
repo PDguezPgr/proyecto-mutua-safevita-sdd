@@ -1,0 +1,7 @@
+# Contexto de construcción de la imagen local de Nginx: solo necesita web/ y nginx/.
+# El resto del repositorio (docs, specs, legacy, .git, .env...) no entra en la imagen.
+*
+!web/
+!web/**
+!nginx/
+!nginx/**

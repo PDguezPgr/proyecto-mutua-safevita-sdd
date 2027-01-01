@@ -1,0 +1,126 @@
+# Mutua SafeVita — infraestructura local de las fases 2 y 3 (issues #3 y #8).
+#
+# Solo para desarrollo en local: no usar tal cual en producción.
+# Los secretos se leen de .env (ignorado por git); ver .env.example.
+# Las reglas de Nginx están en nginx/templates/default.conf.template y los workflows
+# de n8n en n8n-workflows/ (reserva-cita.json y solicitud-empleo.json).
+
+name: safevita
+
+services:
+  nginx:
+    # Imagen local construida con nginx/Dockerfile sobre nginx:1.30.9-alpine (versión fija).
+    # Se usa build + COPY en vez de bind mounts porque el proyecto está en la unidad
+    # extraíble F: y Docker Desktop en Windows no comparte unidades extraíbles.
+    # Tras cambiar web/ o nginx/: docker compose up -d --build nginx
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    image: safevita-nginx:local
+    restart: unless-stopped
+    environment:
+      # La plantilla de Nginx inyecta estas claves al arrancar con envsubst; nunca se
+      # copian en la imagen. El filtro limita la sustitución a estas dos variables
+      # (si falta una en el filtro, envsubst no la sustituiría en la plantilla).
+      API_KEY_RESERVA: ${API_KEY_RESERVA:?Falta API_KEY_RESERVA en .env}
+      API_KEY_EMPLEO: ${API_KEY_EMPLEO:?Falta API_KEY_EMPLEO en .env}
+      NGINX_ENVSUBST_FILTER: "API_KEY_RESERVA|API_KEY_EMPLEO"
+    ports:
+      # Solo accesible desde este equipo (127.0.0.1), nunca desde la red local.
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    networks:
+      - safevita
+    depends_on:
+      n8n:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  n8n:
+    image: n8nio/n8n:3.7.6
+    restart: unless-stopped
+    environment:
+      # Configuración de n8n acorde a specs/00-seguridad.md y specs/02-reserva-cita.md.
+      N8N_PORT: "5678"
+      N8N_SECURE_COOKIE: "false" # en local se usa http://127.0.0.1; en producción será true
+      GENERIC_TIMEZONE: Europe/Madrid
+      TZ: Europe/Madrid
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Falta N8N_ENCRYPTION_KEY en .env}
+      N8N_USER_MANAGEMENT_JWT_SECRET: ${N8N_USER_MANAGEMENT_JWT_SECRET:?Falta N8N_USER_MANAGEMENT_JWT_SECRET en .env}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_HIRING_BANNER_ENABLED: "false"
+      N8N_LOG_LEVEL: info
+      # n8n 3.x silencia los console.log de los nodos Code en ejecuciones automáticas;
+      # con esto salen al log del contenedor (solo se registran mensajes sin datos
+      # personales: id corto de petición, campos fallidos y código de referencia).
+      CODE_ENABLE_STDOUT: "true"
+      # El CSV de reservas vive en /home/node/.n8n/safevita (spec 02). Desde n8n 3.x los
+      # nodos de archivo no pueden entrar en la carpeta .n8n por defecto; se permite el
+      # acceso solo a esa subcarpeta concreta (no al resto de .n8n).
+      N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "false"
+      N8N_RESTRICT_FILE_ACCESS_TO: /home/node/.n8n/safevita
+      # No guardar ejecuciones ni en éxito ni con errores: el flujo manejado por la rama
+      # 502 puede guardar el cuerpo recibido (datos personales) en la base interna.
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      # En n8n 3.x, con la poda activada, una ejecución no guardada se marca como
+      # borrada pero sus datos (incluida PII) siguen en execution_data hasta la
+      # siguiente poda periódica. Con la poda desactivada, n8n elimina físicamente
+      # la ejecución en cuanto termina (saveDataOnSuccess/Error=none). No reactivar
+      # sin revisar antes este comportamiento (ver docs/informe-seguridad-fase-2.md).
+      EXECUTIONS_DATA_PRUNE: "false"
+    ports:
+      # Editor de n8n solo en localhost; Nginx no lo publica y no se expone a la red local.
+      - "127.0.0.1:${N8N_ADMIN_PORT:-5678}:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - safevita
+    depends_on:
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - "CMD"
+        - "node"
+        - "-e"
+        - "fetch('http://127.0.0.1:5678/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      # Buzón falso de desarrollo: guarda los correos en el volumen mailpit_data.
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "500"
+    ports:
+      # Solo la interfaz web en localhost; el SMTP (1025) queda dentro de la red interna.
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    volumes:
+      - mailpit_data:/data
+    networks:
+      - safevita
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8025/livez || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  n8n_data:
+  mailpit_data:
+
+networks:
+  safevita:
+    driver: bridge

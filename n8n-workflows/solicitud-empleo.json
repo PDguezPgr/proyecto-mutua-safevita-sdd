@@ -1,0 +1,481 @@
+{
+  "name": "Mutua SafeVita - Solicitud de empleo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "empleo",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a94855fa-480a-48d5-9808-5a51d14e9582",
+      "name": "Webhook empleo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -660,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Validación y normalización de la solicitud de empleo (specs/03-solicitud-empleo.md, 4.3 y 4.4).\n// No registrar nunca valores enviados por la persona ni el nombre original del archivo:\n// solo nombres de campos o de comprobaciones fallidas y un identificador corto de petición.\n\nconst PUESTOS = {\n  'medico-general': 'Médico/a de Medicina General',\n  'medico-especialista': 'Médico/a Especialista',\n  'enfermeria': 'Enfermero/a',\n  'radiodiagnostico': 'Técnico/a en Radiodiagnóstico',\n  'auxiliar-enfermeria': 'Auxiliar de Enfermería',\n  'psicologia': 'Psicólogo/a',\n  'farmacia': 'Farmacéutico/a',\n  'recepcion': 'Recepcionista',\n  'gestor-expedientes': 'Gestor/a de Expedientes Médicos',\n  'administrativo': 'Administrativo/a',\n  'rrhh': 'Gestor/a de Recursos Humanos',\n  'marketing': 'Técnico/a de Comunicación y Marketing',\n  'informatica': 'Técnico/a en Informática y Sistemas',\n  'analista-datos': 'Analista de Datos',\n};\n// Orden canónico de la tabla 4.3 (también el de los puestos en correos y CSV).\nconst ORDEN_PUESTOS = Object.keys(PUESTOS);\nconst FRANJAS = ['manana', 'tarde'];\nconst MAX_CV_BYTES = 5 * 1024 * 1024; // 5 MiB = 5.242.880 bytes (máximo del CV)\n\nconst RE_NOMBRE = /^\\p{L}[\\p{L}\\p{M} .'’-]*$/u;\nconst RE_TELEFONO = /^[0-9 +.()\\-]+$/;\nconst RE_EMAIL = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;\nconst RE_CONTROL_MENSAJE = /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F]/;\nconst RE_HORA = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;\nconst RE_NOMBRE_ARCHIVO_PROHIBIDO = /[\\/\\\\\\u0000-\\u001F\\u007F\\uFFFD]/;\n\n// Extensión -> MIME oficial y comprobación de firma mágica (tabla 4.4.1).\nconst FORMATOS_CV = {\n  pdf: {\n    mime: 'application/pdf',\n    firma: (buffer) => buffer.length >= 5 && buffer.subarray(0, 5).toString('latin1') === '%PDF-',\n  },\n  doc: {\n    mime: 'application/msword',\n    firma: (buffer) => {\n      if (buffer.length < 8) return false;\n      const firmaOle = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];\n      for (let i = 0; i < firmaOle.length; i++) {\n        if (buffer[i] !== firmaOle[i]) return false;\n      }\n      return true;\n    },\n  },\n  docx: {\n    mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',\n    firma: (buffer) =>\n      buffer.length >= 4 &&\n      buffer[0] === 0x50 &&\n      buffer[1] === 0x4b &&\n      buffer[2] === 0x03 &&\n      buffer[3] === 0x04,\n  },\n};\n\nconst MENSAJES_ERROR = {\n  400: 'Revisa los datos del formulario.',\n  413: 'La solicitud es demasiado grande.',\n  415: 'El formato de la solicitud no es válido.',\n};\n\nfunction identificadorPeticion() {\n  // 8 caracteres hexadecimales aleatorios; no se devuelve al navegador.\n  const numero = (Date.now() ^ Math.floor(Math.random() * 0x100000000)) >>> 0;\n  return numero.toString(16).padStart(8, '0');\n}\n\nfunction longitudCaracteres(texto) {\n  return Array.from(texto).length;\n}\n\nfunction rechazar(peticion, codigoHttp, campos) {\n  // console.log (no console.warn): en el runner de n8n 3.x solo log llega al log del\n  // contenedor cuando CODE_ENABLE_STDOUT=true. El prefijo WARN marca el nivel.\n  console.log(\n    '[empleo] WARN solicitud rechazada ' + JSON.stringify({ peticion, http: codigoHttp, campos }),\n  );\n  return [\n    {\n      json: {\n        peticion,\n        estado: 'invalida',\n        codigoHttp,\n        campos,\n        respuesta: { ok: false, mensaje: MENSAJES_ERROR[codigoHttp] },\n      },\n    },\n  ];\n}\n\nfunction validarNombre(valor, maximo) {\n  if (typeof valor !== 'string') return null;\n  const texto = valor.trim();\n  const longitud = longitudCaracteres(texto);\n  if (longitud < 2 || longitud > maximo) return null;\n  if (!RE_NOMBRE.test(texto)) return null;\n  return texto;\n}\n\nfunction validarTelefono(valor) {\n  if (typeof valor !== 'string') return null;\n  const texto = valor.trim();\n  if (texto.length < 9 || texto.length > 20) return null;\n  if (!RE_TELEFONO.test(texto)) return null;\n  const digitos = (texto.match(/\\d/g) || []).length;\n  if (digitos < 9 || digitos > 15) return null;\n  return texto;\n}\n\nfunction validarEmail(valor) {\n  if (typeof valor !== 'string') return null;\n  const texto = valor.trim();\n  if (texto.length === 0 || texto.length > 120) return null;\n  if (/[\\u0000-\\u001F\\u007F]/.test(texto) || /\\s/.test(texto)) return null;\n  if ((texto.match(/@/g) || []).length !== 1) return null;\n  if (!RE_EMAIL.test(texto)) return null;\n  const [usuario] = texto.split('@');\n  if (usuario.startsWith('.') || usuario.endsWith('.') || usuario.includes('..')) return null;\n  return texto;\n}\n\nfunction validarPerfilUrl(valor) {\n  if (valor === undefined || valor === null) return { ok: true, valor: '' };\n  if (typeof valor !== 'string') return { ok: false };\n  const texto = valor.trim();\n  if (texto === '') return { ok: true, valor: '' };\n  if (longitudCaracteres(texto) > 300) return { ok: false };\n  const esquema = /^https?:\\/\\//i.exec(texto);\n  if (!esquema) return { ok: false };\n  // Sin espacios, caracteres de control ni barras invertidas: los navegadores\n  // interpretan '\\' como '/' en URLs http(s) y confundirían la autoridad.\n  // (El sandbox del nodo Code de n8n no expone la clase URL de WHATWG.)\n  if (/[\\s\\u0000-\\u001F\\u007F\\\\]/.test(texto)) return { ok: false };\n  // Autoridad = lo que hay entre '://' y el primer '/', '?' o '#'.\n  const resto = texto.slice(esquema[0].length);\n  const autoridad = resto.split(/[\\/?#]/)[0];\n  if (autoridad === '') return { ok: false };\n  // Sin credenciales embebidas (usuario:clave@) ni '@' en la autoridad.\n  if (autoridad.includes('@')) return { ok: false };\n  let host;\n  let puerto = null;\n  let esIpv6 = false;\n  const ipv6 = /^\\[([0-9A-Fa-f:.]+)\\](?::(\\d{1,5}))?$/.exec(autoridad);\n  if (ipv6) {\n    host = ipv6[1];\n    if (!host.includes(':')) return { ok: false };\n    esIpv6 = true;\n    puerto = ipv6[2] === undefined ? null : ipv6[2];\n  } else {\n    const partes = autoridad.split(':');\n    if (partes.length > 2) return { ok: false };\n    host = partes[0];\n    if (partes.length === 2) {\n      if (!/^\\d{1,5}$/.test(partes[1])) return { ok: false };\n      puerto = partes[1];\n    }\n  }\n  if (puerto !== null && Number(puerto) > 65535) return { ok: false };\n  // Host: etiquetas alfanuméricas Unicode (con guiones internos) separadas por\n  // puntos, sin etiquetas vacías ni guion al principio o al final; se admite un\n  // solo nombre (p. ej. localhost) y hasta 253 caracteres.\n  if (host.length === 0 || host.length > (esIpv6 ? 45 : 253)) return { ok: false };\n  if (!esIpv6) {\n    const etiqueta = /^[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?$/u;\n    if (!host.split('.').every((parte) => etiqueta.test(parte))) return { ok: false };\n  }\n  return { ok: true, valor: texto };\n}\n\nfunction validarHora(valor) {\n  if (valor === undefined || valor === null) return { ok: true, valor: '' };\n  if (typeof valor !== 'string') return { ok: false };\n  const texto = valor.trim();\n  if (texto === '') return { ok: true, valor: '' };\n  if (!RE_HORA.test(texto)) return { ok: false };\n  return { ok: true, valor: texto };\n}\n\n// El nombre (paso 4, 400) y la extensión (paso 5, 415) se comprueban por separado:\n// un nombre simple con extensión no permitida es un fallo de formato (415).\nfunction validarNombreArchivo(valor) {\n  if (typeof valor !== 'string') return { nombreValido: false, extensionValida: false, texto: '', extension: '' };\n  const texto = valor.trim();\n  const nombreValido =\n    texto !== '' &&\n    longitudCaracteres(texto) <= 255 &&\n    !RE_NOMBRE_ARCHIVO_PROHIBIDO.test(texto) &&\n    !texto.includes('..');\n  if (!nombreValido) return { nombreValido: false, extensionValida: false, texto, extension: '' };\n  const punto = texto.lastIndexOf('.');\n  if (punto <= 0 || punto === texto.length - 1) {\n    return { nombreValido: true, extensionValida: false, texto, extension: '' };\n  }\n  const extension = texto.slice(punto + 1).toLowerCase();\n  if (!Object.prototype.hasOwnProperty.call(FORMATOS_CV, extension)) {\n    return { nombreValido: true, extensionValida: false, texto, extension };\n  }\n  return { nombreValido: true, extensionValida: true, texto, extension };\n}\n\n// Comprueba, sin descomprimir, que el ZIP contiene [Content_Types].xml y\n// word/document.xml leyendo el directorio central al final del archivo.\nfunction esDocxValido(buffer) {\n  if (buffer.length < 22) return false;\n  const minimo = Math.max(0, buffer.length - 65557);\n  let eocd = -1;\n  for (let i = buffer.length - 22; i >= minimo; i--) {\n    if (buffer.readUInt32LE(i) === 0x06054b50) {\n      eocd = i;\n      break;\n    }\n  }\n  if (eocd < 0) return false;\n  const totalEntradas = buffer.readUInt16LE(eocd + 10);\n  const tamDirectorio = buffer.readUInt32LE(eocd + 12);\n  const inicioDirectorio = buffer.readUInt32LE(eocd + 16);\n  // ZIP64 fuera del alcance de esta comprobación mínima.\n  if (inicioDirectorio === 0xffffffff || tamDirectorio === 0xffffffff) return false;\n  if (inicioDirectorio + tamDirectorio > buffer.length) return false;\n  const fin = inicioDirectorio + tamDirectorio;\n  const nombres = new Set();\n  let offset = inicioDirectorio;\n  let leidas = 0;\n  while (offset + 46 <= fin && leidas < totalEntradas) {\n    if (buffer.readUInt32LE(offset) !== 0x02014b50) return false;\n    const largoNombre = buffer.readUInt16LE(offset + 28);\n    const largoExtra = buffer.readUInt16LE(offset + 30);\n    const largoComentario = buffer.readUInt16LE(offset + 32);\n    const inicioNombre = offset + 46;\n    const finNombre = inicioNombre + largoNombre;\n    if (finNombre > fin) return false;\n    nombres.add(buffer.subarray(inicioNombre, finNombre).toString('utf8'));\n    offset = finNombre + largoExtra + largoComentario;\n    leidas++;\n  }\n  if (leidas !== totalEntradas) return false;\n  return nombres.has('[Content_Types].xml') && nombres.has('word/document.xml');\n}\n\nconst peticion = identificadorPeticion();\nconst entrada = $input.first();\nconst cuerpo = entrada.json ? entrada.json.body : undefined;\n\nif (cuerpo === null || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {\n  return rechazar(peticion, 400, ['cuerpo']);\n}\n\nconst clavesBinarias = Object.keys(entrada.binary || {});\n\n// 1. Honeypot (website): como archivo o con partes no textuales -> 400; texto no\n//    vacío tras trim -> flujo honeypot sin validar el resto ni tocar el CV.\nif (clavesBinarias.some((clave) => /^website\\d*$/.test(clave))) {\n  return rechazar(peticion, 400, ['website']);\n}\nconst website = cuerpo.website;\nif (website !== undefined && website !== null) {\n  const partesWebsite = Array.isArray(website) ? website : [website];\n  if (partesWebsite.some((parte) => typeof parte !== 'string')) {\n    return rechazar(peticion, 400, ['website']);\n  }\n  if (partesWebsite.some((parte) => parte.trim() !== '')) {\n    console.log('[empleo] WARN intento honeypot ' + JSON.stringify({ peticion }));\n    return [{ json: { peticion, estado: 'honeypot' } }];\n  }\n}\n\n// 2. Presencia y unicidad del archivo curriculum: exactamente una parte, con la\n//    clave 'curriculum' (dos o más archivos con el mismo nombre llegan como\n//    curriculum0, curriculum1... y se rechazan).\nconst clavesCv = clavesBinarias.filter((clave) => /^curriculum\\d*$/.test(clave));\nif (clavesCv.length !== 1 || clavesCv[0] !== 'curriculum') {\n  return rechazar(peticion, 400, ['archivo']);\n}\n\n// 3. Tamaño del archivo medido sobre el contenido real: 0 bytes -> 400; más de\n//    5 MiB -> 413. Se comprueba antes de validar los campos de texto.\nlet bufferCv;\ntry {\n  bufferCv = await this.helpers.getBinaryDataBuffer(0, 'curriculum');\n} catch (error) {\n  return rechazar(peticion, 400, ['archivo']);\n}\nconst bytesCv = bufferCv.length;\nif (bytesCv === 0) {\n  return rechazar(peticion, 400, ['archivo_tamano']);\n}\nif (bytesCv > MAX_CV_BYTES) {\n  return rechazar(peticion, 413, ['archivo_tamano']);\n}\n\n// 4. Campos de texto y nombre original del CV: cualquier fallo -> 400.\nconst fallidos = [];\n\nconst nombre = validarNombre(cuerpo.nombre, 60);\nif (nombre === null) fallidos.push('nombre');\n\nconst apellidos = validarNombre(cuerpo.apellidos, 60);\nif (apellidos === null) fallidos.push('apellidos');\n\nconst poblacion = validarNombre(cuerpo.poblacion, 80);\nif (poblacion === null) fallidos.push('poblacion');\n\nconst telefono = validarTelefono(cuerpo.telefono);\nif (telefono === null) fallidos.push('telefono');\n\nconst email = validarEmail(cuerpo.email);\nif (email === null) fallidos.push('email');\n\nlet puestos = null;\n{\n  const bruto = cuerpo.puestos;\n  if (bruto !== undefined && bruto !== null) {\n    const partes = Array.isArray(bruto) ? bruto : [bruto];\n    const vistas = new Set();\n    let correctos = partes.length > 0;\n    for (const parte of partes) {\n      if (typeof parte !== 'string' || !Object.prototype.hasOwnProperty.call(PUESTOS, parte) || vistas.has(parte)) {\n        correctos = false;\n        break;\n      }\n      vistas.add(parte);\n    }\n    if (correctos) puestos = ORDEN_PUESTOS.filter((puesto) => vistas.has(puesto));\n  }\n}\nif (puestos === null) fallidos.push('puestos');\n\nlet franjas = null;\n{\n  const bruto = cuerpo.franjas;\n  if (bruto === undefined || bruto === null) {\n    franjas = [];\n  } else {\n    const partes = (Array.isArray(bruto) ? bruto : [bruto]).filter((parte) => parte !== '');\n    const vistas = new Set();\n    let correctas = true;\n    for (const parte of partes) {\n      if (typeof parte !== 'string' || !FRANJAS.includes(parte) || vistas.has(parte)) {\n        correctas = false;\n        break;\n      }\n      vistas.add(parte);\n    }\n    if (correctas) franjas = FRANJAS.filter((franja) => vistas.has(franja));\n  }\n}\nif (franjas === null) fallidos.push('franjas');\n\nlet perfilUrl = '';\n{\n  const resultado = validarPerfilUrl(cuerpo.perfil_url);\n  if (!resultado.ok) fallidos.push('perfil_url');\n  else perfilUrl = resultado.valor;\n}\n\nlet hora = '';\n{\n  const resultado = validarHora(cuerpo.hora);\n  if (!resultado.ok) fallidos.push('hora');\n  else hora = resultado.valor;\n}\n\nlet mensaje = '';\nif (cuerpo.mensaje !== undefined && cuerpo.mensaje !== null) {\n  if (typeof cuerpo.mensaje !== 'string') {\n    fallidos.push('mensaje');\n  } else {\n    const normalizado = cuerpo.mensaje.replace(/\\r\\n?/g, '\\n').trim();\n    if (RE_CONTROL_MENSAJE.test(normalizado) || longitudCaracteres(normalizado) > 500) {\n      fallidos.push('mensaje');\n    } else {\n      mensaje = normalizado;\n    }\n  }\n}\n\n// En multipart no hay booleanos: el formulario envía privacidad=acepto y se exige\n// exactamente ese valor (sin trim, sin booleanos, sin partes repetidas).\nif (cuerpo.privacidad !== 'acepto') fallidos.push('privacidad');\n\nconst binarioCv = entrada.binary['curriculum'];\nconst nombreArchivo = validarNombreArchivo(binarioCv ? binarioCv.fileName : undefined);\nif (!nombreArchivo.nombreValido) fallidos.push('archivo_nombre');\n\nif (fallidos.length > 0) return rechazar(peticion, 400, fallidos);\n\n// 5. Extensión, MIME declarado, firma mágica y, si es DOCX, entradas del ZIP:\n//    cualquier fallo -> 415.\nconst fallidosCv = [];\nif (!nombreArchivo.extensionValida) {\n  fallidosCv.push('archivo_extension');\n} else {\n  const formato = FORMATOS_CV[nombreArchivo.extension];\n  const mimeDeclarado =\n    typeof binarioCv.mimeType === 'string' ? binarioCv.mimeType.split(';')[0].trim().toLowerCase() : '';\n  if (mimeDeclarado !== formato.mime) fallidosCv.push('archivo_mime');\n  if (!formato.firma(bufferCv)) {\n    fallidosCv.push('archivo_firma');\n  } else if (nombreArchivo.extension === 'docx' && !esDocxValido(bufferCv)) {\n    fallidosCv.push('archivo_docx');\n  }\n}\nif (fallidosCv.length > 0) return rechazar(peticion, 415, fallidosCv);\n\nconsole.log('[empleo] INFO solicitud validada ' + JSON.stringify({ peticion }));\n\nreturn [\n  {\n    json: {\n      peticion,\n      estado: 'valida',\n      datos: {\n        nombre,\n        apellidos,\n        poblacion,\n        telefono,\n        email,\n        puestos,\n        franjas,\n        perfilUrl,\n        hora,\n        mensaje,\n        archivo: {\n          nombreOriginal: nombreArchivo.texto,\n          extension: nombreArchivo.extension,\n          mimeOficial: FORMATOS_CV[nombreArchivo.extension].mime,\n          bytes: bytesCv,\n        },\n      },\n      // El CV viaja en base64 para reconstruirlo en Preparar candidatura: ReadWriteFile\n      // (Leer CSV) descarta los binarios previos al devolver solo su propio archivo.\n      cvBase64: bufferCv.toString('base64'),\n    },\n  },\n];\n"
+      },
+      "id": "402e6123-32bd-4b06-92f9-4773d70e5f10",
+      "name": "Validar solicitud de empleo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d641223b-2617-4ba3-b6ed-78e7f4962b1c",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "honeypot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e1862bf1-76d0-4ec9-a949-9ebb37e37a82",
+      "name": "¿Es honeypot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -180,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true,\"mensaje\":\"Hemos recibido tu candidatura.\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "52b0ad9d-c85e-42c1-8b15-ea26d8a0b5b5",
+      "name": "Responder honeypot",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d2e3a19c-d420-4914-895f-52359557880a",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "valida",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fc385193-fa45-43a3-921a-3cf2f16d7b67",
+      "name": "¿Es válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.respuesta }}",
+        "options": {
+          "responseCode": "={{ $json.codigoHttp }}"
+        }
+      },
+      "id": "b44de4b1-7e87-41cc-a739-0c4dcb203f32",
+      "name": "Responder error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        320,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "aleatorio",
+        "encodingType": "hex",
+        "stringLength": 64
+      },
+      "id": "77b75450-a4d8-494d-bc44-58400d64c66e",
+      "name": "Crypto aleatorio",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        320,
+        320
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/home/node/.n8n/safevita/empleo.csv",
+        "options": {}
+      },
+      "id": "357520e6-0163-4bdb-8537-25c27c313dc7",
+      "name": "Leer CSV empleo",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        540,
+        320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Prepara el código de referencia, los dos correos, la fila enmascarada del CSV y el\n// adjunto renombrado del CV. Entrada: CSV leído (o error \"No file(s) found\") + hex\n// aleatorio + datos ya validados y CV en base64.\n\nconst CABECERA_CSV = 'codigo,recibido_en,puestos,franjas,hora_contacto,email_enmascarado,telefono_enmascarado,mensaje_enmascarado,perfil_url_enmascarado,archivo_extension,archivo_bytes';\nconst ALFABETO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 caracteres sin ambigüedad\nconst FRANJAS_TEXTO = { manana: 'Mañanas', tarde: 'Tardes' };\nconst AREAS = ['Sanitaria', 'Administrativa y de gestión', 'Tecnológica'];\n// Copia de la tabla 4.3 (fuente de verdad: web/solicitudTrabajo.html y el nodo Validar).\nconst PUESTOS = {\n  'medico-general': { area: 'Sanitaria', nombre: 'Médico/a de Medicina General' },\n  'medico-especialista': { area: 'Sanitaria', nombre: 'Médico/a Especialista' },\n  'enfermeria': { area: 'Sanitaria', nombre: 'Enfermero/a' },\n  'radiodiagnostico': { area: 'Sanitaria', nombre: 'Técnico/a en Radiodiagnóstico' },\n  'auxiliar-enfermeria': { area: 'Sanitaria', nombre: 'Auxiliar de Enfermería' },\n  'psicologia': { area: 'Sanitaria', nombre: 'Psicólogo/a' },\n  'farmacia': { area: 'Sanitaria', nombre: 'Farmacéutico/a' },\n  'recepcion': { area: 'Administrativa y de gestión', nombre: 'Recepcionista' },\n  'gestor-expedientes': { area: 'Administrativa y de gestión', nombre: 'Gestor/a de Expedientes Médicos' },\n  'administrativo': { area: 'Administrativa y de gestión', nombre: 'Administrativo/a' },\n  'rrhh': { area: 'Administrativa y de gestión', nombre: 'Gestor/a de Recursos Humanos' },\n  'marketing': { area: 'Administrativa y de gestión', nombre: 'Técnico/a de Comunicación y Marketing' },\n  'informatica': { area: 'Tecnológica', nombre: 'Técnico/a en Informática y Sistemas' },\n  'analista-datos': { area: 'Tecnológica', nombre: 'Analista de Datos' },\n};\nconst RRHH = 'rrhh@mutuasafevita.es';\n\nfunction escaparHtml(valor) {\n  return String(valor).replace(/[&<>\"']/g, (caracter) => {\n    switch (caracter) {\n      case '&': return '&amp;';\n      case '<': return '&lt;';\n      case '>': return '&gt;';\n      case '\"': return '&quot;';\n      default: return '&#39;';\n    }\n  });\n}\n\nfunction campoCsv(valor) {\n  const texto = String(valor ?? '');\n  if (/[\",\\r\\n]/.test(texto)) return '\"' + texto.replace(/\"/g, '\"\"') + '\"';\n  return texto;\n}\n\nfunction fechaMadridISO(fecha = new Date()) {\n  const partes = new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Europe/Madrid',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n    hour: '2-digit',\n    minute: '2-digit',\n    second: '2-digit',\n    hourCycle: 'h23',\n  }).formatToParts(fecha);\n  const valores = {};\n  for (const parte of partes) valores[parte.type] = parte.value;\n  const zona = new Intl.DateTimeFormat('en-GB', {\n    timeZone: 'Europe/Madrid',\n    timeZoneName: 'longOffset',\n  }).formatToParts(fecha).find((parte) => parte.type === 'timeZoneName').value;\n  const desfase = zona === 'GMT' ? '+00:00' : zona.replace('GMT', '');\n  return `${valores.year}-${valores.month}-${valores.day}T${valores.hour}:${valores.minute}:${valores.second}${desfase}`;\n}\n\nfunction enmascararEmail(email) {\n  const arroba = email.lastIndexOf('@');\n  return email.slice(0, 1) + '***@' + email.slice(arroba + 1);\n}\n\nfunction enmascararTelefono(telefono) {\n  const digitos = telefono.replace(/\\D/g, '');\n  return '*'.repeat(Math.max(0, digitos.length - 3)) + digitos.slice(-3);\n}\n\nfunction longitudCaracteres(texto) {\n  return Array.from(texto).length;\n}\n\n// Leer el CSV existente: si el archivo no existe, se empieza con la cabecera.\nconst lectura = $input.first();\nlet csv = '';\nif (lectura.json && lectura.json.error) {\n  if (String(lectura.json.error).includes('No file(s) found')) {\n    csv = '';\n  } else {\n    throw new Error('No se ha podido leer el CSV de empleo');\n  }\n} else if (lectura.binary && lectura.binary.data) {\n  const buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n  csv = buffer.toString('utf8');\n} else {\n  throw new Error('La lectura del CSV no ha devuelto datos');\n}\n\nif (csv.charCodeAt(0) === 0xFEFF) csv = csv.slice(1);\nconst lineas = csv.split(/\\r?\\n/).filter((linea) => linea !== '');\nif (lineas.length === 0) {\n  csv = CABECERA_CSV + '\\n';\n  lineas.push(CABECERA_CSV);\n} else if (lineas[0].trim() !== CABECERA_CSV) {\n  throw new Error('El CSV de empleo tiene una cabecera inesperada');\n}\n\nconst codigosExistentes = new Set();\nfor (let i = 1; i < lineas.length; i++) {\n  let primerCampo = lineas[i].split(',')[0].trim();\n  if (primerCampo.startsWith('\"') && primerCampo.endsWith('\"')) {\n    primerCampo = primerCampo.slice(1, -1).replace(/\"\"/g, '\"');\n  }\n  if (primerCampo) codigosExistentes.add(primerCampo);\n}\n\n// Elegir 6 caracteres del alfabeto con muestreo por rechazo (sin sesgo): de cada\n// byte hexadecimal se aceptan 0..247 (248 = 8*31) y se toma byte % 31. Si el código\n// ya existe en el CSV se siguen usando los bytes siguientes.\nconst hex = String($('Crypto aleatorio').first().json.aleatorio || '');\nif (!/^[0-9a-fA-F]{64}$/.test(hex)) {\n  throw new Error('No se ha podido obtener suficiente aleatoriedad');\n}\nlet codigo = null;\nlet parcial = '';\nfor (let i = 0; i + 1 < hex.length; i += 2) {\n  const byte = parseInt(hex.slice(i, i + 2), 16);\n  if (Number.isNaN(byte) || byte >= 248) continue;\n  parcial += ALFABETO_CODIGO[byte % ALFABETO_CODIGO.length];\n  if (parcial.length === 6) {\n    const candidato = 'EMP-' + parcial;\n    parcial = '';\n    if (!codigosExistentes.has(candidato)) {\n      codigo = candidato;\n      break;\n    }\n  }\n}\nif (!codigo) throw new Error('No se ha podido generar un código de referencia único');\n\nconst validada = $('Validar solicitud de empleo').first().json;\nconst datos = validada.datos;\nconst peticion = validada.peticion;\nconst cvBase64 = validada.cvBase64;\n\n// Nombre generado del adjunto: CV-<32 hex>.<ext en minúsculas>, sin datos del candidato.\nconst nombreAdjunto = 'CV-' + hex.slice(0, 32).toLowerCase() + '.' + datos.archivo.extension;\nconst binarioCv = await this.helpers.prepareBinaryData(\n  Buffer.from(cvBase64, 'base64'),\n  nombreAdjunto,\n  datos.archivo.mimeOficial,\n);\n\n// Orden canónico de la tabla 4.3 y de las franjas (el nodo Validar ya los normaliza;\n// se repite aquí para que el CSV y los correos no dependan de ello).\nconst ordenPuestos = Object.keys(PUESTOS);\nconst seleccionados = ordenPuestos\n  .filter((slug) => datos.puestos.includes(slug))\n  .map((slug) => ({ slug, ...PUESTOS[slug] }));\nconst franjasOrdenadas = ['manana', 'tarde'].filter((franja) => datos.franjas.includes(franja));\nconst areasSeleccionadas = AREAS.filter((area) =>\n  seleccionados.some((puesto) => puesto.area === area),\n);\nconst puestosAvisoTexto = areasSeleccionadas\n  .map((area) => {\n    const delArea = seleccionados\n      .filter((puesto) => puesto.area === area)\n      .map((puesto) => `${puesto.nombre} (${puesto.slug})`)\n      .join('; ');\n    return `- ${area}: ${delArea}`;\n  })\n  .join('\\n');\nconst puestosAcuseTexto = seleccionados\n  .map((puesto) => `- ${puesto.nombre} (${puesto.area})`)\n  .join('\\n');\nconst franjasTexto = datos.franjas.length > 0\n  ? datos.franjas.map((franja) => FRANJAS_TEXTO[franja]).join(', ')\n  : '(no indicadas)';\nconst mensajeTexto = datos.mensaje || '(sin mensaje)';\nconst mensajeHtml = datos.mensaje\n  ? escaparHtml(datos.mensaje).replace(/\\n/g, '<br>')\n  : '(sin mensaje)';\n\n// --- Aviso interno a RRHH (primero, con el CV adjunto) ---\nconst asuntoAviso = `Nueva candidatura — ${codigo} — ${areasSeleccionadas.join(', ')}`;\nconst textoAviso = [\n  `Nueva candidatura — ${codigo}`,\n  '',\n  `Código de referencia: ${codigo}`,\n  `Nombre y apellidos: ${datos.nombre} ${datos.apellidos}`,\n  `Población: ${datos.poblacion}`,\n  `Teléfono: ${datos.telefono}`,\n  `Email: ${datos.email}`,\n  'Puestos de interés:',\n  puestosAvisoTexto,\n  `Enlace profesional: ${datos.perfilUrl || '(no indicado)'}`,\n  `Hora a partir de la cual se puede contactar: ${datos.hora || '(no indicada)'}`,\n  `Franjas: ${franjasTexto}`,\n  'Mensaje:',\n  mensajeTexto,\n  `Nombre original del CV (informativo): ${datos.archivo.nombreOriginal}`,\n  `Currículum adjunto: ${nombreAdjunto}`,\n  '',\n  'Candidatura recibida en la web ficticia de Mutua SafeVita.',\n].join('\\n');\n\nconst puestosAvisoHtml = areasSeleccionadas\n  .map((area) => {\n    const delArea = seleccionados\n      .filter((puesto) => puesto.area === area)\n      .map((puesto) => escaparHtml(`${puesto.nombre} (${puesto.slug})`))\n      .join('; ');\n    return `<li><strong>${escaparHtml(area)}:</strong> ${delArea}</li>`;\n  })\n  .join('\\n');\n\nconst htmlAviso = `<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\"><title>${escaparHtml(asuntoAviso)}</title></head>\n<body>\n<h1>Nueva candidatura</h1>\n<p><strong>Código de referencia:</strong> ${escaparHtml(codigo)}</p>\n<ul>\n<li><strong>Nombre y apellidos:</strong> ${escaparHtml(datos.nombre)} ${escaparHtml(datos.apellidos)}</li>\n<li><strong>Población:</strong> ${escaparHtml(datos.poblacion)}</li>\n<li><strong>Teléfono:</strong> ${escaparHtml(datos.telefono)}</li>\n<li><strong>Email:</strong> ${escaparHtml(datos.email)}</li>\n</ul>\n<p><strong>Puestos de interés:</strong></p>\n<ul>\n${puestosAvisoHtml}\n</ul>\n<ul>\n<li><strong>Enlace profesional:</strong> ${escaparHtml(datos.perfilUrl || '(no indicado)')}</li>\n<li><strong>Hora a partir de la cual se puede contactar:</strong> ${escaparHtml(datos.hora || '(no indicada)')}</li>\n<li><strong>Franjas:</strong> ${escaparHtml(franjasTexto)}</li>\n</ul>\n<p><strong>Mensaje:</strong><br>${mensajeHtml}</p>\n<p><strong>Nombre original del CV (informativo):</strong> ${escaparHtml(datos.archivo.nombreOriginal)}</p>\n<p><strong>Currículum adjunto:</strong> ${escaparHtml(nombreAdjunto)}</p>\n<p>Candidatura recibida en la web ficticia de Mutua SafeVita.</p>\n</body>\n</html>`;\n\n// --- Acuse al candidato (después, sin adjunto) ---\nconst asuntoAcuse = `Hemos recibido tu candidatura — ${codigo}`;\nconst puestosAcuseHtml = seleccionados\n  .map((puesto) => `<li>${escaparHtml(puesto.nombre)} (${escaparHtml(puesto.area)})</li>`)\n  .join('\\n');\n\nconst textoAcuse = [\n  `Hola, ${datos.nombre}:`,\n  '',\n  'Hemos recibido tu candidatura con estos puestos de interés:',\n  puestosAcuseTexto,\n  '',\n  `Código de referencia: ${codigo}`,\n  '',\n  'IMPORTANTE: esto es solo un acuse de recibo de tu candidatura, NO una oferta ni una contratación. Si tu perfil encaja con lo que buscamos, el equipo de Recursos Humanos se pondrá en contacto contigo.',\n  '',\n  'Tus datos y tu currículum se han reenviado al equipo de Recursos Humanos.',\n  '',\n  'Mutua SafeVita es una mutua médica ficticia: este correo forma parte de una demo y no presta servicios reales. Para solicitar el borrado de tus datos, escribe a Safevita.info@mutuasafevita.es.',\n].join('\\n');\n\nconst htmlAcuse = `<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\"><title>${escaparHtml(asuntoAcuse)}</title></head>\n<body>\n<h1>Hemos recibido tu candidatura</h1>\n<p>Hola, <strong>${escaparHtml(datos.nombre)}</strong>:</p>\n<p>Hemos recibido tu candidatura con estos puestos de interés:</p>\n<ul>\n${puestosAcuseHtml}\n</ul>\n<p><strong>Código de referencia:</strong> ${escaparHtml(codigo)}</p>\n<p><strong>Importante:</strong> esto es solo un acuse de recibo de tu candidatura, no una oferta ni una contratación. Si tu perfil encaja con lo que buscamos, el equipo de Recursos Humanos se pondrá en contacto contigo.</p>\n<p>Tus datos y tu currículum se han reenviado al equipo de Recursos Humanos.</p>\n<p>Mutua SafeVita es una mutua médica ficticia: este correo forma parte de una demo y no presta servicios reales. Para solicitar el borrado de tus datos, escribe a Safevita.info@mutuasafevita.es.</p>\n</body>\n</html>`;\n\n// --- Fila enmascarada del CSV (spec 4.7) ---\nconst recibidoEn = fechaMadridISO(new Date());\nconst mensajeEnmascarado = datos.mensaje\n  ? `[omitido: ${longitudCaracteres(datos.mensaje)} caracteres]`\n  : '';\nconst perfilEnmascarado = datos.perfilUrl\n  ? `[omitido: ${longitudCaracteres(datos.perfilUrl)} caracteres]`\n  : '';\nconst fila = [\n  codigo,\n  recibidoEn,\n  seleccionados.map((puesto) => puesto.slug).join(';'),\n  franjasOrdenadas.join(';'),\n  datos.hora,\n  enmascararEmail(datos.email),\n  enmascararTelefono(datos.telefono),\n  mensajeEnmascarado,\n  perfilEnmascarado,\n  datos.archivo.extension,\n  String(datos.archivo.bytes),\n].map(campoCsv).join(',');\n\nif (!csv.endsWith('\\n')) csv += '\\n';\nconst csvContenido = csv + fila + '\\n';\n\nconst respuesta = {\n  ok: true,\n  codigo,\n  mensaje: 'Hemos recibido tu candidatura. Te hemos enviado un correo de acuse.',\n};\n\nconsole.log('[empleo] INFO candidatura preparada ' + JSON.stringify({ peticion, codigo }));\n\nreturn [\n  {\n    json: {\n      peticion,\n      codigo,\n      respuesta,\n      csvContenido,\n      acuse: { para: datos.email, asunto: asuntoAcuse, texto: textoAcuse, html: htmlAcuse },\n      aviso: { para: RRHH, asunto: asuntoAviso, texto: textoAviso, html: htmlAviso },\n    },\n    binary: { curriculum: binarioCv },\n  },\n];\n"
+      },
+      "id": "665ddf7e-c2b4-45f8-98fc-63bec80f4b8e",
+      "name": "Preparar candidatura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        320
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Mutua SafeVita <rrhh@mutuasafevita.es>",
+        "toEmail": "={{ $('Preparar candidatura').first().json.aviso.para }}",
+        "subject": "={{ $('Preparar candidatura').first().json.aviso.asunto }}",
+        "emailFormat": "both",
+        "text": "={{ $('Preparar candidatura').first().json.aviso.texto }}",
+        "html": "={{ $('Preparar candidatura').first().json.aviso.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "Safevita.info@mutuasafevita.es",
+          "fileAttachments": "curriculum"
+        }
+      },
+      "id": "047c0187-cdd9-4bdd-94eb-ec64a6fc9a8f",
+      "name": "Enviar aviso RRHH",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        320
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Mutua SafeVita <rrhh@mutuasafevita.es>",
+        "toEmail": "={{ $('Preparar candidatura').first().json.acuse.para }}",
+        "subject": "={{ $('Preparar candidatura').first().json.acuse.asunto }}",
+        "emailFormat": "both",
+        "text": "={{ $('Preparar candidatura').first().json.acuse.texto }}",
+        "html": "={{ $('Preparar candidatura').first().json.acuse.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "Safevita.info@mutuasafevita.es"
+        }
+      },
+      "id": "a491cb6d-ef94-4a53-ae0f-56bbb957a792",
+      "name": "Enviar acuse",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        320
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Después de enviar los correos, Send Email ya no conserva el JSON de Preparar\n// candidatura. Este nodo recupera el CSV generado y lo convierte en binario para\n// escribirlo (el CV adjunto no pasa por aquí).\n\nconst preparada = $('Preparar candidatura').first().json;\nconst binario = await this.helpers.prepareBinaryData(\n  Buffer.from(preparada.csvContenido, 'utf8'),\n  'empleo.csv',\n  'text/csv',\n);\n\nreturn [\n  {\n    json: {\n      peticion: preparada.peticion,\n      codigo: preparada.codigo,\n      codigoHttp: 200,\n      respuesta: preparada.respuesta,\n    },\n    binary: { data: binario },\n  },\n];\n"
+      },
+      "id": "2f6e6bf9-e249-4518-bc48-96433ca95f20",
+      "name": "Preparar escritura CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        320
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/home/node/.n8n/safevita/empleo.csv",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "9550dbb4-5888-40ff-a720-bbd91fc946fa",
+      "name": "Escribir CSV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1640,
+        320
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.respuesta }}",
+        "options": {
+          "responseCode": "={{ $json.codigoHttp }}"
+        }
+      },
+      "id": "db030ba3-0c0f-44da-9ff0-978c0ebb72ba",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1880,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"mensaje\":\"No hemos podido tramitar tu solicitud. Inténtalo de nuevo más tarde.\"}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "33ee21c5-c3bc-46a0-8f38-4aab61889ff6",
+      "name": "Responder 502",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1420,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook empleo": {
+      "main": [
+        [
+          {
+            "node": "Validar solicitud de empleo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar solicitud de empleo": {
+      "main": [
+        [
+          {
+            "node": "¿Es honeypot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es honeypot?": {
+      "main": [
+        [
+          {
+            "node": "Responder honeypot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Es válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es válida?": {
+      "main": [
+        [
+          {
+            "node": "Crypto aleatorio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto aleatorio": {
+      "main": [
+        [
+          {
+            "node": "Leer CSV empleo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer CSV empleo": {
+      "main": [
+        [
+          {
+            "node": "Preparar candidatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar candidatura": {
+      "main": [
+        [
+          {
+            "node": "Enviar aviso RRHH",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar aviso RRHH": {
+      "main": [
+        [
+          {
+            "node": "Enviar acuse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar acuse": {
+      "main": [
+        [
+          {
+            "node": "Preparar escritura CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar escritura CSV": {
+      "main": [
+        [
+          {
+            "node": "Escribir CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir CSV": {
+      "main": [
+        [
+          {
+            "node": "Responder OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
